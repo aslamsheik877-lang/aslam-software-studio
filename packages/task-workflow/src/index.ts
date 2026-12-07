@@ -168,7 +168,7 @@ export async function dispatchPendingStudioTaskEvents(
 
 export interface StudioTaskExecutionResult {
   taskId: string;
-  status: "SUCCEEDED" | "WAITING_APPROVAL" | "CANCELLED";
+  status: "SUCCEEDED" | "WAITING_APPROVAL" | "BLOCKED" | "CANCELLED";
   output?: Record<string, unknown>;
 }
 
@@ -181,6 +181,7 @@ export function createStudioTaskProcessor(database: DatabaseClient) {
     if (!task) throw new Error(`Task ${job.data.taskId} does not exist in PostgreSQL.`);
     if (task.status === "SUCCEEDED") return { taskId: task.id, status: "SUCCEEDED" };
     if (task.status === "WAITING_APPROVAL") return { taskId: task.id, status: "WAITING_APPROVAL" };
+    if (task.status === "BLOCKED") return { taskId: task.id, status: "BLOCKED" };
     if (task.status === "CANCELLED") return { taskId: task.id, status: "CANCELLED" };
 
     const startedAt = new Date();
@@ -288,6 +289,16 @@ export async function requestStudioTaskApproval(
     await tx.taskStatusHistory.create({
       data: { taskId: task.id, fromStatus: task.status, toStatus: "WAITING_APPROVAL", note: input.reason.trim() }
     });
+    await tx.auditEvent.create({
+      data: {
+        actorType: "USER",
+        actorUserId: input.requestedByUserId,
+        action: "task.approval.requested",
+        entityType: "Approval",
+        entityId: approval.id,
+        metadata: { taskId: task.id, reason: input.reason.trim() }
+      }
+    });
     return { approvalId: approval.id };
   });
 }
@@ -330,6 +341,16 @@ export async function decideStudioTaskApproval(
         fromStatus: "WAITING_APPROVAL",
         toStatus: nextStatus,
         note: input.decisionNote?.trim() || `Approval ${input.decision.toLowerCase()}.`
+      }
+    });
+    await tx.auditEvent.create({
+      data: {
+        actorType: "USER",
+        actorUserId: input.decidedByUserId,
+        action: `task.approval.${input.decision.toLowerCase()}`,
+        entityType: "Approval",
+        entityId: approval.id,
+        metadata: { taskId: approval.task.id, decisionNote: input.decisionNote?.trim() || null }
       }
     });
 
