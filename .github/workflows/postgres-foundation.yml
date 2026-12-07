@@ -11,6 +11,7 @@ on:
       - feat/free-demo-builder
       - feat/demo-generation-publishing-engine
       - feat/real-sandbox-stage1
+      - feat/code-generation-loop-stage2
   workflow_dispatch:
 
 permissions:
