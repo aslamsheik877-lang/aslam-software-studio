@@ -12,7 +12,7 @@ async function withAuthenticatedApi(
   handler: (url: string, cookie: string) => Promise<void>,
   permissions: string[] = ["customer-enquiry:read", "customer-enquiry:manage"],
   enquiryExists = true
-): Promise<void> {
+): Promise<{ statusUpdate: number; messageCreate: number; audit: number; outbox: number }> {
   const calls = { statusUpdate: 0, messageCreate: 0, audit: 0, outbox: 0 };
   const token = createSessionToken();
   const transactionClient = {
@@ -87,7 +87,7 @@ async function withAuthenticatedApi(
     });
   }
   assert.equal(digestSessionToken(token).length, 64);
-  return void calls;
+  return calls;
 }
 
 test("employee enquiry list requires permission and returns scoped enquiry records", async () => {
