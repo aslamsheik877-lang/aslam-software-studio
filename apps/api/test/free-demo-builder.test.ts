@@ -124,7 +124,6 @@ test("demo status transitions and customer feedback are audited and emitted", as
       body: JSON.stringify({ status: "APPROVED", feedback: "The demo matches the requested workflow." })
     });
     assert.equal(response.status, 200);
-    const saved = calls.lastData;
     assert.equal(calls.updated, 1);
     assert.equal(calls.audited, 1);
     assert.equal(calls.outboxed, 1);
