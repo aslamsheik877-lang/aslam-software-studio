@@ -55,7 +55,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ github.sha }}
 
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
