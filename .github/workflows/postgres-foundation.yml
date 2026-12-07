@@ -151,6 +151,14 @@ jobs:
         timeout-minutes: 6
         run: npm run test --workspace @aslam-studio/task-workflow
 
+      - name: Run real Ollama-to-BullMQ-worker-to-PostgreSQL end-to-end test
+        timeout-minutes: 8
+        env:
+          OLLAMA_LIVE_TEST: "1"
+          OLLAMA_BASE_URL: http://localhost:11434
+          OLLAMA_MODEL: qwen2.5:0.5b
+        run: npm run test:ollama:e2e --workspace @aslam-studio/task-workflow
+
       - name: Type-check coding agents package
         run: npm run typecheck --workspace @aslam-studio/agents
 
