@@ -3,7 +3,8 @@ name: Foundation validation (PostgreSQL + Valkey + BullMQ)
 on:
   push:
     branches:
-      - feat/local-foundation\n      - feat/customer-enquiry-intake
+      - feat/local-foundation
+      - feat/customer-enquiry-intake
   workflow_dispatch:
 
 permissions:
