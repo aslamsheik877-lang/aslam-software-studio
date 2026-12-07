@@ -515,8 +515,8 @@ export function createApiServer(database: DatabaseClient) {
         const scopeSummary = boundedText(body.scopeSummary, 10, 10_000);
         const rawItems = body.items;
         const discountCents = body.discountAmount === undefined ? 0 : moneyCents(body.discountAmount);
-        const taxRateBps = body.taxRateBps === undefined ? 0 : body.taxRateBps;
-        const deliveryDays = body.deliveryDays === undefined || body.deliveryDays === null ? null : body.deliveryDays;
+        const taxRateBps = body.taxRateBps === undefined ? 0 : typeof body.taxRateBps === "number" ? body.taxRateBps : Number.NaN;
+        const deliveryDays = body.deliveryDays === undefined || body.deliveryDays === null ? null : typeof body.deliveryDays === "number" ? body.deliveryDays : Number.NaN;
         const validUntil = body.validUntil === undefined || body.validUntil === null || body.validUntil === ""
           ? null : new Date(String(body.validUntil));
         const assumptions = optionalBoundedText(body.assumptions, 5_000);
