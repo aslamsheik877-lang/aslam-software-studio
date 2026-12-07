@@ -75,7 +75,7 @@ export async function createStudioTaskWithOutbox(
           taskType: input.taskType,
           payload: input.payload,
           requestedAt: new Date().toISOString()
-        }
+        } as never
       },
       select: { id: true }
     });
