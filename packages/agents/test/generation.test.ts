@@ -112,6 +112,22 @@ test("rejects duplicate files and file-directory conflicts", async () => {
     runCodeGenerationWorkflow(createTask({ maxGenerationAttempts: 1 }), createProvider([plan, duplicate])),
     /duplicate path/
   );
+
+  const conflictTask = createTask({
+    sourcePaths: ["apps/web/src/component", "apps/web/src/component/App.tsx"],
+    maxGenerationAttempts: 1
+  });
+  const conflictPlan = {
+    ...plan,
+    filePlan: [
+      { path: "apps/web/src/component", purpose: "Conflicting file path." },
+      { path: "apps/web/src/component/App.tsx", purpose: "Nested path." }
+    ]
+  };
+  await assert.rejects(
+    runCodeGenerationWorkflow(conflictTask, createProvider([conflictPlan, implementation])),
+    /file\/directory conflict/
+  );
 });
 
 test("rejects secret paths and private key material", async () => {
