@@ -219,8 +219,8 @@ function runDockerCommand(
       return;
     }
 
-    let stdout = Buffer.alloc(0);
-    let stderr = Buffer.alloc(0);
+    let stdout: Buffer<ArrayBufferLike> = Buffer.alloc(0);
+    let stderr: Buffer<ArrayBufferLike> = Buffer.alloc(0);
     let stdoutTruncated = false;
     let stderrTruncated = false;
     let stopReason: "timeout" | "cancelled" | undefined;
