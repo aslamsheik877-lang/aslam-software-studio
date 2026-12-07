@@ -10,7 +10,7 @@ The worker host must be a trusted, patched machine with a protected Docker daemo
 
 ## Container policy
 
-- OCI image must be supplied as an immutable `@sha256:` digest. Mutable image tags are rejected by the runner.
+- Only the approved official Node runtime image is accepted, and it must be supplied as an immutable `@sha256:` digest. Mutable tags and unapproved image repositories are rejected by the runner.
 - Network mode is `none`; only the container loopback interface is available.
 - Process runs as numeric UID/GID `10001:10001`, with all Linux capabilities dropped and `no-new-privileges` enabled.
 - Root filesystem is read-only.
