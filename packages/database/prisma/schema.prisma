@@ -104,6 +104,8 @@ enum QuickControlType {
 model User {
   id                    String                @id @default(uuid()) @db.Uuid
   email                 String?               @unique
+  passwordHash          String?
+  sessions              AuthSession[]
   displayName           String
   status                UserStatus            @default(ACTIVE)
   createdAt             DateTime              @default(now()) @db.Timestamptz(3)
@@ -121,6 +123,19 @@ model User {
 
   @@index([status])
   @@map("users")
+}
+
+model AuthSession {
+  id        String   @id @default(uuid()) @db.Uuid
+  tokenHash String   @unique
+  userId    String   @db.Uuid
+  expiresAt DateTime @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("auth_sessions")
 }
 
 model Role {
@@ -190,6 +205,7 @@ model EmployeeProfile {
   kind           EmployeeKind
   status         EmployeeStatus      @default(ACTIVE)
   userId         String?             @unique @db.Uuid
+  agentRole      String?             @unique
   departmentId   String?             @db.Uuid
   user           User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
   department     Department?         @relation(fields: [departmentId], references: [id], onDelete: SetNull)
