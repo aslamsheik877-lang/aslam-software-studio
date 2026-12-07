@@ -38,7 +38,7 @@
 
 ## Phase 4 — AI Coding Agents and Development Department
 - [x] Register the seven approved coding-agent roles against existing employee profiles without changing their designations or portraits.
-- [x] Add role-specific tool allowlists and repository path permissions.
+- [x] Add role-specific tool allowlists, repository path permissions and a pre-execution tool authorization gate.
 - [x] Define task contracts with explicit scope, out-of-scope boundaries, acceptance criteria, step/runtime/cost limits and mandatory human approval.
 - [x] Orchestrate Project Architect → implementation role → independent QA → optional Bug Fixer → independent QA retest → Build & Release preparation.
 - [x] Block build/release preparation when QA fails; prevent agents from approving their own work.
