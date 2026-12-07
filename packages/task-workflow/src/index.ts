@@ -40,6 +40,7 @@ export async function createStudioTaskWithOutbox(
   }
 
   try {
+    return await database.$transaction(async (tx) => {
       const existing = await tx.task.findUnique({
         where: { idempotencyKey: input.idempotencyKey },
         select: { id: true }
@@ -52,7 +53,7 @@ export async function createStudioTaskWithOutbox(
         if (!event) throw new Error("Task exists without its required outbox event.");
         return { taskId: existing.id, outboxEventId: event.id, created: false };
       }
-  
+
       const task = await tx.task.create({
         data: {
           title: input.title.trim(),
@@ -63,7 +64,7 @@ export async function createStudioTaskWithOutbox(
         },
         select: { id: true }
       });
-  
+
       const event = await tx.outboxEvent.create({
         data: {
           eventKey: `task.created:${input.idempotencyKey}`,
@@ -79,11 +80,11 @@ export async function createStudioTaskWithOutbox(
         },
         select: { id: true }
       });
-  
+
       await tx.taskStatusHistory.create({
         data: { taskId: task.id, fromStatus: null, toStatus: "READY", note: "Task accepted into the transactional outbox." }
       });
-  
+
       return { taskId: task.id, outboxEventId: event.id, created: true };
     });
   } catch (error) {
