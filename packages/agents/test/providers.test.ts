@@ -110,7 +110,7 @@ test("rejects empty system instructions or prompts without making a request", as
 });
 
 test("uses redirect:error so a loopback response cannot redirect to a hosted endpoint", async () => {
-  let redirectMode: RequestRedirect | undefined;
+  let redirectMode: string | undefined;
   const provider = createProvider(async (_input, init) => {
     redirectMode = init?.redirect;
     return new Response(null, {
