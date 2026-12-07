@@ -1,5 +1,12 @@
 # Development
 
-Vikram Patel — Lead Software Engineer; James Mitchell — Frontend Developer; Aditya Rao — Backend Developer; Karan Mehta — Database & SQL Engineer; David Foster — Excel & Automation Specialist. Lucas Reed — Mobile App Developer portrait is missing from the supplied archive.
+- Vikram Patel — Lead Software Engineer
+- James Mitchell — Frontend Developer
+- Aditya Rao — Backend Developer
+- Karan Mehta — Database & SQL Engineer
+- David Foster — Excel & Automation Specialist
+- Lucas Reed — Mobile App Developer
 
-Portrait image files are pending binary upload. See [the employee inventory](../inventory.csv) for the intake record.
+All 6 portrait PNG files are stored in this department folder. Lucas Reed's portrait was supplied separately and is present in the folder. See [the employee inventory](../inventory.csv) for exact filenames and status.
+
+These are fictional AI employee identities used for internal agency planning.
