@@ -1,0 +1,67 @@
+name: PostgreSQL foundation validation
+
+on:
+  push:
+    branches:
+      - feat/postgres-validation
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: aslam_test
+          POSTGRES_PASSWORD: aslam_test_only
+          POSTGRES_DB: aslam_studio_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aslam_test -d aslam_studio_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://aslam_test:aslam_test_only@localhost:5432/aslam_studio_test
+      POSTGRES_USER: aslam_test
+      POSTGRES_PASSWORD: aslam_test_only
+      POSTGRES_DB: aslam_studio_test
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install workspace dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Validate Prisma schema
+        run: npm run db:validate --workspace @aslam-studio/database
+
+      - name: Generate Prisma client
+        run: npm run db:generate --workspace @aslam-studio/database
+
+      - name: Create and apply initial migration on a disposable database
+        run: npm run db:migrate:dev --workspace @aslam-studio/database -- --name init
+
+      - name: Check migration status
+        run: npm run db:migrate:status --workspace @aslam-studio/database
+
+      - name: Type-check database package
+        run: npm run typecheck --workspace @aslam-studio/database
+
+      - name: Build database package
+        run: npm run build --workspace @aslam-studio/database
