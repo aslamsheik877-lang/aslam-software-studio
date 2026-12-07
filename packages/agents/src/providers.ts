@@ -89,7 +89,7 @@ async function readBoundedResponseText(response: Response): Promise<string> {
  * Provider adapter for local Ollama inference. It is deliberately opt-in and
  * loopback-only: installing this adapter never creates a paid account,
  * contacts a hosted provider, or sends customer requirements over the public
- * internet. It returns structured planning output, not executable code.
+ * internet. It returns bounded structured JSON. Downstream workflows validate any generated source files before they can be used.
  */
 export function createLocalOllamaProvider(
   config: FreeModelProviderConfig,
