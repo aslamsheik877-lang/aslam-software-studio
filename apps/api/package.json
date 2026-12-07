@@ -3,5 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "ASLAM SOFTWARE STUDIO backend API"
+  "description": "Authenticated ASLAM SOFTWARE STUDIO backend API",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test dist/test/*.test.js",
+    "start": "node dist/src/server.js",
+    "bootstrap:admin": "npm run build && node dist/src/bootstrap-admin.js"
+  },
+  "dependencies": {
+    "@aslam-studio/database": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "typescript": "^5.9.3"
+  }
 }
