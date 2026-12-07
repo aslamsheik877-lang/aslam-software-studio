@@ -67,9 +67,8 @@ const CONTAINER_PATH = "/workspace";
 
 /** Trusted bootstrap code: customer files arrive on stdin, never via a host mount. */
 const WORKSPACE_BOOTSTRAP = [
-  "(async () => {",
-  'const fs = require("node:fs/promises");',
-  'const path = require("node:path");',
+  'import fs from "node:fs/promises";',
+  'import path from "node:path";',
   'const chunks = [];',
   'for await (const chunk of process.stdin) chunks.push(chunk);',
   'const files = JSON.parse(Buffer.concat(chunks).toString("utf8"));',
@@ -82,8 +81,7 @@ const WORKSPACE_BOOTSTRAP = [
   '  await fs.mkdir(path.dirname(target), { recursive: true, mode: 0o777 });',
   '  await fs.writeFile(target, Buffer.from(file.contentBase64, "base64"), { flag: "wx", mode: 0o666 });',
   '  await fs.chmod(target, 0o666);',
-  '}',
-  '} )().catch((error) => { console.error(error); process.exitCode = 1; });'
+  '}'
 ].join("\n");
 
 function boundedNumber(
@@ -373,7 +371,7 @@ export function createDockerSandboxRunner(rawOptions: DockerSandboxOptions) {
             const loaded = await executeDocker([
               "exec", "-i", "-u", SANDBOX_UID, "-w", CONTAINER_PATH,
               "-e", "HOME=/tmp", "-e", "TMPDIR=/tmp",
-              containerName, "node", "-e", WORKSPACE_BOOTSTRAP
+              containerName, "node", "--input-type=module", "-e", WORKSPACE_BOOTSTRAP
             ], workspacePayload);
             stderr += loaded.stderr;
             if (loaded.exitCode !== 0 || loaded.timedOut || loaded.cancelled) {
