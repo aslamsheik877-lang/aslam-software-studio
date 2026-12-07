@@ -39,53 +39,74 @@ export async function createStudioTaskWithOutbox(
     throw new Error("taskType must start with a letter or number and contain only letters, numbers, dots, underscores, or hyphens.");
   }
 
-  return database.$transaction(async (tx) => {
-    const existing = await tx.task.findUnique({
+  try {
+      const existing = await tx.task.findUnique({
+        where: { idempotencyKey: input.idempotencyKey },
+        select: { id: true }
+      });
+      if (existing) {
+        const event = await tx.outboxEvent.findUnique({
+          where: { eventKey: `task.created:${input.idempotencyKey}` },
+          select: { id: true }
+        });
+        if (!event) throw new Error("Task exists without its required outbox event.");
+        return { taskId: existing.id, outboxEventId: event.id, created: false };
+      }
+  
+      const task = await tx.task.create({
+        data: {
+          title: input.title.trim(),
+          ...(input.description ? { description: input.description } : {}),
+          priority: input.priority ?? "NORMAL",
+          status: "READY",
+          idempotencyKey: input.idempotencyKey
+        },
+        select: { id: true }
+      });
+  
+      const event = await tx.outboxEvent.create({
+        data: {
+          eventKey: `task.created:${input.idempotencyKey}`,
+          eventType: "studio.task.requested",
+          aggregateType: "Task",
+          aggregateId: task.id,
+          payload: {
+            taskId: task.id,
+            taskType: input.taskType,
+            payload: input.payload,
+            requestedAt: new Date().toISOString()
+          } as never
+        },
+        select: { id: true }
+      });
+  
+      await tx.taskStatusHistory.create({
+        data: { taskId: task.id, fromStatus: null, toStatus: "READY", note: "Task accepted into the transactional outbox." }
+      });
+  
+      return { taskId: task.id, outboxEventId: event.id, created: true };
+    });
+  } catch (error) {
+    const prismaCode =
+      typeof error === "object" && error !== null && "code" in error
+        ? (error as { code?: unknown }).code
+        : undefined;
+    if (prismaCode !== "P2002") throw error;
+
+    // Concurrent callers with the same idempotency key may race on the unique
+    // constraint. Resolve the winner rather than surfacing a duplicate task.
+    const existing = await database.task.findUnique({
       where: { idempotencyKey: input.idempotencyKey },
       select: { id: true }
     });
-    if (existing) {
-      const event = await tx.outboxEvent.findUnique({
-        where: { eventKey: `task.created:${input.idempotencyKey}` },
-        select: { id: true }
-      });
-      if (!event) throw new Error("Task exists without its required outbox event.");
-      return { taskId: existing.id, outboxEventId: event.id, created: false };
-    }
-
-    const task = await tx.task.create({
-      data: {
-        title: input.title.trim(),
-        ...(input.description ? { description: input.description } : {}),
-        priority: input.priority ?? "NORMAL",
-        status: "READY",
-        idempotencyKey: input.idempotencyKey
-      },
+    if (!existing) throw error;
+    const event = await database.outboxEvent.findUnique({
+      where: { eventKey: `task.created:${input.idempotencyKey}` },
       select: { id: true }
     });
-
-    const event = await tx.outboxEvent.create({
-      data: {
-        eventKey: `task.created:${input.idempotencyKey}`,
-        eventType: "studio.task.requested",
-        aggregateType: "Task",
-        aggregateId: task.id,
-        payload: {
-          taskId: task.id,
-          taskType: input.taskType,
-          payload: input.payload,
-          requestedAt: new Date().toISOString()
-        } as never
-      },
-      select: { id: true }
-    });
-
-    await tx.taskStatusHistory.create({
-      data: { taskId: task.id, fromStatus: null, toStatus: "READY", note: "Task accepted into the transactional outbox." }
-    });
-
-    return { taskId: task.id, outboxEventId: event.id, created: true };
-  });
+    if (!event) throw error;
+    return { taskId: existing.id, outboxEventId: event.id, created: false };
+  }
 }
 
 /**
