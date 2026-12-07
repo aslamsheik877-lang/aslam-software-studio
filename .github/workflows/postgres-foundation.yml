@@ -156,6 +156,7 @@ jobs:
       - name: Build coding agents package
         run: npm run build --workspace @aslam-studio/agents
 
+      # Includes deterministic provider-neutral code-generation contract tests.
       - name: Run coding agents permission and orchestration tests
         timeout-minutes: 3
         run: npm run test --workspace @aslam-studio/agents
