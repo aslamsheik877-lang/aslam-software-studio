@@ -96,7 +96,7 @@ test("rejects unsafe or unapproved generated paths", async () => {
       createTask({ maxGenerationAttempts: 1 }),
       createProvider([plan, badImplementation])
     ),
-    /path is unsafe or outside the approved source paths/
+    /path is unsafe or outside the architect-approved source paths/
   );
 });
 
@@ -229,6 +229,58 @@ test("rejects provider identity mismatches", async () => {
   };
   await assert.rejects(runCodeGenerationWorkflow(createTask(), mismatched), /identity does not match/);
 });
+
+test("implementation cannot generate a file omitted from the architect-approved plan", async () => {
+  const task = createTask({
+    sourcePaths: ["apps/web/src/App.tsx", "apps/web/src/Other.tsx"],
+    maxGenerationAttempts: 1
+  });
+  const restrictedPlan = {
+    ...plan,
+    filePlan: [{ path: "apps/web/src/App.tsx", purpose: "Only approved output file." }]
+  };
+  const outOfPlan = {
+    summary: "Unexpected file",
+    files: [{ path: "apps/web/src/Other.tsx", content: "export {};" }]
+  };
+  await assert.rejects(
+    runCodeGenerationWorkflow(task, createProvider([restrictedPlan, outOfPlan])),
+    /architect-approved source paths/
+  );
+});
+
+test("rejects repository metadata and package-manager credential paths", async () => {
+  for (const blockedPath of ["apps/web/.git/config", "apps/web/.npmrc", "apps/web/node_modules/pkg/index.js"]) {
+    const blockedPlan = {
+      ...plan,
+      filePlan: [{ path: blockedPath, purpose: "must be blocked" }]
+    };
+    const task = createTask({ sourcePaths: [blockedPath], maxGenerationAttempts: 1 });
+    await assert.rejects(
+      runCodeGenerationWorkflow(task, createProvider([blockedPlan, implementation])),
+      /unsafe, unapproved or invalid file entry/
+    );
+  }
+});
+
+test("cancellation stops waiting even if a provider ignores its AbortSignal", async () => {
+  const controller = new AbortController();
+  const ignoringProvider: CodeGenerationProvider = {
+    provider: "test-local",
+    model: "fixture-model",
+    dataEgress: "LOCAL_ONLY",
+    async generateStructured() {
+      return new Promise(() => undefined);
+    }
+  };
+  const pending = runCodeGenerationWorkflow(createTask(), ignoringProvider, { signal: controller.signal });
+  setTimeout(() => controller.abort(), 10);
+  await assert.rejects(
+    pending,
+    (error: unknown) => error instanceof DOMException && error.name === "AbortError"
+  );
+});
+
 
 test("rejects invalid generation limits before calling the provider", async () => {
   const provider = createProvider([plan, implementation]);
