@@ -189,7 +189,7 @@ export interface AgentTaskContract {
   maxSteps: number;
   maxRuntimeMs: number;
   maxBudgetUsd: number;
-  requiresHumanApproval: true;
+  requiresHumanApproval: boolean;
 }
 
 export interface AgentWorkResult {
@@ -303,8 +303,8 @@ export async function runDevelopmentWorkflow(
     try {
       const timeoutPromise = new Promise<never>((_resolve, reject) => {
         timeout = setTimeout(() => {
-          controller.abort();
           reject(new Error(`Agent ${role} exceeded the remaining workflow runtime.`));
+          controller.abort();
         }, remainingMs);
       });
       const result = await Promise.race([
