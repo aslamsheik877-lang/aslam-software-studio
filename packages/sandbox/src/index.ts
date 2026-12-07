@@ -66,7 +66,7 @@ interface DockerResult {
   cancelled: boolean;
 }
 
-const IMAGE_DIGEST = /^(?:docker\\.io\\/library\\/)?node@sha256:[a-f0-9]{64}$/;
+const IMAGE_DIGEST = /^(?:docker\.io\/library\/)?node@sha256:[a-f0-9]{64}$/;
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
 const SANDBOX_UID = "10001:10001";
 const CONTAINER_PATH = "/workspace";
