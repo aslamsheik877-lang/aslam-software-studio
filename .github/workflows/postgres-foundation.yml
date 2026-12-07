@@ -140,6 +140,13 @@ jobs:
         timeout-minutes: 6
         run: npm run test --workspace @aslam-studio/queue
 
+      # Build agents first because task-workflow integration tests import the provider contract.
+      - name: Type-check coding agents package
+        run: npm run typecheck --workspace @aslam-studio/agents
+
+      - name: Build coding agents package
+        run: npm run build --workspace @aslam-studio/agents
+
       - name: Type-check task workflow package
         run: npm run typecheck --workspace @aslam-studio/task-workflow
 
@@ -158,12 +165,6 @@ jobs:
           OLLAMA_BASE_URL: http://localhost:11434
           OLLAMA_MODEL: qwen2.5:0.5b
         run: npm run test:ollama:e2e --workspace @aslam-studio/task-workflow
-
-      - name: Type-check coding agents package
-        run: npm run typecheck --workspace @aslam-studio/agents
-
-      - name: Build coding agents package
-        run: npm run build --workspace @aslam-studio/agents
 
       # Includes deterministic provider-neutral code-generation contract tests.
       - name: Run coding agents permission and orchestration tests
