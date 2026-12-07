@@ -254,6 +254,7 @@ function runDockerCommand(
 
     child.stdout.on("data", onStdout);
     child.stderr.on("data", onStderr);
+    child.stdin.on("error", () => { /* Docker may close stdin early; close reports the command result. */ });
     child.once("error", (error) => {
       if (timeoutHandle) clearTimeout(timeoutHandle);
       if (killHandle) clearTimeout(killHandle);
