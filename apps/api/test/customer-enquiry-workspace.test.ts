@@ -100,6 +100,7 @@ test("employee enquiry list requires permission and returns scoped enquiry recor
     assert.equal(body.enquiries[0]?.id, enquiryId);
   });
   assert.deepEqual(listCalls, { statusUpdate: 0, messageCreate: 0, audit: 0, outbox: 0 });
+
   const deniedCalls = await withAuthenticatedApi(async (url, cookie) => {
     const response = await fetch(`${url}/admin/customer-enquiries`, { headers: { cookie } });
     assert.equal(response.status, 403);
@@ -109,7 +110,7 @@ test("employee enquiry list requires permission and returns scoped enquiry recor
 
 test("employee can change enquiry status with audit and outbox records", async () => {
   const calls = await withAuthenticatedApi(async (url, cookie) => {
-    const response = await fetch(`${url}/admin/customer-enquiries/${enquiryId}/status`,
+    const response = await fetch(`${url}/admin/customer-enquiries/${enquiryId}/status`, {
       method: "PATCH",
       headers: { cookie, "content-type": "application/json" },
       body: JSON.stringify({ status: "DEMO_IN_PROGRESS" })
@@ -123,7 +124,7 @@ test("employee can change enquiry status with audit and outbox records", async (
 
 test("employee can add and read private internal enquiry notes", async () => {
   const calls = await withAuthenticatedApi(async (url, cookie) => {
-    const created = await fetch(`${url}/admin/customer-enquiries/${enquiryId}/messages`,
+    const created = await fetch(`${url}/admin/customer-enquiries/${enquiryId}/messages`, {
       method: "POST",
       headers: { cookie, "content-type": "application/json" },
       body: JSON.stringify({ body: "Discussed the demo scope with the customer." })
@@ -143,7 +144,7 @@ test("employee can add and read private internal enquiry notes", async () => {
 
 test("employee enquiry endpoints reject invalid status and unknown enquiries", async () => {
   const invalidCalls = await withAuthenticatedApi(async (url, cookie) => {
-    const invalid = await fetch(`${url}/admin/customer-enquiries/${enquiryId}/status`,
+    const invalid = await fetch(`${url}/admin/customer-enquiries/${enquiryId}/status`, {
       method: "PATCH",
       headers: { cookie, "content-type": "application/json" },
       body: JSON.stringify({ status: "PAYMENT_RECEIVED" })
@@ -151,6 +152,7 @@ test("employee enquiry endpoints reject invalid status and unknown enquiries", a
     assert.equal(invalid.status, 400);
   });
   assert.deepEqual(invalidCalls, { statusUpdate: 0, messageCreate: 0, audit: 0, outbox: 0 });
+
   const missingCalls = await withAuthenticatedApi(async (url, cookie) => {
     const missing = await fetch(`${url}/admin/customer-enquiries/${enquiryId}/messages`, {
       method: "POST",
