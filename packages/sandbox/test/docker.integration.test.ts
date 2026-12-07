@@ -39,7 +39,7 @@ test("runs a real container with tenant isolation, no network, no host mounts, a
     const status = fs.readFileSync("/proc/self/status", "utf8");
     const field = (name) => status.match(new RegExp("^" + name + ":\\\\s+([^\\\\n]+)", "m"))?.[1]?.trim();
     let rootReadOnly = false;
-    const mounts = fs.readFileSync("/proc/mounts", "utf8").split("\\n");
+    const mounts = fs.readFileSync("/proc/mounts", "utf8").split(String.fromCharCode(10));
     const rootMount = mounts.find((line) => line.split(" ")[1] === "/");
     const rootMountOptions = rootMount ? rootMount.split(" ")[3] : "missing";
     const workspaceMount = mounts.find((line) => line.split(" ")[1] === "/workspace");
