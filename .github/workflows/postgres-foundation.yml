@@ -10,6 +10,7 @@ on:
       - feat/customer-requirements-quotations
       - feat/free-demo-builder
       - feat/demo-generation-publishing-engine
+      - feat/real-sandbox-stage1
   workflow_dispatch:
 
 permissions:
