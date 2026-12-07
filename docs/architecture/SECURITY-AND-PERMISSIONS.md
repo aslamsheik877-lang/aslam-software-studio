@@ -21,7 +21,7 @@
 - **Security Reviewer:** read relevant security evidence and record findings; cannot approve own exceptions.
 - **Auditor/Read-only:** inspect permitted records without mutation.
 
-The seven coding-agent roles have explicit tool allowlists and role-specific repository path scopes. QA can write only task-scoped test paths; Bug Fixer can write only task-scoped source paths; Project Architect is read-only; Build & Release can prepare build evidence but cannot publish. Tests verify scope enforcement and reviewer separation. These package-level checks do not replace backend authorization.
+The seven coding-agent roles have explicit tool allowlists and role-specific repository path scopes, with an `authorizeAgentToolCall` pre-execution gate for adapters. QA can write only task-scoped test paths; Bug Fixer can write only task-scoped source paths; Project Architect is read-only; Build & Release can prepare build evidence but cannot publish. Tests verify scope checks and reviewer separation. Actual tool adapters must call the gate, and these package-level checks do not replace backend authorization.
 
 ## Sensitive actions requiring explicit approval
 - customer quotation, contract or delivery commitment;
