@@ -1,4 +1,4 @@
-name: PostgreSQL foundation validation
+name: Foundation validation (PostgreSQL + Valkey)
 
 on:
   push:
@@ -10,9 +10,9 @@ permissions:
   contents: write
 
 jobs:
-  postgres-foundation:
+  foundation:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:18.7
@@ -27,8 +27,18 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
+      valkey:
+        image: valkey/valkey:9.2.1-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
     env:
       DATABASE_URL: postgresql://aslam_test:aslam_test_only@localhost:5432/aslam_studio_test
+      REDIS_URL: redis://127.0.0.1:6379
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -60,6 +70,15 @@ jobs:
 
       - name: Build database package
         run: npm run build --workspace @aslam-studio/database
+
+      - name: Type-check Valkey package
+        run: npm run typecheck --workspace @aslam-studio/valkey
+
+      - name: Build Valkey package
+        run: npm run build --workspace @aslam-studio/valkey
+
+      - name: Run live Valkey integration test
+        run: npm run test --workspace @aslam-studio/valkey
 
       - name: Commit generated migration to the feature branch
         run: |
