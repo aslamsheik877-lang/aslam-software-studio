@@ -9,7 +9,7 @@ import {
 } from "bullmq";
 import type { RedisOptions } from "ioredis";
 
-export const STUDIO_TASK_QUEUE_NAME = "aslam-studio:tasks";
+export const STUDIO_TASK_QUEUE_NAME = "aslam-studio-tasks";
 
 export interface StudioTaskData {
   taskId: string;
