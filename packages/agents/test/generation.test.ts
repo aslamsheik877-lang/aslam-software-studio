@@ -298,6 +298,43 @@ test("cancellation stops waiting even if a provider ignores its AbortSignal", as
 });
 
 
+test("rejects unknown provider data-egress classifications before sending requirements", async () => {
+  let calls = 0;
+  const invalid = {
+    provider: "unknown",
+    model: "unknown",
+    dataEgress: "UNCLASSIFIED",
+    async generateStructured() {
+      calls++;
+      return { provider: "unknown", model: "unknown", content: plan, costUsd: 0 };
+    }
+  } as unknown as CodeGenerationProvider;
+  await assert.rejects(
+    runCodeGenerationWorkflow(createTask(), invalid),
+    /valid model provider identity, data-egress classification/
+  );
+  assert.equal(calls, 0);
+});
+
+test("rejects repository metadata in the approved task paths before model calls", async () => {
+  let calls = 0;
+  const provider: CodeGenerationProvider = {
+    provider: "test-local",
+    model: "fixture-model",
+    dataEgress: "LOCAL_ONLY",
+    async generateStructured() {
+      calls++;
+      return { provider: "test-local", model: "fixture-model", content: plan, costUsd: 0 };
+    }
+  };
+  await assert.rejects(
+    runCodeGenerationWorkflow(createTask({ sourcePaths: ["apps/web/.git/config"] }), provider),
+    /Approved source paths must be unique safe paths/
+  );
+  assert.equal(calls, 0);
+});
+
+
 test("rejects invalid generation limits before calling the provider", async () => {
   const provider = createProvider([plan, implementation]);
   await assert.rejects(
