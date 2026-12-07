@@ -104,7 +104,44 @@ function requirePermission(auth: AuthContext | null, permission: string): boolea
   return Boolean(auth && auth.permissions.includes(permission));
 }
 
-export function createApiServer(database: DatabaseClient) {
+
+function boundedText(value: unknown, min: number, max: number): string | null {
+  if (typeof value !== "string") return null;
+  const result = value.trim();
+  return result.length >= min && result.length <= max ? result : null;
+}
+
+function optionalBoundedText(value: unknown, max: number): string | null | undefined {
+  if (value === undefined || value === null || value === "") return null;
+  return boundedText(value, 1, max) ?? undefined;
+}
+
+function stringList(value: unknown, maxItems = 40, maxLength = 500): string[] | null {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > maxItems) return null;
+  const result: string[] = [];
+  for (const entry of value) {
+    if (typeof entry !== "string") return null;
+    const item = entry.trim();
+    if (!item || item.length > maxLength) return null;
+    result.push(item);
+  }
+  return result;
+}
+
+function moneyCents(value: unknown): number | null {
+  if (!(typeof value === "number" || typeof value === "string")) return null;
+  const raw = String(value).trim();
+  if (!/^(?:0|[1-9]\\d{0,11})(?:\\.\\d{1,2})?$/.test(raw)) return null;
+  const [whole = "0", fraction = ""] = raw.split(".");
+  const cents = Number(whole) * 100 + Number((fraction + "00").slice(0, 2));
+  return Number.isSafeInteger(cents) ? cents : null;
+}
+
+function moneyString(cents: number): string {
+  return (cents / 100).toFixed(2);
+}
+\nexport function createApiServer(database: DatabaseClient) {
   return createServer(async (request, response) => {
     const requestId = randomUUID();
     response.setHeader("x-request-id", requestId);
@@ -364,6 +401,263 @@ export function createApiServer(database: DatabaseClient) {
           send(response, 201, { message });
           return;
         }
+      }
+
+
+      const requirementRoute = url.pathname.match(/^\\/admin\\/customer-enquiries\\/([0-9a-f-]{36})\\/requirements$/i);
+      if (requirementRoute && (request.method === "GET" || request.method === "POST")) {
+        const enquiryId = requirementRoute[1]!;
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(enquiryId)) {
+          send(response, 400, { error: "Invalid enquiry ID." });
+          return;
+        }
+        const permission = request.method === "GET" ? "customer-requirements:read" : "customer-requirements:manage";
+        if (!requirePermission(auth, permission)) {
+          send(response, 403, { error: "Insufficient permission." });
+          return;
+        }
+        const enquiry = await database.customerEnquiry.findUnique({ where: { id: enquiryId }, select: { id: true } });
+        if (!enquiry) {
+          send(response, 404, { error: "Customer enquiry not found." });
+          return;
+        }
+        if (request.method === "GET") {
+          const revisions = await database.customerRequirement.findMany({
+            where: { enquiryId }, orderBy: { revision: "desc" }
+          });
+          send(response, 200, { requirements: revisions });
+          return;
+        }
+        const body = await readJson(request);
+        const projectOverview = boundedText(body.projectOverview, 10, 10_000);
+        const businessGoals = stringList(body.businessGoals);
+        const functionalRequirements = stringList(body.functionalRequirements);
+        const nonFunctionalRequirements = stringList(body.nonFunctionalRequirements);
+        const integrations = stringList(body.integrations);
+        const acceptanceCriteria = stringList(body.acceptanceCriteria);
+        const requestedAiProviders = stringList(body.requestedAiProviders, 20, 120);
+        const hostingPreferences = stringList(body.hostingPreferences, 20, 120);
+        const constraints = optionalBoundedText(body.constraints, 5_000);
+        const assumptions = optionalBoundedText(body.assumptions, 5_000);
+        const dataClassification = optionalBoundedText(body.dataClassification, 120);
+        if (!projectOverview || !businessGoals || !functionalRequirements || !nonFunctionalRequirements ||
+            !integrations || !acceptanceCriteria || !requestedAiProviders || !hostingPreferences ||
+            constraints === undefined || assumptions === undefined || dataClassification === undefined) {
+          send(response, 400, { error: "Invalid requirements. Provide a 10-10000 character overview and valid bounded lists/text fields." });
+          return;
+        }
+        const created = await database.$transaction(async (tx) => {
+          const latest = await tx.customerRequirement.findFirst({
+            where: { enquiryId }, orderBy: { revision: "desc" }, select: { revision: true }
+          });
+          const revision = (latest?.revision ?? 0) + 1;
+          await tx.customerRequirement.updateMany({
+            where: { enquiryId, status: "CURRENT" }, data: { status: "SUPERSEDED" }
+          });
+          const record = await tx.customerRequirement.create({
+            data: {
+              enquiryId, revision, createdByUserId: auth.userId, projectOverview,
+              businessGoals, functionalRequirements, nonFunctionalRequirements,
+              integrations, constraints, assumptions, acceptanceCriteria,
+              requestedAiProviders, hostingPreferences, dataClassification
+            }
+          });
+          await tx.auditEvent.create({
+            data: {
+              actorType: "USER", actorUserId: auth.userId,
+              action: "customer_requirements.revision_created",
+              entityType: "customer_requirement", entityId: record.id, requestId,
+              metadata: { enquiryId, revision }
+            }
+          });
+          await tx.outboxEvent.create({
+            data: {
+              eventKey: randomUUID(), eventType: "customer.requirements.revision_created",
+              aggregateType: "customer_enquiry", aggregateId: enquiryId,
+              payload: { enquiryId, requirementId: record.id, revision }
+            }
+          });
+          return record;
+        });
+        send(response, 201, { requirement: created });
+        return;
+      }
+
+      const quotationCollectionRoute = url.pathname.match(/^\\/admin\\/customer-enquiries\\/([0-9a-f-]{36})\\/quotations$/i);
+      if (quotationCollectionRoute && (request.method === "GET" || request.method === "POST")) {
+        const enquiryId = quotationCollectionRoute[1]!;
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(enquiryId)) {
+          send(response, 400, { error: "Invalid enquiry ID." });
+          return;
+        }
+        const permission = request.method === "GET" ? "quotation:read" : "quotation:manage";
+        if (!requirePermission(auth, permission)) {
+          send(response, 403, { error: "Insufficient permission." });
+          return;
+        }
+        const enquiry = await database.customerEnquiry.findUnique({ where: { id: enquiryId }, select: { id: true } });
+        if (!enquiry) {
+          send(response, 404, { error: "Customer enquiry not found." });
+          return;
+        }
+        if (request.method === "GET") {
+          const quotations = await database.quotation.findMany({
+            where: { enquiryId }, orderBy: { revision: "desc" },
+            include: { items: { orderBy: { position: "asc" } } }
+          });
+          send(response, 200, { quotations });
+          return;
+        }
+        const body = await readJson(request);
+        const title = boundedText(body.title, 3, 160);
+        const currency = typeof body.currency === "string" ? body.currency.trim().toUpperCase() : "";
+        const scopeSummary = boundedText(body.scopeSummary, 10, 10_000);
+        const rawItems = body.items;
+        const discountCents = body.discountAmount === undefined ? 0 : moneyCents(body.discountAmount);
+        const taxRateBps = body.taxRateBps === undefined ? 0 : body.taxRateBps;
+        const deliveryDays = body.deliveryDays === undefined || body.deliveryDays === null ? null : body.deliveryDays;
+        const validUntil = body.validUntil === undefined || body.validUntil === null || body.validUntil === ""
+          ? null : new Date(String(body.validUntil));
+        const assumptions = optionalBoundedText(body.assumptions, 5_000);
+        const exclusions = optionalBoundedText(body.exclusions, 5_000);
+        const paymentTerms = optionalBoundedText(body.paymentTerms, 5_000);
+        if (!title || !/^[A-Z]{3}$/.test(currency) || !scopeSummary ||
+            !Array.isArray(rawItems) || rawItems.length < 1 || rawItems.length > 50 ||
+            discountCents === null || !Number.isInteger(taxRateBps) || taxRateBps < 0 || taxRateBps > 10000 ||
+            (deliveryDays !== null && (!Number.isInteger(deliveryDays) || deliveryDays < 1 || deliveryDays > 3650)) ||
+            (validUntil && Number.isNaN(validUntil.getTime())) ||
+            assumptions === undefined || exclusions === undefined || paymentTerms === undefined) {
+          send(response, 400, { error: "Invalid quotation details, currency, dates, tax, discount or line items." });
+          return;
+        }
+        const items: Array<{ description: string; quantity: number; unitPriceCents: number; lineTotalCents: number; position: number }> = [];
+        let subtotalCents = 0;
+        for (let index = 0; index < rawItems.length; index += 1) {
+          const item = rawItems[index] as Record<string, unknown>;
+          const description = boundedText(item.description, 2, 500);
+          const quantity = item.quantity;
+          const unitPriceCents = moneyCents(item.unitPrice);
+          if (!description || !Number.isInteger(quantity) || Number(quantity) < 1 || Number(quantity) > 100000 ||
+              unitPriceCents === null || unitPriceCents < 0) {
+            send(response, 400, { error: "Each line item needs a description, positive quantity and non-negative two-decimal unit price." });
+            return;
+          }
+          const lineTotalCents = Number(quantity) * unitPriceCents;
+          if (!Number.isSafeInteger(lineTotalCents) || !Number.isSafeInteger(subtotalCents + lineTotalCents)) {
+            send(response, 400, { error: "Quotation amount is too large." });
+            return;
+          }
+          subtotalCents += lineTotalCents;
+          items.push({ description, quantity: Number(quantity), unitPriceCents, lineTotalCents, position: index + 1 });
+        }
+        if (discountCents > subtotalCents) {
+          send(response, 400, { error: "Discount cannot exceed subtotal." });
+          return;
+        }
+        const taxableCents = subtotalCents - discountCents;
+        const taxCents = Math.round((taxableCents * taxRateBps) / 10000);
+        const totalCents = taxableCents + taxCents;
+        if (![taxCents, totalCents].every(Number.isSafeInteger)) {
+          send(response, 400, { error: "Quotation total is too large." });
+          return;
+        }
+        const created = await database.$transaction(async (tx) => {
+          const latest = await tx.quotation.findFirst({
+            where: { enquiryId }, orderBy: { revision: "desc" }, select: { revision: true }
+          });
+          const revision = (latest?.revision ?? 0) + 1;
+          const record = await tx.quotation.create({
+            data: {
+              enquiryId, revision, createdByUserId: auth.userId, title, currency,
+              subtotal: moneyString(subtotalCents), discountAmount: moneyString(discountCents),
+              taxRateBps, taxAmount: moneyString(taxCents), totalAmount: moneyString(totalCents),
+              scopeSummary, assumptions, exclusions, paymentTerms, deliveryDays, validUntil,
+              items: { create: items.map((item) => ({
+                position: item.position, description: item.description, quantity: item.quantity,
+                unitPrice: moneyString(item.unitPriceCents), lineTotal: moneyString(item.lineTotalCents)
+              })) }
+            },
+            include: { items: { orderBy: { position: "asc" } } }
+          });
+          await tx.auditEvent.create({
+            data: {
+              actorType: "USER", actorUserId: auth.userId,
+              action: "quotation.draft_created", entityType: "quotation",
+              entityId: record.id, requestId, metadata: { enquiryId, revision, currency, totalAmount: moneyString(totalCents) }
+            }
+          });
+          await tx.outboxEvent.create({
+            data: {
+              eventKey: randomUUID(), eventType: "customer.quotation.draft_created",
+              aggregateType: "customer_enquiry", aggregateId: enquiryId,
+              payload: { enquiryId, quotationId: record.id, revision }
+            }
+          });
+          return record;
+        });
+        send(response, 201, { quotation: created });
+        return;
+      }
+
+      const quotationStatusRoute = url.pathname.match(/^\\/admin\\/quotations\\/([0-9a-f-]{36})\\/status$/i);
+      if (quotationStatusRoute && request.method === "PATCH") {
+        const quotationId = quotationStatusRoute[1]!;
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(quotationId)) {
+          send(response, 400, { error: "Invalid quotation ID." });
+          return;
+        }
+        const body = await readJson(request);
+        const nextStatus = typeof body.status === "string" ? body.status : "";
+        const needsApproval = nextStatus === "APPROVED";
+        const needsManagement = ["INTERNAL_REVIEW", "SENT", "ACCEPTED", "DECLINED", "EXPIRED"].includes(nextStatus);
+        if (needsApproval ? !requirePermission(auth, "quotation:approve") :
+            needsManagement ? !requirePermission(auth, "quotation:manage") : true) {
+          send(response, 403, { error: "Insufficient permission for this quotation transition." });
+          return;
+        }
+        const current = await database.quotation.findUnique({
+          where: { id: quotationId }, select: { id: true, enquiryId: true, revision: true, status: true, validUntil: true }
+        });
+        if (!current) {
+          send(response, 404, { error: "Quotation not found." });
+          return;
+        }
+        const transitions: Record<string, string[]> = {
+          DRAFT: ["INTERNAL_REVIEW"],
+          INTERNAL_REVIEW: ["DRAFT", "APPROVED"],
+          APPROVED: ["SENT"],
+          SENT: ["ACCEPTED", "DECLINED", "EXPIRED"]
+        };
+        if (!transitions[current.status]?.includes(nextStatus) ||
+            (nextStatus === "EXPIRED" && current.validUntil && current.validUntil > new Date()) ||
+            (nextStatus === "SENT" && current.validUntil && current.validUntil <= new Date())) {
+          send(response, 409, { error: "Quotation status transition is not allowed." });
+          return;
+        }
+        const updated = await database.$transaction(async (tx) => {
+          const saved = await tx.quotation.update({
+            where: { id: quotationId }, data: { status: nextStatus as never },
+            include: { items: { orderBy: { position: "asc" } } }
+          });
+          await tx.auditEvent.create({
+            data: {
+              actorType: "USER", actorUserId: auth.userId,
+              action: "quotation.status_changed", entityType: "quotation",
+              entityId: quotationId, requestId,
+              metadata: { enquiryId: current.enquiryId, revision: current.revision, from: current.status, to: nextStatus }
+            }
+          });
+          await tx.outboxEvent.create({
+            data: {
+              eventKey: randomUUID(), eventType: "customer.quotation.status_changed",
+              aggregateType: "customer_enquiry", aggregateId: current.enquiryId,
+              payload: { enquiryId: current.enquiryId, quotationId, from: current.status, to: nextStatus }
+            }
+          });
+          return saved;
+        });
+        send(response, 200, { quotation: updated });
+        return;
       }
 
       if (request.method === "GET" && url.pathname === "/admin/identities") {
