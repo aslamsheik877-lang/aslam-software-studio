@@ -10,6 +10,10 @@ test("requires a digest-pinned image and rejects mutable tags", () => {
     /pinned to an OCI sha256 digest/
   );
   assert.doesNotThrow(() => createDockerSandboxRunner({ image: digestImage }));
+  assert.throws(
+    () => createDockerSandboxRunner({ image: `untrusted.example/runtime@sha256:${"a".repeat(64)}` }),
+    /approved Node runtime image/
+  );
 });
 
 test("rejects unsafe resource limits before starting Docker", () => {
