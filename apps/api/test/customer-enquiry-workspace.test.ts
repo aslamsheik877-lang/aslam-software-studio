@@ -91,7 +91,7 @@ async function withAuthenticatedApi(
 }
 
 test("employee enquiry list requires permission and returns scoped enquiry records", async () => {
-  await withAuthenticatedApi(async (url, cookie) => {
+  const listCalls = await withAuthenticatedApi(async (url, cookie) => {
     const response = await fetch(`${url}/admin/customer-enquiries?status=NEW&limit=20`, {
       headers: { cookie }
     });
@@ -99,15 +99,17 @@ test("employee enquiry list requires permission and returns scoped enquiry recor
     const body = await response.json() as { enquiries: Array<{ id: string; name: string }> };
     assert.equal(body.enquiries[0]?.id, enquiryId);
   });
-  await withAuthenticatedApi(async (url, cookie) => {
+  assert.deepEqual(listCalls, { statusUpdate: 0, messageCreate: 0, audit: 0, outbox: 0 });
+  const deniedCalls = await withAuthenticatedApi(async (url, cookie) => {
     const response = await fetch(`${url}/admin/customer-enquiries`, { headers: { cookie } });
     assert.equal(response.status, 403);
   }, []);
+  assert.deepEqual(deniedCalls, { statusUpdate: 0, messageCreate: 0, audit: 0, outbox: 0 });
 });
 
 test("employee can change enquiry status with audit and outbox records", async () => {
-  await withAuthenticatedApi(async (url, cookie) => {
-    const response = await fetch(`${url}/admin/customer-enquiries/${enquiryId}/status`, {
+  const calls = await withAuthenticatedApi(async (url, cookie) => {
+    const response = await fetch(`${url}/admin/customer-enquiries/${enquiryId}/status`,
       method: "PATCH",
       headers: { cookie, "content-type": "application/json" },
       body: JSON.stringify({ status: "DEMO_IN_PROGRESS" })
@@ -116,11 +118,12 @@ test("employee can change enquiry status with audit and outbox records", async (
     const body = await response.json() as { enquiry: { status: string } };
     assert.equal(body.enquiry.status, "DEMO_IN_PROGRESS");
   });
+  assert.deepEqual(calls, { statusUpdate: 1, messageCreate: 0, audit: 1, outbox: 1 });
 });
 
 test("employee can add and read private internal enquiry notes", async () => {
-  await withAuthenticatedApi(async (url, cookie) => {
-    const created = await fetch(`${url}/admin/customer-enquiries/${enquiryId}/messages`, {
+  const calls = await withAuthenticatedApi(async (url, cookie) => {
+    const created = await fetch(`${url}/admin/customer-enquiries/${enquiryId}/messages`,
       method: "POST",
       headers: { cookie, "content-type": "application/json" },
       body: JSON.stringify({ body: "Discussed the demo scope with the customer." })
@@ -135,18 +138,20 @@ test("employee can add and read private internal enquiry notes", async () => {
     const listedBody = await listed.json() as { messages: Array<{ visibility: string }> };
     assert.equal(listedBody.messages[0]?.visibility, "INTERNAL");
   });
+  assert.deepEqual(calls, { statusUpdate: 0, messageCreate: 1, audit: 1, outbox: 0 });
 });
 
 test("employee enquiry endpoints reject invalid status and unknown enquiries", async () => {
-  await withAuthenticatedApi(async (url, cookie) => {
-    const invalid = await fetch(`${url}/admin/customer-enquiries/${enquiryId}/status`, {
+  const invalidCalls = await withAuthenticatedApi(async (url, cookie) => {
+    const invalid = await fetch(`${url}/admin/customer-enquiries/${enquiryId}/status`,
       method: "PATCH",
       headers: { cookie, "content-type": "application/json" },
       body: JSON.stringify({ status: "PAYMENT_RECEIVED" })
     });
     assert.equal(invalid.status, 400);
   });
-  await withAuthenticatedApi(async (url, cookie) => {
+  assert.deepEqual(invalidCalls, { statusUpdate: 0, messageCreate: 0, audit: 0, outbox: 0 });
+  const missingCalls = await withAuthenticatedApi(async (url, cookie) => {
     const missing = await fetch(`${url}/admin/customer-enquiries/${enquiryId}/messages`, {
       method: "POST",
       headers: { cookie, "content-type": "application/json" },
@@ -154,4 +159,5 @@ test("employee enquiry endpoints reject invalid status and unknown enquiries", a
     });
     assert.equal(missing.status, 404);
   }, ["customer-enquiry:read", "customer-enquiry:manage"], false);
+  assert.deepEqual(missingCalls, { statusUpdate: 0, messageCreate: 0, audit: 0, outbox: 0 });
 });
