@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { chmod, mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve, sep } from "node:path";
+import { join, resolve, sep } from "node:path";
 
 export interface SandboxFile {
   path: string;
@@ -294,6 +294,7 @@ function createContainerArguments(options: NormalizedOptions, input: SandboxRunI
     "--network", "none",
     "--read-only",
     "--memory", `${options.memoryMb}m`,
+    "--memory-swap", `${options.memoryMb}m`,
     "--cpus", String(options.cpuCount),
     "--pids-limit", String(options.pidsLimit),
     "--user", SANDBOX_UID,
