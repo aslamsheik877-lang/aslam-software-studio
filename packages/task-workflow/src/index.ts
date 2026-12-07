@@ -194,7 +194,15 @@ export interface StudioTaskExecutionResult {
   output?: Record<string, unknown>;
 }
 
-export function createStudioTaskProcessor(database: DatabaseClient) {
+export interface StudioTaskProcessorOptions {
+  /** Injected provider-neutral source generation handler. No provider is enabled implicitly. */
+  generateCode?: (payload: Record<string, unknown>) => Promise<Record<string, unknown>>;
+}
+
+export function createStudioTaskProcessor(
+  database: DatabaseClient,
+  options: StudioTaskProcessorOptions = {}
+) {
   return async (job: import("bullmq").Job<StudioTaskData>): Promise<StudioTaskExecutionResult> => {
     const startedAt = new Date();
     const start = await database.$transaction(async (tx) => {
@@ -259,16 +267,27 @@ export function createStudioTaskProcessor(database: DatabaseClient) {
     }
 
     try {
-      if (job.data.taskType !== "foundation.echo") {
-        throw new Error(`Unsupported prototype task type: ${job.data.taskType}`);
+      let output: Record<string, unknown>;
+      if (job.data.taskType === "foundation.echo") {
+        output = {
+          accepted: true,
+          taskId: start.taskId,
+          title: start.title,
+          echo: job.data.payload,
+          executedBy: "foundation-worker"
+        };
+      } else if (job.data.taskType === "code.generate") {
+        if (!options.generateCode) {
+          throw new Error("Code generation is not configured for this worker.");
+        }
+        output = await options.generateCode(job.data.payload);
+        const serializedOutput = JSON.stringify(output);
+        if (Buffer.byteLength(serializedOutput, "utf8") > 256_000) {
+          throw new Error("Generated code bundle exceeds the 256000-byte persistence limit.");
+        }
+      } else {
+        throw new Error(`Unsupported task type: ${job.data.taskType}`);
       }
-      const output: Record<string, unknown> = {
-        accepted: true,
-        taskId: start.taskId,
-        title: start.title,
-        echo: job.data.payload,
-        executedBy: "foundation-worker"
-      };
       const completedAt = new Date();
       await database.$transaction(async (tx) => {
         await tx.taskAttempt.update({
@@ -281,7 +300,7 @@ export function createStudioTaskProcessor(database: DatabaseClient) {
         });
         await tx.task.update({ where: { id: start.taskId }, data: { status: "SUCCEEDED" } });
         await tx.taskStatusHistory.create({
-          data: { taskId: start.taskId, fromStatus: "IN_PROGRESS", toStatus: "SUCCEEDED", note: "Prototype worker completed the bounded echo task." }
+          data: { taskId: start.taskId, fromStatus: "IN_PROGRESS", toStatus: "SUCCEEDED", note: job.data.taskType === "code.generate" ? "Worker completed bounded provider-neutral code generation; source bundle persisted in workflow output." : "Prototype worker completed the bounded echo task." }
         });
       });
       return { taskId: start.taskId, status: "SUCCEEDED", output };
