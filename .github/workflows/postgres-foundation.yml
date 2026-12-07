@@ -1,4 +1,4 @@
-name: Foundation validation (PostgreSQL + Valkey)
+name: Foundation validation (PostgreSQL + Valkey + BullMQ)
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
 jobs:
   foundation:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:18.7
@@ -79,6 +79,15 @@ jobs:
 
       - name: Run live Valkey integration test
         run: npm run test --workspace @aslam-studio/valkey
+
+      - name: Type-check BullMQ package
+        run: npm run typecheck --workspace @aslam-studio/queue
+
+      - name: Build BullMQ package
+        run: npm run build --workspace @aslam-studio/queue
+
+      - name: Run live BullMQ and Valkey integration tests
+        run: npm run test --workspace @aslam-studio/queue
 
       - name: Commit generated migration to the feature branch
         run: |
