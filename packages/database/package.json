@@ -1,0 +1,31 @@
+{
+  "name": "@aslam-studio/database",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared PostgreSQL schema and database access for ASLAM SOFTWARE STUDIO",
+  "exports": {
+    ".": "./dist/src/client.js",
+    "./client": "./dist/src/client.js"
+  },
+  "scripts": {
+    "db:generate": "prisma generate --config prisma7.config.ts",
+    "db:validate": "prisma validate --config prisma7.config.ts",
+    "db:migrate:dev": "prisma migrate dev --config prisma7.config.ts",
+    "db:migrate:status": "prisma migrate status --config prisma7.config.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "@types/pg": "^8.15.5",
+    "dotenv": "^17.2.3",
+    "prisma": "7.10.1",
+    "typescript": "^5.9.3"
+  }
+}
