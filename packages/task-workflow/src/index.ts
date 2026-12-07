@@ -139,7 +139,7 @@ export async function dispatchPendingStudioTaskEvents(
         taskType: payload.taskType,
         payload: payload.payload as Record<string, unknown>,
         requestedAt: payload.requestedAt
-      }, { jobId: `task-${payload.taskId}` });
+      }, { jobId: `task-${payload.taskId}-${event.id}` });
 
       await database.outboxEvent.update({
         where: { id: event.id },
@@ -184,6 +184,10 @@ export function createStudioTaskProcessor(database: DatabaseClient) {
 
     const startedAt = new Date();
     const { attemptId, workflowRunId } = await database.$transaction(async (tx) => {
+      await tx.taskAttempt.updateMany({
+        where: { taskId: task.id, status: "RUNNING" },
+        data: { status: "ABANDONED", finishedAt: startedAt, errorCode: "WORKER_RESTARTED", errorMessage: "Previous worker attempt did not finish before this retry." }
+      });
       const attemptNumber = await tx.taskAttempt.count({ where: { taskId: task.id } }) + 1;
       const attempt = await tx.taskAttempt.create({
         data: { taskId: task.id, attemptNumber, status: "RUNNING", workerId: job.queueName }
@@ -253,4 +257,99 @@ export function createStudioTaskProcessor(database: DatabaseClient) {
       throw error;
     }
   };
+}
+
+
+export interface RequestTaskApprovalInput {
+  taskId: string;
+  requestedByUserId: string;
+  reason: string;
+}
+
+export async function requestStudioTaskApproval(
+  database: DatabaseClient,
+  input: RequestTaskApprovalInput
+): Promise<{ approvalId: string }> {
+  if (input.reason.trim().length === 0) throw new Error("Approval reason is required.");
+  return database.$transaction(async (tx) => {
+    const task = await tx.task.findUnique({
+      where: { id: input.taskId },
+      select: { id: true, status: true }
+    });
+    if (!task) throw new Error("Task was not found.");
+    if (!["READY", "QUEUED", "IN_PROGRESS", "FAILED"].includes(task.status)) {
+      throw new Error(`Task cannot enter approval from status ${task.status}.`);
+    }
+    const approval = await tx.approval.create({
+      data: { taskId: task.id, requestedByUserId: input.requestedByUserId, reason: input.reason.trim() }
+    });
+    await tx.task.update({ where: { id: task.id }, data: { status: "WAITING_APPROVAL" } });
+    await tx.taskStatusHistory.create({
+      data: { taskId: task.id, fromStatus: task.status, toStatus: "WAITING_APPROVAL", note: input.reason.trim() }
+    });
+    return { approvalId: approval.id };
+  });
+}
+
+export interface DecideTaskApprovalInput {
+  approvalId: string;
+  decidedByUserId: string;
+  decision: "APPROVED" | "REJECTED";
+  decisionNote?: string;
+}
+
+export async function decideStudioTaskApproval(
+  database: DatabaseClient,
+  input: DecideTaskApprovalInput
+): Promise<{ taskId: string; status: "READY" | "BLOCKED"; outboxEventId?: string }> {
+  return database.$transaction(async (tx) => {
+    const approval = await tx.approval.findUnique({
+      where: { id: input.approvalId },
+      include: { task: { select: { id: true, status: true } } }
+    });
+    if (!approval) throw new Error("Approval request was not found.");
+    if (approval.status !== "PENDING") throw new Error("Approval request has already been decided.");
+    if (approval.task.status !== "WAITING_APPROVAL") throw new Error("Task is not waiting for approval.");
+
+    const nextStatus = input.decision === "APPROVED" ? "READY" : "BLOCKED";
+    const decidedAt = new Date();
+    await tx.approval.update({
+      where: { id: approval.id },
+      data: {
+        status: input.decision,
+        decidedByUserId: input.decidedByUserId,
+        decisionNote: input.decisionNote?.trim() || null,
+        decidedAt
+      }
+    });
+    await tx.task.update({ where: { id: approval.task.id }, data: { status: nextStatus } });
+    await tx.taskStatusHistory.create({
+      data: {
+        taskId: approval.task.id,
+        fromStatus: "WAITING_APPROVAL",
+        toStatus: nextStatus,
+        note: input.decisionNote?.trim() || `Approval ${input.decision.toLowerCase()}.`
+      }
+    });
+
+    if (input.decision === "REJECTED") return { taskId: approval.task.id, status: "BLOCKED" as const };
+
+    const originalEvent = await tx.outboxEvent.findFirst({
+      where: { aggregateType: "Task", aggregateId: approval.task.id, eventType: "studio.task.requested" },
+      orderBy: { createdAt: "asc" },
+      select: { payload: true }
+    });
+    if (!originalEvent) throw new Error("Original task outbox event is missing; task cannot be resumed safely.");
+    const resumeEvent = await tx.outboxEvent.create({
+      data: {
+        eventKey: `task.resume:${approval.id}`,
+        eventType: "studio.task.requested",
+        aggregateType: "Task",
+        aggregateId: approval.task.id,
+        payload: originalEvent.payload as never
+      },
+      select: { id: true }
+    });
+    return { taskId: approval.task.id, status: "READY" as const, outboxEventId: resumeEvent.id };
+  });
 }
