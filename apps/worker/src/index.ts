@@ -61,7 +61,7 @@ function parseCodeGenerationTask(taskId: string, payload: Record<string, unknown
     testPaths: stringArray(payload, "testPaths", 100),
     acceptanceCriteria: stringArray(payload, "acceptanceCriteria", 20),
     outOfScope: stringArray(payload, "outOfScope", 20),
-    maxSteps: finiteNumber(payload, "maxSteps", 1, 100),
+    maxSteps: finiteNumber(payload, "maxSteps", 4, 12),
     maxRuntimeMs: finiteNumber(payload, "maxRuntimeMs", 1_000, 180_000),
     maxBudgetUsd: finiteNumber(payload, "maxBudgetUsd", 0, 100),
     requiresHumanApproval: payload.requiresHumanApproval,
