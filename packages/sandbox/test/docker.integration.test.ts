@@ -39,9 +39,11 @@ test("runs a real container with tenant isolation, no network, no host mounts, a
     const status = fs.readFileSync("/proc/self/status", "utf8");
     const field = (name) => status.match(new RegExp("^" + name + ":\\\\s+([^\\\\n]+)", "m"))?.[1]?.trim();
     let rootReadOnly = false;
-    const mounts = fs.readFileSync("/proc/mounts", "utf8").split("\\\\n");
+    const mounts = fs.readFileSync("/proc/mounts", "utf8").split("\\n");
     const rootMount = mounts.find((line) => line.split(" ")[1] === "/");
+    const rootMountOptions = rootMount ? rootMount.split(" ")[3] : "missing";
     const workspaceMount = mounts.find((line) => line.split(" ")[1] === "/workspace");
+    const workspaceMountType = workspaceMount ? workspaceMount.split(" ")[2] : "missing";
     rootReadOnly = Boolean(rootMount && rootMount.split(" ")[3].split(",").includes("ro"));
     const workspaceIsTmpfs = Boolean(workspaceMount && workspaceMount.split(" ")[2] === "tmpfs");
     let workspaceWritable = false;
@@ -60,9 +62,9 @@ test("runs a real container with tenant isolation, no network, no host mounts, a
       noNewPrivs: field("NoNewPrivs"),
       networkNames,
       rootReadOnly,
-      rootMountEntry: rootMount ?? "missing",
+      rootMountOptions,
       workspaceIsTmpfs,
-      workspaceMountEntry: workspaceMount ?? "missing",
+      workspaceMountType,
       workspaceWritable,
       memoryMax,
       memorySwapMax,
@@ -81,7 +83,9 @@ test("runs a real container with tenant isolation, no network, no host mounts, a
     noNewPrivs: string;
     networkNames: string[];
     rootReadOnly: boolean;
+    rootMountOptions: string;
     workspaceIsTmpfs: boolean;
+    workspaceMountType: string;
     workspaceWritable: boolean;
     memoryMax: string;
     memorySwapMax: string;
@@ -91,7 +95,6 @@ test("runs a real container with tenant isolation, no network, no host mounts, a
     suppliedFile: string;
     leakedSecrets: string[];
   };
-  console.log("SANDBOX_PROBE_DATA " + JSON.stringify(data));
   assert.equal(data.uid, 10001, "sandbox UID must be non-root: " + JSON.stringify(data));
   assert.equal(data.capEff, "0000000000000000", "all effective Linux capabilities must be dropped: " + JSON.stringify(data));
   assert.equal(data.noNewPrivs, "1", "no-new-privileges must be enabled: " + JSON.stringify(data));
