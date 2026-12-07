@@ -1,5 +1,8 @@
-# Finance
+# Finance & Administration
 
-Neha Kapoor — Finance Manager; Jack Thompson — Accounts & Billing Executive.
+- Neha Kapoor — Finance Manager
+- Jack Thompson — Accounts & Billing Executive
 
-Portrait image files are pending binary upload. See [the employee inventory](../inventory.csv) for the intake record.
+Both portrait PNG files are stored in this department folder. See [the employee inventory](../inventory.csv) for exact filenames and status.
+
+These are fictional AI employee identities used for internal agency planning.
