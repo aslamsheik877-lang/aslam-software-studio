@@ -14,13 +14,14 @@
 - [x] Add environment examples containing placeholders only.
 - [x] Add the shared PostgreSQL database package in packages/database.
 - [x] Define the first agency data schema: access roles, departments, employee profiles, clients, projects, tasks, attempts, approvals, workflows, Quick Controls, audit events and outbox.
-- [ ] Install dependencies and generate the lockfile.
-- [ ] Validate the Prisma schema and generate the Prisma client.
-- [ ] Start PostgreSQL locally, verify the connection and generate/apply the initial migration.
-- [ ] Add and run a database health check and automated database tests.
+- [x] Add the shared Valkey client package with bounded connection/reconnect settings.
+- [x] Add automated Valkey type-check, build and live integration validation workflow.
+- [ ] Install dependencies and generate a reproducible lockfile.
+- [x] Validate the Prisma schema, generate the Prisma client, apply the initial migration and verify migration status in the PostgreSQL foundation workflow.
+- [ ] Add and run the remaining database health checks and automated database tests.
 - [ ] Add the remaining API, worker and web runtime entrypoints.
 
-**Current phase status:** Partial. The PostgreSQL package and schema are committed to the feature branch, but Prisma validation, client generation, migration and live database connection are NOT TESTED.
+**Current phase status:** Partial. PostgreSQL migration and the Valkey foundation have dedicated automated validation workflows. The live Valkey workflow must pass before its stage is accepted; local Docker runtime on a developer machine remains separately unverified.
 
 ## Phase 3 — First task workflow
 - Create a task using synthetic data.
