@@ -31,10 +31,18 @@ VALUES
   (gen_random_uuid(), 'customer-enquiry:manage', 'Update enquiry status and add internal discussion notes', CURRENT_TIMESTAMP)
 ON CONFLICT ("key") DO NOTHING;
 
+INSERT INTO "roles" ("id", "key", "name", "description", "createdAt", "updatedAt")
+VALUES (
+  gen_random_uuid(), 'CLIENT_RELATIONS', 'Client Relations Team',
+  'Handles customer enquiries, demo coordination and customer communication',
+  CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+)
+ON CONFLICT ("key") DO NOTHING;
+
 INSERT INTO "role_permissions" ("roleId", "permissionId")
 SELECT r."id", p."id"
 FROM "roles" r
 CROSS JOIN "permissions" p
-WHERE r."key" = 'CEO'
+WHERE r."key" IN ('CEO', 'CLIENT_RELATIONS')
   AND p."key" IN ('customer-enquiry:read', 'customer-enquiry:manage')
 ON CONFLICT ("roleId", "permissionId") DO NOTHING;
