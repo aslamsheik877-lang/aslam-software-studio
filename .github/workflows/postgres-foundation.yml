@@ -163,3 +163,24 @@ jobs:
 
       - name: Build worker application
         run: npm run build --workspace @aslam-studio/worker
+
+      - name: Pull digest-pinned sandbox runtime image
+        run: |
+          docker pull node:24.11.1-bookworm-slim
+          image="$(docker image inspect --format '{{index .RepoDigests 0}}' node:24.11.1-bookworm-slim)"
+          if [[ ! "$image" =~ @sha256:[0-9a-f]{64}$ ]]; then
+            echo "Could not resolve the sandbox image to an immutable digest." >&2
+            exit 1
+          fi
+          echo "SANDBOX_IMAGE=$image" >> "$GITHUB_ENV"
+
+      - name: Type-check isolated sandbox package
+        run: npm run typecheck --workspace @aslam-studio/sandbox
+
+      - name: Build isolated sandbox package
+        run: npm run build --workspace @aslam-studio/sandbox
+
+      - name: Run sandbox unit and real Docker security integration tests
+        env:
+          SANDBOX_DOCKER_TEST: "1"
+        run: npm run test --workspace @aslam-studio/sandbox
