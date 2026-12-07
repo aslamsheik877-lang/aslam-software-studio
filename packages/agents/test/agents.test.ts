@@ -102,9 +102,13 @@ test("authorizes tool calls before execution using role and task scope", () => {
 
   assert.equal(authorizeAgentToolCall(architect, "task.plan"), true);
   assert.equal(authorizeAgentToolCall(architect, "repository.write.scoped", "docs/architecture/plan.md", ["docs/architecture"]), false);
+  assert.equal(authorizeAgentToolCall(frontend, "repository.read", "apps/web/src/page.tsx", ["apps/web/src"]), true);
+  assert.equal(authorizeAgentToolCall(frontend, "repository.read", "apps/api/src/server.ts", ["apps/web/src"]), false);
   assert.equal(authorizeAgentToolCall(frontend, "repository.write.scoped", "apps/web/src/page.tsx", ["apps/web/src"]), true);
   assert.equal(authorizeAgentToolCall(frontend, "repository.write.scoped", "apps/api/src/server.ts", ["apps/api/src"]), false);
-  assert.equal(authorizeAgentToolCall(frontend, "repository.read", "apps/web/.env"), false);
+  assert.equal(authorizeAgentToolCall(frontend, "repository.read", "apps/web/.env", ["apps/web"]), false);
+  assert.equal(authorizeAgentToolCall(qa, "test.run", "tests/web.test.ts", ["tests/web.test.ts"]), true);
+  assert.equal(authorizeAgentToolCall(qa, "test.run", "tests/other.test.ts", ["tests/web.test.ts"]), false);
   assert.equal(authorizeAgentToolCall(qa, "test.write.scoped", "tests/web.test.ts", ["tests/web.test.ts"]), true);
   assert.equal(authorizeAgentToolCall(qa, "test.write.scoped", "apps/web/src/page.tsx", ["apps/web/src/page.tsx"]), false);
   assert.equal(authorizeAgentToolCall(release, "build.run"), true);
