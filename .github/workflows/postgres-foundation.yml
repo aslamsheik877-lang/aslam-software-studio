@@ -7,6 +7,7 @@ on:
       - feat/customer-enquiry-intake
       - feat/enquiry-management-workspace
       - feat/customer-enquiry-employee-workspace
+      - feat/customer-requirements-quotations
   workflow_dispatch:
 
 permissions:
