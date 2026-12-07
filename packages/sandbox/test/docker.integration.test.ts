@@ -1,0 +1,138 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { test } from "node:test";
+import { createDockerSandboxRunner } from "../src/index.js";
+
+const enabled = process.env.SANDBOX_DOCKER_TEST === "1";
+const image = process.env.SANDBOX_IMAGE ?? "";
+const runner = enabled && image
+  ? createDockerSandboxRunner({ image, timeoutMs: 30_000 })
+  : undefined;
+
+function runSandbox(command: string[], options: { timeoutMs?: number; signal?: AbortSignal; tenantId?: string } = {}) {
+  assert.ok(runner, "Docker integration test requires SANDBOX_DOCKER_TEST=1 and a digest-pinned SANDBOX_IMAGE.");
+  const selectedRunner = options.timeoutMs
+    ? createDockerSandboxRunner({ image, timeoutMs: options.timeoutMs })
+    : runner;
+  return selectedRunner.run({
+    tenantId: options.tenantId ?? "tenant-integration",
+    workspaceId: "demo-integration",
+    files: [{ path: "src/hello.txt", content: "hello from the isolated workspace" }],
+    command,
+    ...(options.signal ? { signal: options.signal } : {})
+  });
+}
+
+function assertContainerRemoved(containerName: string): void {
+  const remaining = execFileSync("docker", [
+    "ps", "-aq", "--filter", `name=^/${containerName}$`
+  ], { encoding: "utf8" }).trim();
+  assert.equal(remaining, "", `container ${containerName} was not removed`);
+}
+
+test("runs a real container with tenant isolation, no network, no host mounts, and bounded resources", {
+  skip: !enabled || !image
+}, async () => {
+  const probe = `
+    const fs = require("node:fs");
+    const os = require("node:os");
+    const status = fs.readFileSync("/proc/self/status", "utf8");
+    const field = (name) => status.match(new RegExp("^" + name + ":\\\\s+([^\\\\n]+)", "m"))?.[1]?.trim();
+    let rootReadOnly = false;
+    const rootMount = fs.readFileSync("/proc/mounts", "utf8").split("\\\\n").find((line) => line.split(" ")[1] === "/");
+    rootReadOnly = Boolean(rootMount && rootMount.split(" ")[3].split(",").includes("ro"));
+    let workspaceWritable = false;
+    fs.writeFileSync("/workspace/sandbox-write-check.txt", "ok");
+    workspaceWritable = fs.readFileSync("/workspace/sandbox-write-check.txt", "utf8") === "ok";
+    const networkNames = Object.keys(os.networkInterfaces());
+    const memoryMax = fs.readFileSync("/sys/fs/cgroup/memory.max", "utf8").trim();
+    const cpuMax = fs.readFileSync("/sys/fs/cgroup/cpu.max", "utf8").trim();
+    const pidsMax = fs.readFileSync("/sys/fs/cgroup/pids.max", "utf8").trim();
+    const workspaceStats = fs.statfsSync("/workspace");
+    const workspaceBytes = workspaceStats.bsize * workspaceStats.blocks;
+    console.log(JSON.stringify({
+      uid: process.getuid(),
+      capEff: field("CapEff"),
+      noNewPrivs: field("NoNewPrivs"),
+      networkNames,
+      rootReadOnly,
+      workspaceWritable,
+      memoryMax,
+      cpuMax,
+      pidsMax,
+      workspaceBytes,
+      suppliedFile: fs.readFileSync("/workspace/src/hello.txt", "utf8"),
+      leakedSecrets: ["DATABASE_URL", "REDIS_URL", "OLLAMA_BASE_URL", "AWS_ACCESS_KEY_ID"].filter((key) => Boolean(process.env[key]))
+    }));
+  `;
+  const result = await runSandbox(["node", "-e", probe]);
+  assert.equal(result.exitCode, 0, result.stderr);
+  const data = JSON.parse(result.stdout.trim()) as {
+    uid: number;
+    capEff: string;
+    noNewPrivs: string;
+    networkNames: string[];
+    rootReadOnly: boolean;
+    workspaceWritable: boolean;
+    memoryMax: string;
+    cpuMax: string;
+    pidsMax: string;
+    workspaceBytes: number;
+    suppliedFile: string;
+    leakedSecrets: string[];
+  };
+  assert.equal(data.uid, 10001);
+  assert.equal(data.capEff, "0000000000000000");
+  assert.equal(data.noNewPrivs, "1");
+  assert.deepEqual(data.networkNames.filter((name) => name !== "lo"), []);
+  assert.equal(data.rootReadOnly, true);
+  assert.equal(data.workspaceWritable, true);
+  assert.ok(Number(data.memoryMax) <= 768 * 1024 * 1024);
+  const [quota, period] = data.cpuMax.split(" ").map(Number);
+  assert.ok(quota! / period! <= 1.01);
+  assert.equal(data.pidsMax, "128");
+  assert.ok(data.workspaceBytes <= 256 * 1024 * 1024);
+  assert.equal(data.suppliedFile, "hello from the isolated workspace");
+  assert.deepEqual(data.leakedSecrets, []);
+  assertContainerRemoved(result.containerName);
+});
+
+test("does not share files between separate customer executions", {
+  skip: !enabled || !image
+}, async () => {
+  const first = await runSandbox([
+    "node", "-e",
+    "require('node:fs').writeFileSync('/workspace/customer-private.txt', 'tenant-a-only'); console.log('written')"
+  ], { tenantId: "tenant-a" });
+  assert.equal(first.exitCode, 0, first.stderr);
+  assertContainerRemoved(first.containerName);
+
+  const second = await runSandbox([
+    "node", "-e",
+    "const fs=require('node:fs'); if(fs.existsSync('/workspace/customer-private.txt')) process.exit(9); console.log('clean-workspace')"
+  ], { tenantId: "tenant-b" });
+  assert.equal(second.exitCode, 0, second.stderr);
+  assert.match(second.stdout, /clean-workspace/);
+  assertContainerRemoved(second.containerName);
+});
+
+test("kills timed-out execution and removes its container", {
+  skip: !enabled || !image
+}, async () => {
+  const result = await runSandbox(["node", "-e", "setTimeout(() => {}, 30000)"], { timeoutMs: 5_000 });
+  assert.equal(result.timedOut, true);
+  assert.equal(result.exitCode, 124);
+  assertContainerRemoved(result.containerName);
+});
+
+test("cancels a running container and removes it", {
+  skip: !enabled || !image
+}, async () => {
+  const controller = new AbortController();
+  const pending = runSandbox(["node", "-e", "setTimeout(() => {}, 30000)"], { signal: controller.signal });
+  setTimeout(() => controller.abort(), 2_000);
+  const result = await pending;
+  assert.equal(result.cancelled, true);
+  assert.equal(result.exitCode, 130);
+  assertContainerRemoved(result.containerName);
+});
