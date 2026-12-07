@@ -71,6 +71,15 @@ jobs:
       - name: Build database package
         run: npm run build --workspace @aslam-studio/database
 
+      - name: Type-check authenticated API
+        run: npm run typecheck --workspace @aslam-studio/api
+
+      - name: Build authenticated API
+        run: npm run build --workspace @aslam-studio/api
+
+      - name: Run API authentication security tests
+        run: npm run test --workspace @aslam-studio/api
+
       - name: Type-check Valkey package
         run: npm run typecheck --workspace @aslam-studio/valkey
 
