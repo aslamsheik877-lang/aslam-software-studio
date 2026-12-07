@@ -146,6 +146,7 @@ jobs:
       - name: Build task workflow package
         run: npm run build --workspace @aslam-studio/task-workflow
 
+      # Also exercises the worker-routed code-generation persistence contract.
       - name: Run transactional outbox integration tests
         timeout-minutes: 6
         run: npm run test --workspace @aslam-studio/task-workflow
