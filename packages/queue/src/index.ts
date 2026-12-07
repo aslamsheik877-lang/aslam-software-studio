@@ -7,7 +7,7 @@ import {
   type QueueOptions,
   type WorkerOptions
 } from "bullmq";
-import type { RedisOptions } from "ioredis";
+import { Redis } from "ioredis";
 
 export const STUDIO_TASK_QUEUE_NAME = "aslam-studio-tasks";
 
@@ -31,7 +31,7 @@ export interface StudioTaskWorkerOptions {
   concurrency?: number;
 }
 
-function redisConnectionOptions(connectionString: string): RedisOptions {
+function createRedisConnection(connectionString: string): Redis {
   let url: URL;
   try {
     url = new URL(connectionString);
@@ -75,7 +75,7 @@ export function createStudioTaskQueue(
   validateQueueName(queueName);
 
   const queueOptions: QueueOptions = {
-    connection: redisConnectionOptions(connectionString),
+    connection: createRedisConnection(connectionString),
     defaultJobOptions: {
       attempts: options.attempts ?? 3,
       backoff: { type: "exponential", delay: options.backoffDelayMs ?? 1_000 },
