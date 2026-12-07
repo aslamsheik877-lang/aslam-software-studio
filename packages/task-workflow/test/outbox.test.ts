@@ -43,7 +43,7 @@ test("creates a task and outbox event atomically, then safely dispatches it", as
     const firstDispatch = await dispatchPendingStudioTaskEvents(database, queue);
     assert.deepEqual(firstDispatch, { published: 1, failed: 0, remaining: 0 });
 
-    const queuedJob = await queue.getJob(`task-${taskId}`);
+    const queuedJob = await queue.getJob(`task-${taskId}-${eventId}`);
     assert.ok(queuedJob, "the outbox event must create a BullMQ job");
     assert.equal(queuedJob.data.taskId, taskId);
     assert.equal(queuedJob.data.taskType, "foundation.echo");
