@@ -174,43 +174,67 @@ export interface StudioTaskExecutionResult {
 
 export function createStudioTaskProcessor(database: DatabaseClient) {
   return async (job: import("bullmq").Job<StudioTaskData>): Promise<StudioTaskExecutionResult> => {
-    const task = await database.task.findUnique({
-      where: { id: job.data.taskId },
-      select: { id: true, status: true, title: true }
-    });
-    if (!task) throw new Error(`Task ${job.data.taskId} does not exist in PostgreSQL.`);
-    if (task.status === "SUCCEEDED") return { taskId: task.id, status: "SUCCEEDED" };
-    if (task.status === "WAITING_APPROVAL") return { taskId: task.id, status: "WAITING_APPROVAL" };
-    if (task.status === "BLOCKED") return { taskId: task.id, status: "BLOCKED" };
-    if (task.status === "CANCELLED") return { taskId: task.id, status: "CANCELLED" };
-
     const startedAt = new Date();
-    const { attemptId, workflowRunId } = await database.$transaction(async (tx) => {
-      await tx.taskAttempt.updateMany({
-        where: { taskId: task.id, status: "RUNNING" },
-        data: { status: "ABANDONED", finishedAt: startedAt, errorCode: "WORKER_RESTARTED", errorMessage: "Previous worker attempt did not finish before this retry." }
+    const start = await database.$transaction(async (tx) => {
+      const current = await tx.task.findUnique({
+        where: { id: job.data.taskId },
+        select: { id: true, status: true, title: true }
       });
-      const attemptNumber = await tx.taskAttempt.count({ where: { taskId: task.id } }) + 1;
+      if (!current) throw new Error(`Task ${job.data.taskId} does not exist in PostgreSQL.`);
+      if (current.status === "SUCCEEDED" || current.status === "WAITING_APPROVAL" ||
+          current.status === "BLOCKED" || current.status === "CANCELLED") {
+        return { skipStatus: current.status } as const;
+      }
+      if (!["READY", "QUEUED", "FAILED", "IN_PROGRESS"].includes(current.status)) {
+        throw new Error(`Task cannot be executed from status ${current.status}.`);
+      }
+
+      // Compare-and-set prevents an approval request and a worker claim from
+      // overwriting each other's task state.
+      const claimed = await tx.task.updateMany({
+        where: { id: current.id, status: current.status },
+        data: { status: "IN_PROGRESS" }
+      });
+      if (claimed.count !== 1) throw new Error("Task state changed while the worker was claiming it; retry safely.");
+
+      await tx.taskAttempt.updateMany({
+        where: { taskId: current.id, status: "RUNNING" },
+        data: {
+          status: "ABANDONED",
+          finishedAt: startedAt,
+          errorCode: "WORKER_RESTARTED",
+          errorMessage: "Previous worker attempt did not finish before this retry."
+        }
+      });
+      const attemptNumber = await tx.taskAttempt.count({ where: { taskId: current.id } }) + 1;
       const attempt = await tx.taskAttempt.create({
-        data: { taskId: task.id, attemptNumber, status: "RUNNING", workerId: job.queueName }
+        data: { taskId: current.id, attemptNumber, status: "RUNNING", workerId: job.queueName }
       });
       const workflow = await tx.workflowRun.create({
         data: {
-          taskId: task.id,
+          taskId: current.id,
           workflowKey: job.data.taskType,
           status: "RUNNING",
           input: job.data.payload as never,
           startedAt
         }
       });
-      if (task.status !== "IN_PROGRESS") {
-        await tx.task.update({ where: { id: task.id }, data: { status: "IN_PROGRESS" } });
+      if (current.status !== "IN_PROGRESS") {
         await tx.taskStatusHistory.create({
-          data: { taskId: task.id, fromStatus: task.status, toStatus: "IN_PROGRESS", note: "Worker started task execution." }
+          data: { taskId: current.id, fromStatus: current.status, toStatus: "IN_PROGRESS", note: "Worker started task execution." }
         });
       }
-      return { attemptId: attempt.id, workflowRunId: workflow.id };
+      return {
+        taskId: current.id,
+        title: current.title,
+        attemptId: attempt.id,
+        workflowRunId: workflow.id
+      };
     });
+
+    if ("skipStatus" in start) {
+      return { taskId: job.data.taskId, status: start.skipStatus };
+    }
 
     try {
       if (job.data.taskType !== "foundation.echo") {
@@ -218,42 +242,42 @@ export function createStudioTaskProcessor(database: DatabaseClient) {
       }
       const output: Record<string, unknown> = {
         accepted: true,
-        taskId: task.id,
-        title: task.title,
+        taskId: start.taskId,
+        title: start.title,
         echo: job.data.payload,
         executedBy: "foundation-worker"
       };
       const completedAt = new Date();
       await database.$transaction(async (tx) => {
         await tx.taskAttempt.update({
-          where: { id: attemptId },
+          where: { id: start.attemptId },
           data: { status: "SUCCEEDED", finishedAt: completedAt }
         });
         await tx.workflowRun.update({
-          where: { id: workflowRunId },
+          where: { id: start.workflowRunId },
           data: { status: "SUCCEEDED", output: output as never, completedAt }
         });
-        await tx.task.update({ where: { id: task.id }, data: { status: "SUCCEEDED" } });
+        await tx.task.update({ where: { id: start.taskId }, data: { status: "SUCCEEDED" } });
         await tx.taskStatusHistory.create({
-          data: { taskId: task.id, fromStatus: "IN_PROGRESS", toStatus: "SUCCEEDED", note: "Prototype worker completed the bounded echo task." }
+          data: { taskId: start.taskId, fromStatus: "IN_PROGRESS", toStatus: "SUCCEEDED", note: "Prototype worker completed the bounded echo task." }
         });
       });
-      return { taskId: task.id, status: "SUCCEEDED", output };
+      return { taskId: start.taskId, status: "SUCCEEDED", output };
     } catch (error) {
       const completedAt = new Date();
       const message = error instanceof Error ? error.message.slice(0, 1000) : "Unknown task execution error.";
       await database.$transaction(async (tx) => {
         await tx.taskAttempt.update({
-          where: { id: attemptId },
+          where: { id: start.attemptId },
           data: { status: "FAILED", finishedAt: completedAt, errorCode: "TASK_EXECUTION_FAILED", errorMessage: message }
         });
         await tx.workflowRun.update({
-          where: { id: workflowRunId },
+          where: { id: start.workflowRunId },
           data: { status: "FAILED", output: { error: message } as never, completedAt }
         });
-        await tx.task.update({ where: { id: task.id }, data: { status: "FAILED" } });
+        await tx.task.update({ where: { id: start.taskId }, data: { status: "FAILED" } });
         await tx.taskStatusHistory.create({
-          data: { taskId: task.id, fromStatus: "IN_PROGRESS", toStatus: "FAILED", note: message }
+          data: { taskId: start.taskId, fromStatus: "IN_PROGRESS", toStatus: "FAILED", note: message }
         });
       });
       throw error;
@@ -285,7 +309,11 @@ export async function requestStudioTaskApproval(
     const approval = await tx.approval.create({
       data: { taskId: task.id, requestedByUserId: input.requestedByUserId, reason: input.reason.trim() }
     });
-    await tx.task.update({ where: { id: task.id }, data: { status: "WAITING_APPROVAL" } });
+    const moved = await tx.task.updateMany({
+      where: { id: task.id, status: task.status },
+      data: { status: "WAITING_APPROVAL" }
+    });
+    if (moved.count !== 1) throw new Error("Task state changed before approval could be requested.");
     await tx.taskStatusHistory.create({
       data: { taskId: task.id, fromStatus: task.status, toStatus: "WAITING_APPROVAL", note: input.reason.trim() }
     });
@@ -325,8 +353,8 @@ export async function decideStudioTaskApproval(
 
     const nextStatus = input.decision === "APPROVED" ? "READY" : "BLOCKED";
     const decidedAt = new Date();
-    await tx.approval.update({
-      where: { id: approval.id },
+    const approvalUpdated = await tx.approval.updateMany({
+      where: { id: approval.id, status: "PENDING" },
       data: {
         status: input.decision,
         decidedByUserId: input.decidedByUserId,
@@ -334,7 +362,12 @@ export async function decideStudioTaskApproval(
         decidedAt
       }
     });
-    await tx.task.update({ where: { id: approval.task.id }, data: { status: nextStatus } });
+    if (approvalUpdated.count !== 1) throw new Error("Approval was decided by another request.");
+    const taskUpdated = await tx.task.updateMany({
+      where: { id: approval.task.id, status: "WAITING_APPROVAL" },
+      data: { status: nextStatus }
+    });
+    if (taskUpdated.count !== 1) throw new Error("Task state changed before the approval decision was applied.");
     await tx.taskStatusHistory.create({
       data: {
         taskId: approval.task.id,
