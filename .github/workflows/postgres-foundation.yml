@@ -3,7 +3,7 @@ name: Foundation validation (PostgreSQL + Valkey + BullMQ)
 on:
   push:
     branches:
-      - feat/local-foundation
+      - feat/local-foundation\n      - feat/customer-enquiry-intake
   workflow_dispatch:
 
 permissions:
@@ -77,7 +77,7 @@ jobs:
       - name: Build authenticated API
         run: npm run build --workspace @aslam-studio/api
 
-      - name: Run API authentication security tests
+      - name: Run API security and customer enquiry tests
         run: npm run test --workspace @aslam-studio/api
 
       - name: Type-check Valkey package
