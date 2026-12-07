@@ -1,26 +1,26 @@
-employee,designation,department,original_filename,status
-Aslam,Founder & CEO,CEO,1796586886591.png,Provisional portrait - confirm approved personal photo
-Arjun Sharma,Chief Operating Officer,Operations,1796586905073.png,Received
-Kavya Menon,Deputy Chief Operating Officer,Operations,1796586930972.png,Received - proposed identity name
-Ryan Cooper,Project Manager,Operations,1796586950105.png,Received
-Rahul Verma,Sales Manager,Sales-Marketing,1796587152777.png,Received
-Sophia Bennett,Marketing Manager,Sales-Marketing,1796587169285.png,Received
-Ethan Parker,Business Development Executive,Sales-Marketing,1796587183150.png,Received
-Priya Nair,Client Relations Manager,Client-Relations,1796587197906.png,Received
-Noah Wilson,Customer Support Executive,Client-Relations,1796587594922.png,Received
-Vikram Patel,Lead Software Engineer,Development,1796587616914.png,Received
-James Mitchell,Frontend Developer,Development,1796587637887.png,Received - role inferred from sequence and visual review
-Aditya Rao,Backend Developer,Development,1796587657406.png,Received
-Karan Mehta,Database & SQL Engineer,Development,1796587679510.png,Received
-David Foster,Excel & Automation Specialist,Development,1796587700781.png,Received
-Lucas Reed,Mobile App Developer,Development,,MISSING
-Ananya Iyer,UI/UX Design Lead,Design,1796587721131.png,Received
-Emma Collins,Web Designer,Design,1796587959657.png,Received - role inferred from sequence and visual review
-Aisha Khan,Graphic Designer,Design,1796587982906.png,Received - role inferred from sequence and visual review
-Mia Anderson,Brand Designer,Design,1796588007984.png,Received - role inferred from sequence and visual review
-Suresh Reddy,QA Manager,QA,1796588030080.png,Received - role inferred from sequence and visual review
-Benjamin Lee,Software Tester,QA,1796588097520.png,Received
-Imran Shaikh,Security Engineer,Security,1796588367910.png,Received
-Charlotte Lewis,Code Security Reviewer,Security,1796588445437.png,Received
-Neha Kapoor,Finance Manager,Finance,1796588499772.png,Received
-Jack Thompson,Accounts & Billing Executive,Finance,1796588546744.png,Received
+employee,designation,department,portrait_path,status
+"Aslam","Founder & CEO","CEO","CEO/Aslam-Sheik-Founder-CEO-PROVISIONAL.png","Provisional - replace with founder-approved personal photo"
+"Arjun Sharma","Chief Operating Officer","Operations","Operations/Arjun-Sharma-COO.png","Received"
+"Kavya Menon","Deputy Chief Operating Officer","Operations","Operations/Kavya-Menon-Deputy-COO.png","Proposed identity name - pending confirmation"
+"Ryan Cooper","Project Manager","Operations","Operations/Ryan-Cooper-Project-Manager.png","Received"
+"Rahul Verma","Sales Manager","Sales-Marketing","Sales-Marketing/Rahul-Verma-Sales-Manager.png","Received"
+"Sophia Bennett","Marketing Manager","Sales-Marketing","Sales-Marketing/Sophia-Bennett-Marketing-Manager.png","Received"
+"Ethan Parker","Business Development Executive","Sales-Marketing","Sales-Marketing/Ethan-Parker-Business-Development-Executive.png","Received"
+"Priya Nair","Client Relations Manager","Client-Relations","Client-Relations/Priya-Nair-Client-Relations-Manager.png","Received"
+"Noah Wilson","Customer Support Executive","Client-Relations","Client-Relations/Noah-Wilson-Customer-Support-Executive.png","Received"
+"Vikram Patel","Lead Software Engineer","Development","Development/Vikram-Patel-Lead-Software-Engineer.png","Received"
+"James Mitchell","Frontend Developer","Development","Development/James-Mitchell-Frontend-Developer.png","Received - role based on existing inventory"
+"Aditya Rao","Backend Developer","Development","Development/Aditya-Rao-Backend-Developer.png","Received"
+"Karan Mehta","Database & SQL Engineer","Development","Development/Karan-Mehta-Database-SQL-Engineer.png","Received"
+"David Foster","Excel & Automation Specialist","Development","Development/David-Foster-Excel-Automation-Specialist.png","Received"
+"Lucas Reed","Mobile App Developer","Development","Development/Lucas-Reed-Mobile-App-Developer.png","Received - supplied separately"
+"Ananya Iyer","UI/UX Design Lead","Design","Design/Ananya-Iyer-UI-UX-Design-Lead.png","Received"
+"Emma Collins","Web Designer","Design","Design/Emma-Collins-Web-Designer.png","Received - role based on existing inventory"
+"Aisha Khan","Graphic Designer","Design","Design/Aisha-Khan-Graphic-Designer.png","Received - role based on existing inventory"
+"Mia Anderson","Brand Designer","Design","Design/Mia-Anderson-Brand-Designer.png","Received - role based on existing inventory"
+"Suresh Reddy","QA Manager","QA","QA/Suresh-Reddy-QA-Manager.png","Received - role based on existing inventory"
+"Benjamin Lee","Software Tester","QA","QA/Benjamin-Lee-Software-Tester.png","Received"
+"Imran Shaikh","Security Engineer","Security","Security/Imran-Shaikh-Security-Engineer.png","Received"
+"Charlotte Lewis","Code Security Reviewer","Security","Security/Charlotte-Lewis-Code-Security-Reviewer.png","Received"
+"Neha Kapoor","Finance Manager","Finance","Finance/Neha-Kapoor-Finance-Manager.png","Received"
+"Jack Thompson","Accounts & Billing Executive","Finance","Finance/Jack-Thompson-Accounts-Billing-Executive.png","Received"

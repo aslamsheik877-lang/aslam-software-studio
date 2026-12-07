@@ -1,6 +1,6 @@
 # AI Employee Portraits
 
-This folder is the private portrait library for fictional AI employee identities used by ASLAM SOFTWARE STUDIO.
+Private portrait library for the fictional AI employee identities used by ASLAM SOFTWARE STUDIO.
 
 ## Department folders
 - [CEO](CEO/)
@@ -13,12 +13,17 @@ This folder is the private portrait library for fictional AI employee identities
 - [Security](Security/)
 - [Finance](Finance/)
 
-## Intake validation
-- Archive integrity: passed.
-- Files received: 24 PNG images.
-- Dimensions: 1024 × 1024 for all 24.
-- Exact duplicate check: none detected.
-- Missing expected portrait: Lucas Reed — Mobile App Developer.
-- CEO portrait: provisional; confirm it is the founder's approved personal photo before treating it as final.
+## Portrait inventory
+- 25 PNG portraits are stored in their department folders.
+- 24 portraits came from the original archive; Lucas Reed was supplied separately.
+- The 24 archive images were validated as 1024 × 1024 with no exact duplicate files.
+- Lucas Reed's separately supplied image is 1237 × 1536.
+- Employee names, roles, department and relative image paths are recorded in [inventory.csv](inventory.csv).
 
-Original filenames are recorded in `inventory.csv`. Image binaries are not included in this commit; only the verified inventory and folder structure are recorded.
+## Identity notes
+- The Founder & CEO image is provisional. Replace it with the founder's own approved photo before using it as an official likeness.
+- Kavya Menon remains a proposed identity name pending confirmation.
+- Some role labels are retained from the existing inventory and have not been independently re-confirmed.
+
+## Privacy
+This is a private internal asset library. Do not publish these portraits or add customer records, company-confidential data, credentials, API keys or other secrets.
