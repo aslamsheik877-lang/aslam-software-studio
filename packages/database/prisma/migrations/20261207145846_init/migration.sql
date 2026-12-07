@@ -45,8 +45,6 @@ CREATE UNIQUE INDEX "demo_workspaces_enquiryId_revision_key" ON "demo_workspaces
 -- AddForeignKey
 ALTER TABLE "demo_workspaces" ADD CONSTRAINT "demo_workspaces_enquiryId_fkey" FOREIGN KEY ("enquiryId") REFERENCES "customer_enquiries"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
-ALTER TABLE "demo_workspaces" ADD CONSTRAINT "demo_workspaces_requirementId_fkey" FOREIGN KEY ("requirementId") REFERENCES "customer_requirements"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "demo_workspaces" ADD CONSTRAINT "demo_workspaces_createdByUserId_fkey" FOREIGN KEY ("createdByUserId") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
