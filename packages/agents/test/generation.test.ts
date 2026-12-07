@@ -270,7 +270,7 @@ test("cancellation stops waiting even if a provider ignores its AbortSignal", as
     model: "fixture-model",
     dataEgress: "LOCAL_ONLY",
     async generateStructured() {
-      return new Promise(() => undefined);
+      return new Promise<never>(() => undefined);
     }
   };
   const pending = runCodeGenerationWorkflow(createTask(), ignoringProvider, { signal: controller.signal });
