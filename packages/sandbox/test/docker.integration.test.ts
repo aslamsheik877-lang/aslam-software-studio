@@ -49,6 +49,7 @@ test("runs a real container with tenant isolation, no network, no host mounts, a
     workspaceWritable = fs.readFileSync("/workspace/sandbox-write-check.txt", "utf8") === "ok";
     const networkNames = Object.keys(os.networkInterfaces());
     const memoryMax = fs.readFileSync("/sys/fs/cgroup/memory.max", "utf8").trim();
+    const memorySwapMax = fs.readFileSync("/sys/fs/cgroup/memory.swap.max", "utf8").trim();
     const cpuMax = fs.readFileSync("/sys/fs/cgroup/cpu.max", "utf8").trim();
     const pidsMax = fs.readFileSync("/sys/fs/cgroup/pids.max", "utf8").trim();
     const workspaceStats = fs.statfsSync("/workspace");
@@ -62,6 +63,7 @@ test("runs a real container with tenant isolation, no network, no host mounts, a
       workspaceIsTmpfs,
       workspaceWritable,
       memoryMax,
+      memorySwapMax,
       cpuMax,
       pidsMax,
       workspaceBytes,
@@ -80,6 +82,7 @@ test("runs a real container with tenant isolation, no network, no host mounts, a
     workspaceIsTmpfs: boolean;
     workspaceWritable: boolean;
     memoryMax: string;
+    memorySwapMax: string;
     cpuMax: string;
     pidsMax: string;
     workspaceBytes: number;
@@ -94,6 +97,7 @@ test("runs a real container with tenant isolation, no network, no host mounts, a
   assert.equal(data.workspaceIsTmpfs, true);
   assert.equal(data.workspaceWritable, true);
   assert.ok(Number(data.memoryMax) <= 768 * 1024 * 1024);
+  assert.equal(data.memorySwapMax, "0");
   const [quota, period] = data.cpuMax.split(" ").map(Number);
   assert.ok(quota! / period! <= 1.01);
   assert.equal(data.pidsMax, "128");
