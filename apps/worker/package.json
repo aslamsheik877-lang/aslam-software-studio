@@ -3,5 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "ASLAM SOFTWARE STUDIO background task workers"
+  "description": "ASLAM SOFTWARE STUDIO background task workers",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/src/index.js"
+  },
+  "dependencies": {
+    "@aslam-studio/database": "0.1.0",
+    "@aslam-studio/queue": "0.1.0",
+    "@aslam-studio/task-workflow": "0.1.0"
+  }
 }
