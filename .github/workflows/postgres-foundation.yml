@@ -87,6 +87,7 @@ jobs:
         run: npm run build --workspace @aslam-studio/queue
 
       - name: Run live BullMQ and Valkey integration tests
+        timeout-minutes: 5
         run: npm run test --workspace @aslam-studio/queue
 
       - name: Commit generated migration to the feature branch
