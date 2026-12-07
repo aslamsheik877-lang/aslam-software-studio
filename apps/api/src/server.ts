@@ -2,11 +2,13 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { randomUUID } from "node:crypto";
 import { createDatabaseClient, type DatabaseClient } from "@aslam-studio/database";
 import { createSessionToken, digestSessionToken, hashPassword, parseCookies, verifyPassword } from "./security.js";
+import { validateCustomerEnquiry } from "./customer-enquiries.js";
 
 const SESSION_COOKIE = "aslam_session";
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const MAX_BODY_BYTES = 16 * 1024;
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+const enquiryAttempts = new Map<string, { count: number; resetAt: number }>();
 
 type AuthContext = {
   userId: string;
@@ -38,7 +40,7 @@ function clientIp(request: IncomingMessage): string {
   return request.socket.remoteAddress ?? "unknown";
 }
 
-function allowLogin(ip: string): boolean {
+function allowCustomerEnquiry(ip: string): boolean {\n  const now = Date.now();\n  const current = enquiryAttempts.get(ip);\n  if (!current || current.resetAt <= now) {\n    enquiryAttempts.set(ip, { count: 1, resetAt: now + 10 * 60_000 });\n    return true;\n  }\n  current.count += 1;\n  return current.count <= 5;\n}\n\nfunction allowLogin(ip: string): boolean {
   const now = Date.now();
   const current = loginAttempts.get(ip);
   if (!current || current.resetAt <= now) {
@@ -137,6 +139,56 @@ export function createApiServer(database: DatabaseClient) {
           }
         }
         send(response, 200, { status: "logged_out" }, { "set-cookie": `${SESSION_COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0` });
+        return;
+      }
+
+      if (request.method === "POST" && url.pathname === "/public/customer-enquiries") {
+        const ip = clientIp(request);
+        if (!allowCustomerEnquiry(ip)) {
+          send(response, 429, { error: "Too many enquiries. Please try again later." });
+          return;
+        }
+        const body = await readJson(request);
+        // Honeypot: return the same generic acknowledgement without persisting bot submissions.
+        if (typeof body.website === "string" && body.website.trim().length > 0) {
+          send(response, 202, { status: "received" });
+          return;
+        }
+        const validation = validateCustomerEnquiry(body);
+        if (!validation.ok) {
+          send(response, 400, { error: validation.error });
+          return;
+        }
+        const enquiry = await database.$transaction(async (tx) => {
+          const created = await tx.customerEnquiry.create({
+            data: {
+              ...validation.value,
+              requestedFeatures: validation.value.requestedFeatures,
+              source: "WEBSITE"
+            },
+            select: { id: true, status: true, createdAt: true }
+          });
+          await tx.auditEvent.create({
+            data: {
+              actorType: "SYSTEM",
+              action: "customer_enquiry.created",
+              entityType: "customer_enquiry",
+              entityId: created.id,
+              requestId
+            }
+          });
+          await tx.outboxEvent.create({
+            data: {
+              eventKey: randomUUID(),
+              eventType: "customer.enquiry.received",
+              aggregateType: "customer_enquiry",
+              aggregateId: created.id,
+              payload: { enquiryId: created.id }
+            }
+          });
+          return created;
+        });
+        send(response, 201, { enquiry: { id: enquiry.id, status: enquiry.status, createdAt: enquiry.createdAt } });
         return;
       }
 
