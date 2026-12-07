@@ -27,15 +27,15 @@ test("creates a task and outbox event atomically, then safely dispatches it", as
       payload: { source: "automated-test", safe: true }
     };
 
-    const created = await createStudioTaskWithOutbox(database, input);
+    const [created, duplicate] = await Promise.all([
+      createStudioTaskWithOutbox(database, input),
+      createStudioTaskWithOutbox(database, input)
+    ]);
     taskId = created.taskId;
     eventId = created.outboxEventId;
-    assert.equal(created.created, true);
-
-    const duplicate = await createStudioTaskWithOutbox(database, input);
     assert.equal(duplicate.taskId, created.taskId);
     assert.equal(duplicate.outboxEventId, created.outboxEventId);
-    assert.equal(duplicate.created, false);
+    assert.equal(Number(created.created) + Number(duplicate.created), 1);
 
     const beforeDispatch = await database.outboxEvent.findUniqueOrThrow({ where: { id: eventId } });
     assert.equal(beforeDispatch.status, "PENDING");
