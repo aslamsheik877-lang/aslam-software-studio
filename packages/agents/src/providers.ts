@@ -8,6 +8,8 @@ export interface FreeModelProviderConfig {
 export interface StructuredGenerationRequest {
   system: string;
   prompt: string;
+  /** Optional caller cancellation; the configured timeout still applies. */
+  signal?: AbortSignal;
 }
 
 export interface StructuredGenerationResult {
@@ -17,6 +19,8 @@ export interface StructuredGenerationResult {
 }
 
 export type ModelFetch = (input: string | URL, init?: RequestInit) => Promise<Response>;
+
+const MAX_RESPONSE_BYTES = 256_000;
 
 function validateLocalOllamaUrl(value: string): URL {
   let url: URL;
@@ -33,6 +37,50 @@ function validateLocalOllamaUrl(value: string): URL {
     throw new Error("Ollama baseUrl must not contain credentials, query parameters, or fragments.");
   }
   return url;
+}
+
+/**
+ * Read a response with a hard byte limit before JSON parsing. Content-Length
+ * is only an early rejection hint; the streamed byte count is authoritative.
+ */
+async function readBoundedResponseText(response: Response): Promise<string> {
+  const declaredLength = response.headers.get("content-length");
+  if (declaredLength && /^\d+$/.test(declaredLength) && Number(declaredLength) > MAX_RESPONSE_BYTES) {
+    throw new Error("Local Ollama response exceeded the 256000-byte limit.");
+  }
+  if (!response.body) {
+    throw new Error("Local Ollama returned an empty response body.");
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const result = await reader.read();
+      if (result.done) break;
+      totalBytes += result.value.byteLength;
+      if (totalBytes > MAX_RESPONSE_BYTES) {
+        void reader.cancel().catch(() => undefined);
+        throw new Error("Local Ollama response exceeded the 256000-byte limit.");
+      }
+      chunks.push(result.value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new Error("Local Ollama response was not valid UTF-8.");
+  }
 }
 
 /**
@@ -65,10 +113,15 @@ export function createLocalOllamaProvider(
         throw new Error("Both system instructions and the generation prompt are required.");
       }
       const endpoint = new URL("/api/chat", baseUrl);
+      const timeoutSignal = AbortSignal.timeout(timeoutMs);
+      const signal = request.signal
+        ? AbortSignal.any([timeoutSignal, request.signal])
+        : timeoutSignal;
       const response = await fetcher(endpoint, {
         method: "POST",
+        redirect: "error",
         headers: { "content-type": "application/json" },
-        signal: AbortSignal.timeout(timeoutMs),
+        signal,
         body: JSON.stringify({
           model,
           stream: false,
@@ -81,15 +134,22 @@ export function createLocalOllamaProvider(
         })
       });
       if (!response.ok) {
-        throw new Error(`Local Ollama request failed with HTTP ${response.status}.`);
+        throw new Error("Local Ollama request failed with HTTP " + response.status + ".");
       }
-      const payload: unknown = await response.json();
+
+      const responseText = await readBoundedResponseText(response);
+      let payload: unknown;
+      try {
+        payload = JSON.parse(responseText);
+      } catch {
+        throw new Error("Local Ollama returned an invalid JSON response envelope.");
+      }
       if (typeof payload !== "object" || payload === null || !("message" in payload)) {
         throw new Error("Local Ollama returned an invalid response envelope.");
       }
       const message = (payload as { message?: { content?: unknown } }).message;
-      if (!message || typeof message.content !== "string" || message.content.length > 256_000) {
-        throw new Error("Local Ollama returned missing or oversized structured content.");
+      if (!message || typeof message.content !== "string") {
+        throw new Error("Local Ollama returned missing structured content.");
       }
       let content: unknown;
       try {
