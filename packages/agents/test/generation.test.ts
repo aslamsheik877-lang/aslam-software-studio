@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  createLocalOllamaProvider,
   runCodeGenerationWorkflow,
   type CodeGenerationProvider,
   type CodeGenerationTask
@@ -332,6 +333,16 @@ test("rejects repository metadata in the approved task paths before model calls"
     /Approved source paths must be unique safe paths/
   );
   assert.equal(calls, 0);
+});
+
+
+test("local Ollama adapter implements the provider-neutral generation contract", () => {
+  const provider: CodeGenerationProvider = createLocalOllamaProvider({
+    baseUrl: "http://localhost:11434",
+    model: "qwen2.5:0.5b"
+  }, async () => new Response(JSON.stringify({ message: { content: "{}" } }), { status: 200 }));
+  assert.equal(provider.provider, "ollama-local");
+  assert.equal(provider.dataEgress, "LOCAL_ONLY");
 });
 
 
