@@ -39,8 +39,11 @@ test("runs a real container with tenant isolation, no network, no host mounts, a
     const status = fs.readFileSync("/proc/self/status", "utf8");
     const field = (name) => status.match(new RegExp("^" + name + ":\\\\s+([^\\\\n]+)", "m"))?.[1]?.trim();
     let rootReadOnly = false;
-    const rootMount = fs.readFileSync("/proc/mounts", "utf8").split("\\\\n").find((line) => line.split(" ")[1] === "/");
+    const mounts = fs.readFileSync("/proc/mounts", "utf8").split("\\\\n");
+    const rootMount = mounts.find((line) => line.split(" ")[1] === "/");
+    const workspaceMount = mounts.find((line) => line.split(" ")[1] === "/workspace");
     rootReadOnly = Boolean(rootMount && rootMount.split(" ")[3].split(",").includes("ro"));
+    const workspaceIsTmpfs = Boolean(workspaceMount && workspaceMount.split(" ")[2] === "tmpfs");
     let workspaceWritable = false;
     fs.writeFileSync("/workspace/sandbox-write-check.txt", "ok");
     workspaceWritable = fs.readFileSync("/workspace/sandbox-write-check.txt", "utf8") === "ok";
@@ -56,6 +59,7 @@ test("runs a real container with tenant isolation, no network, no host mounts, a
       noNewPrivs: field("NoNewPrivs"),
       networkNames,
       rootReadOnly,
+      workspaceIsTmpfs,
       workspaceWritable,
       memoryMax,
       cpuMax,
@@ -73,6 +77,7 @@ test("runs a real container with tenant isolation, no network, no host mounts, a
     noNewPrivs: string;
     networkNames: string[];
     rootReadOnly: boolean;
+    workspaceIsTmpfs: boolean;
     workspaceWritable: boolean;
     memoryMax: string;
     cpuMax: string;
@@ -86,6 +91,7 @@ test("runs a real container with tenant isolation, no network, no host mounts, a
   assert.equal(data.noNewPrivs, "1");
   assert.deepEqual(data.networkNames.filter((name) => name !== "lo"), []);
   assert.equal(data.rootReadOnly, true);
+  assert.equal(data.workspaceIsTmpfs, true);
   assert.equal(data.workspaceWritable, true);
   assert.ok(Number(data.memoryMax) <= 768 * 1024 * 1024);
   const [quota, period] = data.cpuMax.split(" ").map(Number);
@@ -119,7 +125,7 @@ test("does not share files between separate customer executions", {
 test("kills timed-out execution and removes its container", {
   skip: !enabled || !image
 }, async () => {
-  const result = await runSandbox(["node", "-e", "setTimeout(() => {}, 30000)"], { timeoutMs: 5_000 });
+  const result = await runSandbox(["node", "-e", "setTimeout(() => {}, 30000)"], { timeoutMs: 20_000 });
   assert.equal(result.timedOut, true);
   assert.equal(result.exitCode, 124);
   assertContainerRemoved(result.containerName);
@@ -130,9 +136,18 @@ test("cancels a running container and removes it", {
 }, async () => {
   const controller = new AbortController();
   const pending = runSandbox(["node", "-e", "setTimeout(() => {}, 30000)"], { signal: controller.signal });
-  setTimeout(() => controller.abort(), 2_000);
+  setTimeout(() => controller.abort(), 5_000);
   const result = await pending;
   assert.equal(result.cancelled, true);
   assert.equal(result.exitCode, 130);
+  assertContainerRemoved(result.containerName);
+});
+
+test("removes the container after an unsuccessful command", {
+  skip: !enabled || !image
+}, async () => {
+  const result = await runSandbox(["node", "-e", "process.stderr.write('expected failure'); process.exit(42)"]);
+  assert.equal(result.exitCode, 42);
+  assert.match(result.stderr, /expected failure/);
   assertContainerRemoved(result.containerName);
 });
