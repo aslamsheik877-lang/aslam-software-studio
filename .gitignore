@@ -8,6 +8,7 @@ build/
 out/
 coverage/
 .turbo/
+packages/database/generated/
 
 # Local environment and secrets
 .env
