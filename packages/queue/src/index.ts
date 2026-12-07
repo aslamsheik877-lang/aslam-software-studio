@@ -49,16 +49,10 @@ function createRedisConnection(connectionString: string): Redis {
     throw new Error("REDIS_URL database path must be a non-negative integer.");
   }
 
-  return {
-    host: url.hostname,
-    port: url.port.length > 0 ? Number(url.port) : url.protocol === "rediss:" ? 6380 : 6379,
-    username: url.username.length > 0 ? decodeURIComponent(url.username) : undefined,
-    password: url.password.length > 0 ? decodeURIComponent(url.password) : undefined,
-    db: database,
+  return new Redis(connectionString, {
     maxRetriesPerRequest: null,
-    enableReadyCheck: true,
-    ...(url.protocol === "rediss:" ? { tls: {} } : {})
-  };
+    enableReadyCheck: true
+  });
 }
 
 function validateQueueName(queueName: string): void {
@@ -96,7 +90,7 @@ export function createStudioTaskWorker<TResult = unknown>(
   validateQueueName(queueName);
 
   const workerOptions: WorkerOptions = {
-    connection: redisConnectionOptions(connectionString),
+    connection: createRedisConnection(connectionString),
     concurrency: options.concurrency ?? 2
   };
 
@@ -109,7 +103,7 @@ export function createStudioTaskQueueEvents(
 ): QueueEvents {
   validateQueueName(queueName);
   return new QueueEvents(queueName, {
-    connection: redisConnectionOptions(connectionString)
+    connection: createRedisConnection(connectionString)
   });
 }
 
