@@ -96,6 +96,10 @@ jobs:
       - name: Build task workflow package
         run: npm run build --workspace @aslam-studio/task-workflow
 
+      - name: Run transactional outbox integration tests
+        timeout-minutes: 6
+        run: npm run test --workspace @aslam-studio/task-workflow
+
       - name: Commit generated migration to the feature branch
         run: |
           git config user.name "github-actions[bot]"
