@@ -13,9 +13,11 @@ export interface StructuredGenerationRequest {
 }
 
 export interface StructuredGenerationResult {
-  provider: "ollama-local";
+  provider: string;
   model: string;
   content: Record<string, unknown>;
+  /** Provider-reported cost; local Ollama reports zero. */
+  costUsd?: number;
 }
 
 export type ModelFetch = (input: string | URL, init?: RequestInit) => Promise<Response>;
@@ -95,6 +97,7 @@ export function createLocalOllamaProvider(
 ): {
   readonly provider: "ollama-local";
   readonly model: string;
+  readonly dataEgress: "LOCAL_ONLY";
   generateStructured: (request: StructuredGenerationRequest) => Promise<StructuredGenerationResult>;
 } {
   const baseUrl = validateLocalOllamaUrl(config.baseUrl);
@@ -108,6 +111,7 @@ export function createLocalOllamaProvider(
   return {
     provider: "ollama-local",
     model,
+    dataEgress: "LOCAL_ONLY",
     async generateStructured(request) {
       if (!request.system.trim() || !request.prompt.trim()) {
         throw new Error("Both system instructions and the generation prompt are required.");
@@ -160,7 +164,7 @@ export function createLocalOllamaProvider(
       if (typeof content !== "object" || content === null || Array.isArray(content)) {
         throw new Error("Local Ollama output must be a JSON object.");
       }
-      return { provider: "ollama-local", model, content: content as Record<string, unknown> };
+      return { provider: "ollama-local", model, content: content as Record<string, unknown>, costUsd: 0 };
     }
   };
 }
