@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   postgres-foundation:
@@ -32,6 +32,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
 
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
@@ -58,3 +60,15 @@ jobs:
 
       - name: Build database package
         run: npm run build --workspace @aslam-studio/database
+
+      - name: Commit generated migration to the feature branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add packages/database/prisma/migrations
+          if ! git diff --cached --quiet; then
+            git commit -m "db: add initial PostgreSQL migration"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo "Migration files are already committed."
+          fi
