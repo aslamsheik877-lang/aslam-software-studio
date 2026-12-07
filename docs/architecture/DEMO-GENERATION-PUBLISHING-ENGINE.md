@@ -1,6 +1,6 @@
 # Demo Generation & Publishing Engine
 
-Status: Stage 2 code-generation primitive implemented behind provider injection; worker integration, sandbox execution, QA/fix and preview publishing remain disabled.
+Status: Stage 2 bounded code generation is routed through the BullMQ worker with an injected provider-neutral handler; sandbox execution, QA/fix and preview publishing remain disabled.
 
 ## Customer outcome
 
@@ -11,10 +11,10 @@ A customer submits requirements once. The studio turns those requirements into a
 The repository currently has:
 - Demo workspace records, requirement-revision binding, sandbox/simulated integration manifests, synthetic-data policy, expiry metadata, audit events and transactional outbox events.
 - A coding-agent role/orchestration control plane with scoped path permissions, QA handoff, bounded workflow steps/runtime/budget, and a human-approval stop.
-- A BullMQ worker whose only executable task type is `foundation.echo`.
+- A BullMQ worker supporting `foundation.echo` and `code.generate`; code generation is enabled only when the worker is explicitly configured with the loopback-only Ollama URL and model.
 
 The following are not yet implemented or verified:
-- Persistence and worker integration for generated source bundles. The current Stage 2 primitive returns validated files in memory and does not write to the host filesystem.
+- Per-demo workspace materialization and immutable source-artifact storage. The worker persists the validated Stage 2 bundle in the bounded workflow-run output, but does not write generated files to a host or customer workspace.
 - An isolated build/test execution sandbox for customer-specific source code.
 - A real deployment adapter that creates and tears down preview environments.
 - A customer-facing preview portal and feedback/revision loop.
@@ -38,7 +38,7 @@ Do not mark a demo READY or expose a preview URL until the deployed application 
 
 The current code-generation primitive performs two provider calls in sequence: a Project Architect produces a typed implementation plan, then the selected implementation role returns complete source files. The result is accepted only after schema, exact-path allowlist, secret-material, duplicate-path, file-count and byte-limit checks. Invalid structured output may receive one bounded correction attempt. Provider identity, model, data-egress classification and cost are recorded in the result. External providers are blocked unless the task explicitly approves customer-data transfer, and external providers must report cost for budget enforcement.
 
-The current Ollama adapter is marked `LOCAL_ONLY` and reports zero provider cost. No hosted provider adapter is enabled. Generated files are returned as an in-memory bundle with status `READY_FOR_TESTING`; they are not executed, persisted, or published by this stage. The Stage 3 sandbox testing/fixing loop owns execution.
+The current Ollama adapter is marked `LOCAL_ONLY` and reports zero provider cost. No hosted provider adapter is enabled. The worker accepts an explicit `code.generate` task, validates its bounded contract, invokes the injected provider-neutral generation workflow, and persists the resulting `READY_FOR_TESTING` source bundle in the associated workflow-run output with a 256000-byte cap. Generated files are not materialized into a workspace or executed by this stage; Stage 3 owns sandbox execution and the testing/fixing loop.
 
 ## Required architecture
 
