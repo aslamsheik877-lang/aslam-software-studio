@@ -14,6 +14,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: foundation-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   foundation:
     runs-on: ubuntu-latest
@@ -137,6 +141,7 @@ jobs:
           git add packages/database/prisma/migrations
           if ! git diff --cached --quiet; then
             git commit -m "db: add initial PostgreSQL migration"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "Migration files are already committed."
