@@ -662,7 +662,7 @@ export function createApiServer(database: DatabaseClient) {
       }
 
 
-      const demoCollectionRoute = url.pathname.match(/^\\/admin\\/customer-enquiries\\/([0-9a-f-]{36})\\/demos$/i);
+      const demoCollectionRoute = url.pathname.match(/^\/admin\/customer-enquiries\/([0-9a-f-]{36})\/demos$/i);
       if (demoCollectionRoute && (request.method === "GET" || request.method === "POST")) {
         const enquiryId = demoCollectionRoute[1]!;
         if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(enquiryId)) {
@@ -720,7 +720,7 @@ export function createApiServer(database: DatabaseClient) {
         send(response, 201, { demo }); return;
       }
 
-      const demoRoute = url.pathname.match(/^\\/admin\\/demos\\/([0-9a-f-]{36})$/i);
+      const demoRoute = url.pathname.match(/^\/admin\/demos\/([0-9a-f-]{36})$/i);
       if (demoRoute && request.method === "PATCH") {
         const demoId = demoRoute[1]!;
         if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(demoId)) {
@@ -754,7 +754,7 @@ export function createApiServer(database: DatabaseClient) {
           const saved = await tx.demoWorkspace.update({ where: { id: demoId }, data: {
             ...(nextStatus ? { status: nextStatus as never } : {}),
             ...(feedback ? { feedbackEntries: feedbackEntries as never } : {}),
-            ...(typeof body.previewUrl === "string" && /^https:\\/\\/[^\\s]{1,2000}$/.test(body.previewUrl) ? { previewUrl: body.previewUrl } : {}),
+            ...(typeof body.previewUrl === "string" && /^https:\/\/[^\\s]{1,2000}$/.test(body.previewUrl) ? { previewUrl: body.previewUrl } : {}),
             ...(typeof body.buildNotes === "string" && body.buildNotes.length <= 5000 ? { buildNotes: body.buildNotes } : {}),
             ...(nextStatus === "APPROVED" ? { approvedAt: new Date() } : {})
           } });
