@@ -163,3 +163,94 @@ export async function dispatchPendingStudioTaskEvents(
   });
   return { published, failed, remaining };
 }
+
+
+export interface StudioTaskExecutionResult {
+  taskId: string;
+  status: "SUCCEEDED" | "WAITING_APPROVAL" | "CANCELLED";
+  output?: Record<string, unknown>;
+}
+
+export function createStudioTaskProcessor(database: DatabaseClient) {
+  return async (job: import("bullmq").Job<StudioTaskData>): Promise<StudioTaskExecutionResult> => {
+    const task = await database.task.findUnique({
+      where: { id: job.data.taskId },
+      select: { id: true, status: true, title: true }
+    });
+    if (!task) throw new Error(`Task ${job.data.taskId} does not exist in PostgreSQL.`);
+    if (task.status === "SUCCEEDED") return { taskId: task.id, status: "SUCCEEDED" };
+    if (task.status === "WAITING_APPROVAL") return { taskId: task.id, status: "WAITING_APPROVAL" };
+    if (task.status === "CANCELLED") return { taskId: task.id, status: "CANCELLED" };
+
+    const startedAt = new Date();
+    const { attemptId, workflowRunId } = await database.$transaction(async (tx) => {
+      const attemptNumber = await tx.taskAttempt.count({ where: { taskId: task.id } }) + 1;
+      const attempt = await tx.taskAttempt.create({
+        data: { taskId: task.id, attemptNumber, status: "RUNNING", workerId: job.queueName }
+      });
+      const workflow = await tx.workflowRun.create({
+        data: {
+          taskId: task.id,
+          workflowKey: job.data.taskType,
+          status: "RUNNING",
+          input: job.data.payload as never,
+          startedAt
+        }
+      });
+      if (task.status !== "IN_PROGRESS") {
+        await tx.task.update({ where: { id: task.id }, data: { status: "IN_PROGRESS" } });
+        await tx.taskStatusHistory.create({
+          data: { taskId: task.id, fromStatus: task.status, toStatus: "IN_PROGRESS", note: "Worker started task execution." }
+        });
+      }
+      return { attemptId: attempt.id, workflowRunId: workflow.id };
+    });
+
+    try {
+      if (job.data.taskType !== "foundation.echo") {
+        throw new Error(`Unsupported prototype task type: ${job.data.taskType}`);
+      }
+      const output: Record<string, unknown> = {
+        accepted: true,
+        taskId: task.id,
+        title: task.title,
+        echo: job.data.payload,
+        executedBy: "foundation-worker"
+      };
+      const completedAt = new Date();
+      await database.$transaction(async (tx) => {
+        await tx.taskAttempt.update({
+          where: { id: attemptId },
+          data: { status: "SUCCEEDED", finishedAt: completedAt }
+        });
+        await tx.workflowRun.update({
+          where: { id: workflowRunId },
+          data: { status: "SUCCEEDED", output: output as never, completedAt }
+        });
+        await tx.task.update({ where: { id: task.id }, data: { status: "SUCCEEDED" } });
+        await tx.taskStatusHistory.create({
+          data: { taskId: task.id, fromStatus: "IN_PROGRESS", toStatus: "SUCCEEDED", note: "Prototype worker completed the bounded echo task." }
+        });
+      });
+      return { taskId: task.id, status: "SUCCEEDED", output };
+    } catch (error) {
+      const completedAt = new Date();
+      const message = error instanceof Error ? error.message.slice(0, 1000) : "Unknown task execution error.";
+      await database.$transaction(async (tx) => {
+        await tx.taskAttempt.update({
+          where: { id: attemptId },
+          data: { status: "FAILED", finishedAt: completedAt, errorCode: "TASK_EXECUTION_FAILED", errorMessage: message }
+        });
+        await tx.workflowRun.update({
+          where: { id: workflowRunId },
+          data: { status: "FAILED", output: { error: message } as never, completedAt }
+        });
+        await tx.task.update({ where: { id: task.id }, data: { status: "FAILED" } });
+        await tx.taskStatusHistory.create({
+          data: { taskId: task.id, fromStatus: "IN_PROGRESS", toStatus: "FAILED", note: message }
+        });
+      });
+      throw error;
+    }
+  };
+}
