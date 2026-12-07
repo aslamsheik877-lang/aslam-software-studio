@@ -8,6 +8,7 @@ on:
       - feat/enquiry-management-workspace
       - feat/customer-enquiry-employee-workspace
       - feat/customer-requirements-quotations
+      - feat/free-demo-builder
   workflow_dispatch:
 
 permissions:
