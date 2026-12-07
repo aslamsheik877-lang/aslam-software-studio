@@ -177,6 +177,30 @@ export function canAgentUseTool(profile: CodingAgentProfile, toolId: string): bo
   return profile.toolAllowlist.includes(toolId);
 }
 
+/** Pre-execution authorization gate for provider/tool adapters. */
+export function authorizeAgentToolCall(
+  profile: CodingAgentProfile,
+  toolId: string,
+  path?: string,
+  taskAllowedPaths: readonly string[] = []
+): boolean {
+  if (!canAgentUseTool(profile, toolId)) return false;
+
+  if (toolId === "repository.read") {
+    return typeof path === "string" && canAgentReadPath(profile, path);
+  }
+  if (toolId === "repository.write.scoped" || toolId === "test.write.scoped") {
+    return typeof path === "string" && canAgentWritePath(profile, path, taskAllowedPaths);
+  }
+  if (toolId === "task.plan") return profile.role === "PROJECT_ARCHITECT";
+  if (toolId === "build.run" || toolId === "release.prepare") {
+    return profile.role === "BUILD_RELEASE_ENGINEER" && path === undefined;
+  }
+  if (toolId === "mobile.build") return profile.role === "MOBILE_DEVELOPER" && path === undefined;
+  if (toolId === "test.run") return path === undefined || canAgentReadPath(profile, path);
+  return false;
+}
+
 export interface AgentTaskContract {
   taskId: string;
   title: string;
