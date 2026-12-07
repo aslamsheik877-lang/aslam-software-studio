@@ -1,5 +1,9 @@
 # Operations
 
-Arjun Sharma — COO; Kavya Menon — proposed Deputy COO; Ryan Cooper — Project Manager.
+- Arjun Sharma — Chief Operating Officer (COO)
+- Kavya Menon — Deputy Chief Operating Officer (Deputy COO); **approved by the CEO**
+- Ryan Cooper — Project Manager
 
-Portrait image files are pending binary upload. See [the employee inventory](../inventory.csv) for the intake record.
+All 3 portrait PNG files are stored in this department folder. See [the employee inventory](../inventory.csv) for exact filenames and status.
+
+These are fictional AI employee identities used for internal agency planning.
