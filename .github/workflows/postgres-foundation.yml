@@ -6,6 +6,7 @@ on:
       - feat/local-foundation
       - feat/customer-enquiry-intake
       - feat/enquiry-management-workspace
+      - feat/customer-enquiry-employee-workspace
   workflow_dispatch:
 
 permissions:
