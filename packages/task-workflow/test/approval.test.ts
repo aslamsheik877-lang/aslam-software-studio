@@ -94,8 +94,10 @@ test("pauses a task for human approval and resumes it exactly once after approva
     await events.close();
     await queue.obliterate({ force: true });
     await queue.close();
-    if (eventId) await database.outboxEvent.deleteMany({ where: { aggregateId: taskId } });
-    if (taskId) await database.task.deleteMany({ where: { id: taskId } });
+    if (taskId) {
+      await database.outboxEvent.deleteMany({ where: { aggregateId: taskId } });
+      await database.task.deleteMany({ where: { id: taskId } });
+    }
     if (userId) await database.user.deleteMany({ where: { id: userId } });
     await database.$disconnect();
   }
