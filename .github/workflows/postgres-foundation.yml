@@ -9,6 +9,7 @@ on:
       - feat/customer-enquiry-employee-workspace
       - feat/customer-requirements-quotations
       - feat/free-demo-builder
+      - feat/demo-generation-publishing-engine
   workflow_dispatch:
 
 permissions:
@@ -34,7 +35,7 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U aslam_test -d aslam_studio_test"
           --health-interval 5s
-          --health-timeout 5s
+          --health-timeout 3s
           --health-retries 20
       valkey:
         image: valkey/valkey:9.2.1-alpine
