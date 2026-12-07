@@ -754,7 +754,7 @@ export function createApiServer(database: DatabaseClient) {
           const saved = await tx.demoWorkspace.update({ where: { id: demoId }, data: {
             ...(nextStatus ? { status: nextStatus as never } : {}),
             ...(feedback ? { feedbackEntries: feedbackEntries as never } : {}),
-            ...(typeof body.previewUrl === "string" && /^https:\/\/[^\\s]{1,2000}$/.test(body.previewUrl) ? { previewUrl: body.previewUrl } : {}),
+            ...(typeof body.previewUrl === "string" && body.previewUrl.startsWith("https://") && body.previewUrl.length <= 2048 && !/\s/.test(body.previewUrl) ? { previewUrl: body.previewUrl } : {}),
             ...(typeof body.buildNotes === "string" && body.buildNotes.length <= 5000 ? { buildNotes: body.buildNotes } : {}),
             ...(nextStatus === "APPROVED" ? { approvedAt: new Date() } : {})
           } });
