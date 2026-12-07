@@ -44,7 +44,7 @@ function createRedisConnection(connectionString: string): StudioRedisConnectionO
     throw new Error("REDIS_URL must use the redis:// or rediss:// protocol.");
   }
 
-  const databasePath = url.pathname.replace(/^\\//, "");
+  const databasePath = url.pathname.startsWith("/") ? url.pathname.slice(1) : url.pathname;
   const database = databasePath.length > 0 ? Number(databasePath) : 0;
   if (!Number.isInteger(database) || database < 0) {
     throw new Error("REDIS_URL database path must be a non-negative integer.");
