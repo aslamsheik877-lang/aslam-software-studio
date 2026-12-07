@@ -151,6 +151,7 @@ export async function dispatchPendingStudioTaskEvents(
         where: { id: event.id },
         data: {
           attempts: { increment: 1 },
+          availableAt: new Date(Date.now() + Math.min(60_000, 1_000 * (2 ** Math.min(event.attempts, 6)))),
           lastError: error instanceof Error ? error.message.slice(0, 1000) : "Unknown queue publishing error."
         }
       });
@@ -277,7 +278,7 @@ export async function requestStudioTaskApproval(
       select: { id: true, status: true }
     });
     if (!task) throw new Error("Task was not found.");
-    if (!["READY", "QUEUED", "IN_PROGRESS", "FAILED"].includes(task.status)) {
+    if (!["READY", "QUEUED"].includes(task.status)) {
       throw new Error(`Task cannot enter approval from status ${task.status}.`);
     }
     const approval = await tx.approval.create({
