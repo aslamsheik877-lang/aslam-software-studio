@@ -518,6 +518,18 @@ function isSafeGeneratedPath(path: string): boolean {
     part === "secrets" ||
     part === "secret" ||
     part === "credentials" ||
+    part === ".git" ||
+    part === "node_modules" ||
+    part === ".ssh" ||
+    part === ".aws" ||
+    part === ".azure" ||
+    part === ".kube" ||
+    part === ".docker" ||
+    part === ".npmrc" ||
+    part === ".yarnrc" ||
+    part === ".pypirc" ||
+    part === ".netrc" ||
+    part === ".dockerconfigjson" ||
     part.endsWith(".pem") ||
     part.endsWith(".key") ||
     part.endsWith(".p12") ||
@@ -529,7 +541,10 @@ function isSafeGeneratedPath(path: string): boolean {
 function containsSecretMaterial(content: string): boolean {
   return /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/.test(content) ||
     /\bAKIA[0-9A-Z]{16}\b/.test(content) ||
-    /\bsk-[A-Za-z0-9]{24,}\b/.test(content);
+    /\bsk-[A-Za-z0-9]{24,}\b/.test(content) ||
+    /\bgh[pousr]_[A-Za-z0-9]{30,}\b/.test(content) ||
+    /\bAIza[0-9A-Za-z_-]{35}\b/.test(content) ||
+    /\bsk_(?:live|test)_[A-Za-z0-9]{20,}\b/.test(content);
 }
 
 function validatePlanContent(
@@ -564,6 +579,11 @@ function validatePlanContent(
       throw new Error("Architect file plan contains an unsafe, unapproved or invalid file entry.");
     }
     if (seen.has(entry.path)) throw new Error("Architect file plan contains a duplicate path.");
+    for (const existing of seen) {
+      if (existing.startsWith(entry.path + "/") || entry.path.startsWith(existing + "/")) {
+        throw new Error("Architect file plan contains a file/directory conflict.");
+      }
+    }
     seen.add(entry.path);
     normalizedFiles.push({ path: entry.path, purpose: entry.purpose });
   }
@@ -586,7 +606,8 @@ function validatePlanContent(
 function validateGeneratedFiles(
   content: Record<string, unknown>,
   task: CodeGenerationTask,
-  limits: ReturnType<typeof validateGenerationLimits>
+  limits: ReturnType<typeof validateGenerationLimits>,
+  plan: CodeGenerationPlan
 ): { summary: string; files: GeneratedSourceFile[]; warnings: string[] } {
   if (typeof content.summary !== "string" || !content.summary.trim() || content.summary.length > 2_000) {
     throw new Error("Implementation summary must contain 1-2000 characters.");
@@ -604,8 +625,9 @@ function validateGeneratedFiles(
     const entry = item as { path?: unknown; content?: unknown };
     if (typeof entry.path !== "string" || !isSafeGeneratedPath(entry.path) ||
         !task.sourcePaths.includes(entry.path) ||
+        !plan.filePlan.some((planned) => planned.path === entry.path) ||
         !canAgentWritePath(getCodingAgent(task.implementationRole), entry.path, task.sourcePaths)) {
-      throw new Error("Generated file path is unsafe or outside the approved source paths.");
+      throw new Error("Generated file path is unsafe or outside the architect-approved source paths.");
     }
     if (seen.has(entry.path)) throw new Error("Generated files contain a duplicate path.");
     for (const existing of seen) {
@@ -638,6 +660,13 @@ function validateProviderResult(
   provider: CodeGenerationProvider,
   result: { provider: string; model: string; content: Record<string, unknown>; costUsd?: number }
 ): number {
+  if (!provider.provider.trim() || !provider.model.trim() ||
+      (provider.dataEgress !== "LOCAL_ONLY" && provider.dataEgress !== "EXTERNAL")) {
+    throw new Error("Model provider identity or data-egress classification is invalid.");
+  }
+  if (typeof result.content !== "object" || result.content === null || Array.isArray(result.content)) {
+    throw new Error("Model provider returned a non-object structured response.");
+  }
   if (result.provider !== provider.provider || result.model !== provider.model) {
     throw new Error("Model provider identity does not match the configured provider.");
   }
@@ -686,8 +715,21 @@ export async function runCodeGenerationWorkflow(
     let lastError = "Model output did not pass validation.";
     for (let attempt = 1; attempt <= limits.maxAttempts; attempt += 1) {
       attempts += 1;
-      const result = await provider.generateStructured({ system, prompt: prompt + (attempt === 1 ? "" :
+      if (signal.aborted) throw new DOMException("Code generation was cancelled or exceeded its runtime.", "AbortError");
+      const request = provider.generateStructured({ system, prompt: prompt + (attempt === 1 ? "" :
         "\n\nYour previous response failed validation: " + lastError + "\nReturn a corrected JSON object only."), signal });
+      let abortListener: (() => void) | undefined;
+      const aborted = new Promise<never>((_resolve, reject) => {
+        abortListener = () => reject(new DOMException("Code generation was cancelled or exceeded its runtime.", "AbortError"));
+        signal.addEventListener("abort", abortListener, { once: true });
+        if (signal.aborted) abortListener();
+      });
+      let result: Awaited<typeof request>;
+      try {
+        result = await Promise.race([request, aborted]);
+      } finally {
+        if (abortListener) signal.removeEventListener("abort", abortListener);
+      }
       totalCost += validateProviderResult(provider, result);
       if (totalCost > task.maxBudgetUsd) throw new Error("Code generation exceeded the approved task budget.");
       try {
@@ -743,7 +785,7 @@ export async function runCodeGenerationWorkflow(
         warnings: []
       }
     }),
-    (content) => validateGeneratedFiles(content, task, limits)
+    (content) => validateGeneratedFiles(content, task, limits, plan)
   );
 
   if (signal.aborted) throw new DOMException("Code generation was cancelled or exceeded its runtime.", "AbortError");
