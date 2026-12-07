@@ -35,8 +35,8 @@ export async function createStudioTaskWithOutbox(
     throw new Error("idempotencyKey must contain 8-128 safe characters.");
   }
   if (input.title.trim().length === 0) throw new Error("Task title is required.");
-  if (!/^[a-zA-Z0-9_-]{1,80}$/.test(input.taskType)) {
-    throw new Error("taskType must contain only letters, numbers, underscores, or hyphens.");
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/.test(input.taskType) || input.taskType.includes("..")) {
+    throw new Error("taskType must start with a letter or number and contain only letters, numbers, dots, underscores, or hyphens.");
   }
 
   return database.$transaction(async (tx) => {
