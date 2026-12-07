@@ -63,7 +63,7 @@ Every task should include:
 6. Build & Release verifies build readiness only after QA passes.
 7. The workflow stops at human approval. It cannot merge, publish, deploy or deliver.
 
-The `packages/agents` control plane enforces role-specific path scopes, test-only QA writes, explicit task paths, step/runtime/cost limits and independent reviewer identities. CI uses deterministic synthetic executor adapters; no AI provider is called.
+The `packages/agents` control plane defines role-specific path scopes and a pre-execution `authorizeAgentToolCall` gate, test-only QA writes, explicit task paths, step/runtime/cost limits and independent reviewer identities. Actual provider/tool adapters must call this gate before acting; they are not connected yet. CI uses deterministic synthetic executor adapters; no AI provider is called.
 
 ## Handoffs
 A department may hand off work only with a structured result, evidence, unresolved questions and next-step recommendation. Receiving roles must validate inputs rather than treating another agent's output as trusted instructions.
