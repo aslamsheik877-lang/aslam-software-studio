@@ -1,8 +1,5 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { chmod, mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join, resolve, sep } from "node:path";
 
 export interface SandboxFile {
   path: string;
@@ -10,10 +7,8 @@ export interface SandboxFile {
 }
 
 export interface DockerSandboxOptions {
-  /** A locally available OCI image pinned by sha256 digest. Tags are rejected. */
   image: string;
   dockerBinary?: string;
-  workspaceRoot?: string;
   timeoutMs?: number;
   memoryMb?: number;
   cpuCount?: number;
@@ -47,7 +42,6 @@ export interface SandboxRunResult {
 interface NormalizedOptions {
   image: string;
   dockerBinary: string;
-  workspaceRoot: string;
   timeoutMs: number;
   memoryMb: number;
   cpuCount: number;
@@ -71,6 +65,25 @@ const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
 const SANDBOX_UID = "10001:10001";
 const CONTAINER_PATH = "/workspace";
 
+/** Trusted bootstrap code: customer files arrive on stdin, never via a host mount. */
+const WORKSPACE_BOOTSTRAP = [
+  'const fs = require("node:fs/promises");',
+  'const path = require("node:path");',
+  'const chunks = [];',
+  'for await (const chunk of process.stdin) chunks.push(chunk);',
+  'const files = JSON.parse(Buffer.concat(chunks).toString("utf8"));',
+  'for (const file of files) {',
+  '  const parts = file.path.split("/");',
+  '  if (!file.path || file.path.startsWith("/") || file.path.includes("\\\\") || parts.some((part) => !part || part === "." || part === "..")) throw new Error("Unsafe workspace path.");',
+  '  const target = path.join("/workspace", ...parts);',
+  '  const relative = path.relative("/workspace", target);',
+  '  if (relative.startsWith("..") || path.isAbsolute(relative)) throw new Error("Workspace path escaped its tmpfs mount.");',
+  '  await fs.mkdir(path.dirname(target), { recursive: true, mode: 0o777 });',
+  '  await fs.writeFile(target, Buffer.from(file.contentBase64, "base64"), { flag: "wx", mode: 0o666 });',
+  '  await fs.chmod(target, 0o666);',
+  '}'
+].join("\n");
+
 function boundedNumber(
   name: string,
   value: number | undefined,
@@ -81,7 +94,7 @@ function boundedNumber(
 ): number {
   const resolved = value ?? fallback;
   if (!Number.isFinite(resolved) || resolved < minimum || resolved > maximum || (integerOnly && !Number.isInteger(resolved))) {
-    throw new Error(`${name} must be between ${minimum} and ${maximum}.`);
+    throw new Error(name + " must be between " + minimum + " and " + maximum + ".");
   }
   return resolved;
 }
@@ -94,24 +107,27 @@ function normalizeOptions(options: DockerSandboxOptions): NormalizedOptions {
   if (dockerBinary.trim().length === 0 || dockerBinary.includes("\0")) {
     throw new Error("dockerBinary must be a non-empty executable path.");
   }
-  const workspaceRoot = resolve(options.workspaceRoot ?? tmpdir());
+  const workspaceSizeMb = boundedNumber("workspaceSizeMb", options.workspaceSizeMb, 256, 16, 512, true);
+  const maxInputBytes = boundedNumber("maxInputBytes", options.maxInputBytes, 25 * 1024 * 1024, 1_024, 100 * 1024 * 1024, true);
+  if (maxInputBytes > workspaceSizeMb * 1024 * 1024) {
+    throw new Error("maxInputBytes cannot exceed the workspace tmpfs size.");
+  }
   return {
     image: options.image,
     dockerBinary,
-    workspaceRoot,
     timeoutMs: boundedNumber("timeoutMs", options.timeoutMs, 120_000, 100, 600_000, true),
     memoryMb: boundedNumber("memoryMb", options.memoryMb, 768, 128, 2_048, true),
     cpuCount: boundedNumber("cpuCount", options.cpuCount, 1, 0.1, 2),
     pidsLimit: boundedNumber("pidsLimit", options.pidsLimit, 128, 16, 512, true),
-    workspaceSizeMb: boundedNumber("workspaceSizeMb", options.workspaceSizeMb, 256, 16, 512, true),
+    workspaceSizeMb,
     maxFiles: boundedNumber("maxFiles", options.maxFiles, 1_000, 1, 5_000, true),
-    maxInputBytes: boundedNumber("maxInputBytes", options.maxInputBytes, 25 * 1024 * 1024, 1_024, 100 * 1024 * 1024, true),
+    maxInputBytes,
     maxOutputBytes: boundedNumber("maxOutputBytes", options.maxOutputBytes, 256 * 1024, 1_024, 1024 * 1024, true)
   };
 }
 
 function validateIdentifier(name: string, value: string): void {
-  if (!SAFE_ID.test(value)) throw new Error(`${name} must be 1-64 safe alphanumeric, dot, underscore or hyphen characters.`);
+  if (!SAFE_ID.test(value)) throw new Error(name + " must be 1-64 safe alphanumeric, dot, underscore or hyphen characters.");
 }
 
 function validateCommand(command: readonly string[]): void {
@@ -147,55 +163,41 @@ function validateFilePath(filePath: string): string[] {
   return segments;
 }
 
-async function prepareWorkspace(
-  options: NormalizedOptions,
-  files: readonly SandboxFile[]
-): Promise<string> {
+function encodeWorkspaceFiles(options: NormalizedOptions, files: readonly SandboxFile[]): Buffer {
   if (!Array.isArray(files) || files.length > options.maxFiles) {
-    throw new Error(`Sandbox input exceeds the ${options.maxFiles}-file limit.`);
+    throw new Error("Sandbox input exceeds the " + options.maxFiles + "-file limit.");
   }
-  await mkdir(options.workspaceRoot, { recursive: true, mode: 0o700 });
-  const root = await realpath(options.workspaceRoot);
-  const workspace = await mkdtemp(join(root, "aslam-sandbox-"));
-  try {
-    const seen = new Set<string>();
-    let totalBytes = 0;
-    for (const file of files) {
-      if (!file || (typeof file.content !== "string" && !(file.content instanceof Uint8Array))) {
-        throw new Error("Each sandbox file must contain text or bytes.");
-      }
-      const segments = validateFilePath(file.path);
-      const normalized = segments.join("/");
-      if (seen.has(normalized)) throw new Error(`Duplicate sandbox file path: ${normalized}`);
-      seen.add(normalized);
-      const content = typeof file.content === "string" ? Buffer.from(file.content, "utf8") : Buffer.from(file.content);
-      totalBytes += content.byteLength;
-      if (totalBytes > options.maxInputBytes) {
-        throw new Error(`Sandbox input exceeds the ${options.maxInputBytes}-byte limit.`);
-      }
+  const seen = new Set<string>();
+  const encoded: Array<{ path: string; contentBase64: string }> = [];
+  let totalBytes = 0;
 
-      let parent = workspace;
-      for (const segment of segments.slice(0, -1)) {
-        parent = join(parent, segment);
-        try {
-          await mkdir(parent, { mode: 0o777 });
-        } catch (error) {
-          if (!(error instanceof Error) || !("code" in error) || error.code !== "EEXIST") throw error;
-        }
-        await chmod(parent, 0o777);
-      }
-      const destination = join(parent, segments[segments.length - 1]!);
-      if (!destination.startsWith(workspace + sep)) {
-        throw new Error("Sandbox file path escaped its workspace.");
-      }
-      await writeFile(destination, content, { flag: "wx", mode: 0o666 });
-      await chmod(destination, 0o666);
+  for (const file of files) {
+    if (!file || (typeof file.content !== "string" && !(file.content instanceof Uint8Array))) {
+      throw new Error("Each sandbox file must contain text or bytes.");
     }
-    return workspace;
-  } catch (error) {
-    await rm(workspace, { recursive: true, force: true });
-    throw error;
+    const segments = validateFilePath(file.path);
+    const normalized = segments.join("/");
+    if (seen.has(normalized)) throw new Error("Duplicate sandbox file path: " + normalized);
+    for (let index = 1; index < segments.length; index += 1) {
+      const parent = segments.slice(0, index).join("/");
+      if (seen.has(parent)) throw new Error("Sandbox file path conflicts with a parent file: " + parent);
+    }
+    for (const existing of seen) {
+      if (existing.startsWith(normalized + "/")) {
+        throw new Error("Sandbox file path conflicts with an existing child: " + existing);
+      }
+    }
+    seen.add(normalized);
+
+    const bytes = typeof file.content === "string" ? Buffer.from(file.content, "utf8") : Buffer.from(file.content);
+    totalBytes += bytes.byteLength;
+    if (totalBytes > options.maxInputBytes) {
+      throw new Error("Sandbox input exceeds the " + options.maxInputBytes + "-byte limit.");
+    }
+    encoded.push({ path: normalized, contentBase64: bytes.toString("base64") });
   }
+
+  return Buffer.from(JSON.stringify(encoded), "utf8");
 }
 
 function runDockerCommand(
@@ -203,7 +205,8 @@ function runDockerCommand(
   args: string[],
   timeoutMs: number,
   signal: AbortSignal | undefined,
-  maxOutputBytes: number
+  maxOutputBytes: number,
+  stdin: Buffer | undefined = undefined
 ): Promise<DockerResult> {
   return new Promise((resolvePromise, rejectPromise) => {
     if (signal?.aborted) {
@@ -213,7 +216,7 @@ function runDockerCommand(
 
     let child;
     try {
-      child = spawn(binary, args, { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+      child = spawn(binary, args, { stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
     } catch (error) {
       rejectPromise(error);
       return;
@@ -226,7 +229,7 @@ function runDockerCommand(
     let stopReason: "timeout" | "cancelled" | undefined;
     let timeoutHandle: NodeJS.Timeout | undefined;
     let killHandle: NodeJS.Timeout | undefined;
-    const append = (current: Buffer, chunk: Buffer, truncated: (value: boolean) => void): Buffer => {
+    const append = (current: Buffer<ArrayBufferLike>, chunk: Buffer, truncated: (value: boolean) => void): Buffer<ArrayBufferLike> => {
       if (current.byteLength >= maxOutputBytes) {
         truncated(true);
         return current;
@@ -273,14 +276,16 @@ function runDockerCommand(
     });
 
     signal?.addEventListener("abort", onAbort, { once: true });
+    if (signal?.aborted) onAbort();
     timeoutHandle = setTimeout(() => stop("timeout"), timeoutMs);
+    child.stdin.end(stdin);
   });
 }
 
 async function removeContainer(binary: string, containerName: string): Promise<void> {
   const result = await runDockerCommand(binary, ["rm", "-f", containerName], 10_000, undefined, 8_192);
   if (result.exitCode !== 0 && !/no such container|not found/i.test(result.stderr)) {
-    throw new Error(`Sandbox container cleanup failed: ${result.stderr || "docker rm returned a non-zero exit code"}`);
+    throw new Error("Sandbox container cleanup failed: " + (result.stderr || "docker rm returned a non-zero exit code"));
   }
 }
 
@@ -289,12 +294,12 @@ function createContainerArguments(options: NormalizedOptions, input: SandboxRunI
     "create",
     "--name", containerName,
     "--label", "com.aslam-studio.sandbox=true",
-    "--label", `com.aslam-studio.tenant=${input.tenantId}`,
-    "--label", `com.aslam-studio.workspace=${input.workspaceId}`,
+    "--label", "com.aslam-studio.tenant=" + input.tenantId,
+    "--label", "com.aslam-studio.workspace=" + input.workspaceId,
     "--network", "none",
     "--read-only",
-    "--memory", `${options.memoryMb}m`,
-    "--memory-swap", `${options.memoryMb}m`,
+    "--memory", options.memoryMb + "m",
+    "--memory-swap", options.memoryMb + "m",
     "--cpus", String(options.cpuCount),
     "--pids-limit", String(options.pidsLimit),
     "--user", SANDBOX_UID,
@@ -302,7 +307,7 @@ function createContainerArguments(options: NormalizedOptions, input: SandboxRunI
     "--security-opt", "no-new-privileges:true",
     "--ipc", "private",
     "--ulimit", "nofile=1024:1024",
-    "--tmpfs", `/workspace:rw,nosuid,nodev,size=${options.workspaceSizeMb}m,mode=1777`,
+    "--tmpfs", "/workspace:rw,nosuid,nodev,size=" + options.workspaceSizeMb + "m,mode=1777",
     "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777",
     "--tmpfs", "/home/sandbox:rw,noexec,nosuid,nodev,size=16m,mode=1777",
     "--workdir", CONTAINER_PATH,
@@ -316,10 +321,8 @@ function createContainerArguments(options: NormalizedOptions, input: SandboxRunI
 }
 
 /**
- * Creates a disposable Docker execution environment. The container receives
- * only explicitly supplied project files; it has no host mounts, network,
- * inherited secrets, Docker socket, Linux capabilities or writable root FS.
- * Its project directory is a size-limited tmpfs and is destroyed after each run.
+ * Creates a disposable Docker execution environment. Project data is streamed
+ * over stdin into a bounded tmpfs; no host paths or secrets are mounted or inherited.
  */
 export function createDockerSandboxRunner(rawOptions: DockerSandboxOptions) {
   const options = normalizeOptions(rawOptions);
@@ -331,23 +334,22 @@ export function createDockerSandboxRunner(rawOptions: DockerSandboxOptions) {
       validateCommand(input.command);
       if (input.signal?.aborted) throw new DOMException("Sandbox execution was cancelled.", "AbortError");
 
+      const workspacePayload = encodeWorkspaceFiles(options, input.files);
       const startedAt = Date.now();
       const deadline = startedAt + options.timeoutMs;
-      const containerName = `aslam-sbx-${randomUUID().replaceAll("-", "").slice(0, 20)}`;
-      const workspace = await prepareWorkspace(options, input.files);
-      let containerCreated = false;
+      const containerName = "aslam-sbx-" + randomUUID().replaceAll("-", "").slice(0, 20);
       let exitCode = 1;
       let stdout = "";
       let stderr = "";
       let timedOut = false;
       let cancelled = false;
 
-      const executeDocker = async (args: string[]): Promise<DockerResult> => {
+      const executeDocker = async (args: string[], stdin?: Buffer): Promise<DockerResult> => {
         const remaining = deadline - Date.now();
         if (remaining <= 0) {
           return { exitCode: 124, stdout: "", stderr: "Sandbox execution time limit exceeded.", timedOut: true, cancelled: false };
         }
-        return runDockerCommand(options.dockerBinary, args, remaining, input.signal, options.maxOutputBytes);
+        return runDockerCommand(options.dockerBinary, args, remaining, input.signal, options.maxOutputBytes, stdin);
       };
 
       try {
@@ -358,7 +360,6 @@ export function createDockerSandboxRunner(rawOptions: DockerSandboxOptions) {
           timedOut = created.timedOut;
           cancelled = created.cancelled;
         } else {
-          containerCreated = true;
           const started = await executeDocker(["start", containerName]);
           stderr += started.stderr;
           if (started.exitCode !== 0 || started.timedOut || started.cancelled) {
@@ -366,12 +367,16 @@ export function createDockerSandboxRunner(rawOptions: DockerSandboxOptions) {
             timedOut = started.timedOut;
             cancelled = started.cancelled;
           } else {
-            const copied = await executeDocker(["cp", "-a", `${workspace}/.`, `${containerName}:${CONTAINER_PATH}/`]);
-            stderr += copied.stderr;
-            if (copied.exitCode !== 0 || copied.timedOut || copied.cancelled) {
-              exitCode = copied.exitCode;
-              timedOut = copied.timedOut;
-              cancelled = copied.cancelled;
+            const loaded = await executeDocker([
+              "exec", "-i", "-u", SANDBOX_UID, "-w", CONTAINER_PATH,
+              "-e", "HOME=/tmp", "-e", "TMPDIR=/tmp",
+              containerName, "node", "-e", WORKSPACE_BOOTSTRAP
+            ], workspacePayload);
+            stderr += loaded.stderr;
+            if (loaded.exitCode !== 0 || loaded.timedOut || loaded.cancelled) {
+              exitCode = loaded.exitCode;
+              timedOut = loaded.timedOut;
+              cancelled = loaded.cancelled;
             } else {
               const executed = await executeDocker([
                 "exec", "-u", SANDBOX_UID, "-w", CONTAINER_PATH,
@@ -387,25 +392,7 @@ export function createDockerSandboxRunner(rawOptions: DockerSandboxOptions) {
           }
         }
       } finally {
-        let cleanupError: unknown;
-        if (containerCreated) {
-          try {
-            await removeContainer(options.dockerBinary, containerName);
-          } catch (error) {
-            cleanupError = error;
-          }
-        } else {
-          // A timed-out docker create may have reached the daemon before its CLI was stopped.
-          try {
-            await removeContainer(options.dockerBinary, containerName);
-          } catch (error) {
-            if (!(error instanceof Error) || !/no such container|not found/i.test(error.message)) {
-              cleanupError = error;
-            }
-          }
-        }
-        await rm(workspace, { recursive: true, force: true });
-        if (cleanupError) throw cleanupError;
+        await removeContainer(options.dockerBinary, containerName);
       }
 
       return {
