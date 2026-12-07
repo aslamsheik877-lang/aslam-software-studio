@@ -40,7 +40,7 @@ test("dispatches a persisted synthetic task and stores worker output and history
 
     const dispatch = await dispatchPendingStudioTaskEvents(database, queue);
     assert.equal(dispatch.published, 1);
-    const job = await queue.getJob(`task-${taskId}`);
+    const job = await queue.getJob(`task-${taskId}-${eventId}`);
     assert.ok(job);
     const result = await job.waitUntilFinished(events, 20_000);
     assert.equal(result.status, "SUCCEEDED");
