@@ -32,7 +32,7 @@ test("real Ollama generates source through BullMQ worker and persists it in Post
   const queueName = `aslam-live-codegen-${randomUUID().replaceAll("-", "")}`;
   const queue = createStudioTaskQueue(redisUrl, { queueName, attempts: 1 });
   const queueEvents = createStudioTaskQueueEvents(redisUrl, queueName);
-  const provider = createLocalOllamaProvider({ baseUrl, model, timeoutMs: 180_000 });
+  const provider = createLocalOllamaProvider({ baseUrl, model, timeoutMs: 180_000, numPredict: 384 });
   const worker = createStudioTaskWorker(redisUrl, createStudioTaskProcessor(database, {
     generateCode: async (payload) => {
       const task: CodeGenerationTask = {
@@ -53,7 +53,7 @@ test("real Ollama generates source through BullMQ worker and persists it in Post
         maxGeneratedFiles: 1,
         maxGeneratedFileBytes: 4096,
         maxGeneratedTotalBytes: 4096,
-        maxGenerationAttempts: 2
+        maxGenerationAttempts: 1
       };
       return await runCodeGenerationWorkflow(task, provider) as unknown as Record<string, unknown>;
     }
