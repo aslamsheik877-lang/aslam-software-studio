@@ -35,6 +35,7 @@ async function withApi(
   };
   const tx = {
     customerRequirement: {
+      findFirst: async () => ({ revision: calls.requirementRevision }),
       updateMany: async () => { calls.requirementSupersede = Number(calls.requirementSupersede) + 1; return { count: 1 }; },
       create: async ({ data }: { data: Record<string, unknown> }) => {
         calls.requirementCreate = Number(calls.requirementCreate) + 1;
@@ -42,6 +43,7 @@ async function withApi(
       }
     },
     quotation: {
+      findFirst: async () => null,
       create: async ({ data }: { data: Record<string, unknown> }) => {
         calls.quotationCreate = Number(calls.quotationCreate) + 1;
         calls.lastQuotationData = data;
