@@ -159,6 +159,8 @@ jobs:
       - name: Run coding agents permission and orchestration tests
         timeout-minutes: 3
         run: npm run test --workspace @aslam-studio/agents
+      - name: Run provider-neutral code-generation contract tests
+        run: node --test packages/agents/dist/test/generation.test.js
 
       - name: Type-check worker application
         run: npm run typecheck --workspace @aslam-studio/worker
