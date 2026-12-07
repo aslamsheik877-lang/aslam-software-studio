@@ -5,6 +5,7 @@ on:
     branches:
       - feat/local-foundation
       - feat/customer-enquiry-intake
+      - feat/enquiry-management-workspace
   workflow_dispatch:
 
 permissions:

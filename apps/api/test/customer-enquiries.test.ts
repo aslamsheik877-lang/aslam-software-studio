@@ -79,6 +79,8 @@ async function withApi(
   }
   if (options.persist === false) {
     assert.deepEqual(calls, { enquiry: 0, audit: 0, outbox: 0 });
+  } else {
+    assert.deepEqual(calls, { enquiry: 1, audit: 1, outbox: 1 });
   }
 }
 
