@@ -187,7 +187,9 @@ export function authorizeAgentToolCall(
   if (!canAgentUseTool(profile, toolId)) return false;
 
   if (toolId === "repository.read") {
-    return typeof path === "string" && canAgentReadPath(profile, path);
+    return typeof path === "string" &&
+      canAgentReadPath(profile, path) &&
+      isWithinScope(path, taskAllowedPaths);
   }
   if (toolId === "repository.write.scoped" || toolId === "test.write.scoped") {
     return typeof path === "string" && canAgentWritePath(profile, path, taskAllowedPaths);
@@ -197,7 +199,11 @@ export function authorizeAgentToolCall(
     return profile.role === "BUILD_RELEASE_ENGINEER" && path === undefined;
   }
   if (toolId === "mobile.build") return profile.role === "MOBILE_DEVELOPER" && path === undefined;
-  if (toolId === "test.run") return path === undefined || canAgentReadPath(profile, path);
+  if (toolId === "test.run") {
+    return typeof path === "string" &&
+      canAgentReadPath(profile, path) &&
+      isWithinScope(path, taskAllowedPaths);
+  }
   return false;
 }
 
