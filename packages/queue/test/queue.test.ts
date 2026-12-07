@@ -26,6 +26,9 @@ test("enqueues a task and processes it through a live Valkey-backed worker", asy
   );
 
   try {
+    // Ensure the worker is consuming and QueueEvents is subscribed before enqueueing.
+    await Promise.all([worker.waitUntilReady(), events.waitUntilReady()]);
+
     const taskId = randomUUID().replaceAll("-", "");
     const job = await enqueueStudioTask(queue, {
       taskId,
