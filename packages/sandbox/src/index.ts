@@ -88,7 +88,7 @@ function boundedNumber(
 
 function normalizeOptions(options: DockerSandboxOptions): NormalizedOptions {
   if (!IMAGE_DIGEST.test(options.image)) {
-    throw new Error("Sandbox image must be pinned to an OCI sha256 digest; mutable tags are not allowed.");
+    throw new Error("Sandbox image must be an approved Node runtime image pinned to an OCI sha256 digest; mutable or unapproved images are not allowed.");
   }
   const dockerBinary = options.dockerBinary ?? "docker";
   if (dockerBinary.trim().length === 0 || dockerBinary.includes("\0")) {
