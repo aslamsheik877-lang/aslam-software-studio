@@ -89,6 +89,14 @@ test("pauses a task for human approval and resumes it exactly once after approva
     assert.ok(finalTask.statusHistory.some((entry) => entry.toStatus === "WAITING_APPROVAL"));
     assert.ok(finalTask.statusHistory.some((entry) => entry.toStatus === "READY"));
     assert.ok(finalTask.statusHistory.some((entry) => entry.toStatus === "SUCCEEDED"));
+    const approvalAudit = await database.auditEvent.findMany({
+      where: { entityType: "Approval", entityId: requested.approvalId },
+      select: { action: true }
+    });
+    assert.deepEqual(
+      new Set(approvalAudit.map((entry) => entry.action)),
+      new Set(["task.approval.requested", "task.approval.approved"])
+    );
   } finally {
     await worker.close();
     await events.close();
