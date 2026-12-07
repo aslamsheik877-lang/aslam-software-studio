@@ -1,0 +1,414 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DISABLED
+}
+
+enum EmployeeKind {
+  HUMAN
+  AI
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ClientStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum ProjectStatus {
+  PLANNING
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+
+enum TaskStatus {
+  BACKLOG
+  READY
+  QUEUED
+  IN_PROGRESS
+  BLOCKED
+  WAITING_APPROVAL
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+enum TaskPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum TaskAttemptStatus {
+  RUNNING
+  SUCCEEDED
+  FAILED
+  RETRYING
+  ABANDONED
+}
+
+enum WorkflowStatus {
+  PENDING
+  RUNNING
+  WAITING_APPROVAL
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+  EXPIRED
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  PUBLISHED
+  FAILED
+}
+
+enum ActorType {
+  USER
+  EMPLOYEE
+  SYSTEM
+}
+
+enum QuickControlType {
+  START_WORK_COMPANY
+  CEO_AWAY_MODE
+  REQUEST_OVERTIME
+  PAUSE_NON_URGENT_TASKS
+}
+
+model User {
+  id                    String                @id @default(uuid()) @db.Uuid
+  email                 String?               @unique
+  displayName           String
+  status                UserStatus            @default(ACTIVE)
+  createdAt             DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime              @updatedAt @db.Timestamptz(3)
+  roles                 UserRole[]
+  employeeProfile       EmployeeProfile?
+  createdProjects       Project[]             @relation("ProjectCreator")
+  createdTasks          Task[]                @relation("TaskCreator")
+  requestedApprovals    Approval[]            @relation("ApprovalRequester")
+  decidedApprovals      Approval[]            @relation("ApprovalDecider")
+  taskHistory           TaskStatusHistory[]   @relation("TaskHistoryUserActor")
+  auditEvents           AuditEvent[]          @relation("AuditUserActor")
+  requestedQuickControls QuickControlRequest[] @relation("QuickControlRequester")
+  approvedQuickControls QuickControlRequest[] @relation("QuickControlApprover")
+
+  @@index([status])
+  @@map("users")
+}
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  key         String           @unique
+  name        String
+  description String?
+  users       UserRole[]
+  permissions RolePermission[]
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String           @id @default(uuid()) @db.Uuid
+  key         String           @unique
+  description String?
+  roles       RolePermission[]
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@map("permissions")
+}
+
+model UserRole {
+  userId    String   @db.Uuid
+  roleId    String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+  @@map("user_roles")
+}
+
+model RolePermission {
+  roleId       String     @db.Uuid
+  permissionId String     @db.Uuid
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model Department {
+  id          String            @id @default(uuid()) @db.Uuid
+  slug        String            @unique
+  name        String
+  description String?
+  employees   EmployeeProfile[]
+  createdAt   DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime          @updatedAt @db.Timestamptz(3)
+
+  @@map("departments")
+}
+
+model EmployeeProfile {
+  id             String              @id @default(uuid()) @db.Uuid
+  employeeCode   String              @unique
+  displayName    String
+  jobTitle       String
+  kind           EmployeeKind
+  status         EmployeeStatus      @default(ACTIVE)
+  userId         String?             @unique @db.Uuid
+  departmentId   String?             @db.Uuid
+  user           User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  department     Department?         @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  assignedTasks  Task[]              @relation("TaskAssignee")
+  taskHistory    TaskStatusHistory[] @relation("TaskHistoryEmployeeActor")
+  auditEvents    AuditEvent[]        @relation("AuditEmployeeActor")
+  createdAt      DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime            @updatedAt @db.Timestamptz(3)
+
+  @@index([departmentId, status])
+  @@index([kind, status])
+  @@map("employee_profiles")
+}
+
+model Client {
+  id          String       @id @default(uuid()) @db.Uuid
+  name        String
+  contactEmail String?
+  status      ClientStatus @default(ACTIVE)
+  projects    Project[]
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@index([status, name])
+  @@map("clients")
+}
+
+model Project {
+  id              String        @id @default(uuid()) @db.Uuid
+  code            String        @unique
+  name            String
+  description     String?
+  status          ProjectStatus @default(PLANNING)
+  clientId        String?       @db.Uuid
+  createdByUserId String?       @db.Uuid
+  client          Client?       @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  createdBy       User?         @relation("ProjectCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  tasks           Task[]
+  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@index([clientId, status])
+  @@index([createdByUserId])
+  @@map("projects")
+}
+
+model Task {
+  id                   String              @id @default(uuid()) @db.Uuid
+  projectId            String?             @db.Uuid
+  parentTaskId         String?             @db.Uuid
+  createdByUserId      String?             @db.Uuid
+  assignedToEmployeeId String?             @db.Uuid
+  title                String
+  description          String?
+  status               TaskStatus          @default(BACKLOG)
+  priority             TaskPriority        @default(NORMAL)
+  idempotencyKey       String?             @unique
+  dueAt                DateTime?           @db.Timestamptz(3)
+  project              Project?            @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  parentTask           Task?               @relation("TaskParent", fields: [parentTaskId], references: [id], onDelete: SetNull)
+  subtasks             Task[]              @relation("TaskParent")
+  createdBy            User?               @relation("TaskCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  assignedTo           EmployeeProfile?    @relation("TaskAssignee", fields: [assignedToEmployeeId], references: [id], onDelete: SetNull)
+  dependencies         TaskDependency[]    @relation("DependencyTask")
+  dependents           TaskDependency[]    @relation("DependencyPrerequisite")
+  attempts             TaskAttempt[]
+  statusHistory        TaskStatusHistory[]
+  workflowRuns         WorkflowRun[]
+  approvals            Approval[]
+  createdAt            DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime            @updatedAt @db.Timestamptz(3)
+
+  @@index([projectId, status])
+  @@index([assignedToEmployeeId, status])
+  @@index([status, priority, createdAt])
+  @@index([parentTaskId])
+  @@map("tasks")
+}
+
+model TaskDependency {
+  taskId        String   @db.Uuid
+  dependsOnId   String   @db.Uuid
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  task          Task     @relation("DependencyTask", fields: [taskId], references: [id], onDelete: Cascade)
+  dependsOn     Task     @relation("DependencyPrerequisite", fields: [dependsOnId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, dependsOnId])
+  @@index([dependsOnId])
+  @@map("task_dependencies")
+}
+
+model TaskAttempt {
+  id            String            @id @default(uuid()) @db.Uuid
+  taskId        String            @db.Uuid
+  attemptNumber Int
+  status        TaskAttemptStatus @default(RUNNING)
+  workerId      String?
+  startedAt     DateTime          @default(now()) @db.Timestamptz(3)
+  finishedAt    DateTime?         @db.Timestamptz(3)
+  errorCode     String?
+  errorMessage  String?
+  task          Task              @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  createdAt     DateTime          @default(now()) @db.Timestamptz(3)
+
+  @@unique([taskId, attemptNumber])
+  @@index([status, startedAt])
+  @@map("task_attempts")
+}
+
+model TaskStatusHistory {
+  id                   String           @id @default(uuid()) @db.Uuid
+  taskId               String           @db.Uuid
+  fromStatus           TaskStatus?
+  toStatus             TaskStatus
+  changedByUserId      String?          @db.Uuid
+  changedByEmployeeId  String?          @db.Uuid
+  note                 String?
+  task                 Task             @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  changedByUser        User?            @relation("TaskHistoryUserActor", fields: [changedByUserId], references: [id], onDelete: SetNull)
+  changedByEmployee    EmployeeProfile? @relation("TaskHistoryEmployeeActor", fields: [changedByEmployeeId], references: [id], onDelete: SetNull)
+  createdAt            DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@index([taskId, createdAt])
+  @@map("task_status_history")
+}
+
+model Approval {
+  id                 String         @id @default(uuid()) @db.Uuid
+  taskId             String         @db.Uuid
+  requestedByUserId  String         @db.Uuid
+  decidedByUserId    String?        @db.Uuid
+  status             ApprovalStatus @default(PENDING)
+  reason             String
+  decisionNote       String?
+  requestedAt        DateTime       @default(now()) @db.Timestamptz(3)
+  decidedAt          DateTime?      @db.Timestamptz(3)
+  task               Task           @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  requestedBy        User           @relation("ApprovalRequester", fields: [requestedByUserId], references: [id], onDelete: Restrict)
+  decidedBy          User?          @relation("ApprovalDecider", fields: [decidedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([status, requestedAt])
+  @@index([taskId, status])
+  @@map("approvals")
+}
+
+model WorkflowRun {
+  id            String         @id @default(uuid()) @db.Uuid
+  taskId        String         @db.Uuid
+  workflowKey   String
+  status        WorkflowStatus @default(PENDING)
+  checkpointRef String?
+  input         Json           @db.JsonB
+  output        Json?          @db.JsonB
+  startedAt     DateTime?      @db.Timestamptz(3)
+  completedAt   DateTime?      @db.Timestamptz(3)
+  task          Task           @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(3)
+
+  @@index([taskId, status])
+  @@index([workflowKey, createdAt])
+  @@map("workflow_runs")
+}
+
+model QuickControlRequest {
+  id                  String           @id @default(uuid()) @db.Uuid
+  control             QuickControlType
+  status              ApprovalStatus   @default(PENDING)
+  requestedByUserId   String           @db.Uuid
+  approvedByUserId    String?          @db.Uuid
+  requestPayload      Json             @db.JsonB
+  resultPayload       Json?            @db.JsonB
+  requestedAt         DateTime         @default(now()) @db.Timestamptz(3)
+  decidedAt           DateTime?        @db.Timestamptz(3)
+  executedAt          DateTime?        @db.Timestamptz(3)
+  requestedBy         User             @relation("QuickControlRequester", fields: [requestedByUserId], references: [id], onDelete: Restrict)
+  approvedBy          User?            @relation("QuickControlApprover", fields: [approvedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([status, requestedAt])
+  @@index([control, status])
+  @@map("quick_control_requests")
+}
+
+model AuditEvent {
+  id                String              @id @default(uuid()) @db.Uuid
+  actorType         ActorType
+  actorUserId       String?             @db.Uuid
+  actorEmployeeId   String?             @db.Uuid
+  action            String
+  entityType        String
+  entityId          String
+  requestId         String?
+  metadata          Json?               @db.JsonB
+  actorUser         User?               @relation("AuditUserActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  actorEmployee     EmployeeProfile?    @relation("AuditEmployeeActor", fields: [actorEmployeeId], references: [id], onDelete: SetNull)
+  createdAt         DateTime            @default(now()) @db.Timestamptz(3)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([actorEmployeeId, createdAt])
+  @@index([requestId])
+  @@map("audit_events")
+}
+
+model OutboxEvent {
+  id             String       @id @default(uuid()) @db.Uuid
+  eventKey       String       @unique
+  eventType      String
+  aggregateType  String
+  aggregateId    String
+  payload        Json         @db.JsonB
+  status         OutboxStatus @default(PENDING)
+  attempts       Int          @default(0)
+  availableAt    DateTime     @default(now()) @db.Timestamptz(3)
+  publishedAt    DateTime?    @db.Timestamptz(3)
+  lastError      String?
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@index([status, availableAt])
+  @@index([aggregateType, aggregateId])
+  @@map("outbox_events")
+}
