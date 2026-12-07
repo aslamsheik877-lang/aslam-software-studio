@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   CODING_AGENTS,
+  authorizeAgentToolCall,
   canAgentReadPath,
   canAgentUseTool,
   canAgentWritePath,
@@ -91,6 +92,24 @@ test("enforces role-specific repository scopes and blocks secret paths", () => {
   assert.equal(canAgentWritePath(bugFixer, "apps/api/src/fix.ts", ["apps/web/src"]), false);
   assert.equal(canAgentUseTool(release, "build.run"), true);
   assert.equal(canAgentUseTool(release, "release.publish"), false);
+});
+
+test("authorizes tool calls before execution using role and task scope", () => {
+  const architect = getCodingAgent("PROJECT_ARCHITECT");
+  const frontend = getCodingAgent("FRONTEND_DEVELOPER");
+  const qa = getCodingAgent("QA_TESTER");
+  const release = getCodingAgent("BUILD_RELEASE_ENGINEER");
+
+  assert.equal(authorizeAgentToolCall(architect, "task.plan"), true);
+  assert.equal(authorizeAgentToolCall(architect, "repository.write.scoped", "docs/architecture/plan.md", ["docs/architecture"]), false);
+  assert.equal(authorizeAgentToolCall(frontend, "repository.write.scoped", "apps/web/src/page.tsx", ["apps/web/src"]), true);
+  assert.equal(authorizeAgentToolCall(frontend, "repository.write.scoped", "apps/api/src/server.ts", ["apps/api/src"]), false);
+  assert.equal(authorizeAgentToolCall(frontend, "repository.read", "apps/web/.env"), false);
+  assert.equal(authorizeAgentToolCall(qa, "test.write.scoped", "tests/web.test.ts", ["tests/web.test.ts"]), true);
+  assert.equal(authorizeAgentToolCall(qa, "test.write.scoped", "apps/web/src/page.tsx", ["apps/web/src/page.tsx"]), false);
+  assert.equal(authorizeAgentToolCall(release, "build.run"), true);
+  assert.equal(authorizeAgentToolCall(release, "release.prepare"), true);
+  assert.equal(authorizeAgentToolCall(release, "release.publish"), false);
 });
 
 test("runs architecture, implementation, independent QA and build preparation in order", async () => {
