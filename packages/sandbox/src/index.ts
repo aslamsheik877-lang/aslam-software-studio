@@ -1,0 +1,423 @@
+import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { chmod, mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve, sep } from "node:path";
+
+export interface SandboxFile {
+  path: string;
+  content: string | Uint8Array;
+}
+
+export interface DockerSandboxOptions {
+  /** A locally available OCI image pinned by sha256 digest. Tags are rejected. */
+  image: string;
+  dockerBinary?: string;
+  workspaceRoot?: string;
+  timeoutMs?: number;
+  memoryMb?: number;
+  cpuCount?: number;
+  pidsLimit?: number;
+  workspaceSizeMb?: number;
+  maxFiles?: number;
+  maxInputBytes?: number;
+  maxOutputBytes?: number;
+}
+
+export interface SandboxRunInput {
+  tenantId: string;
+  workspaceId: string;
+  files: readonly SandboxFile[];
+  command: readonly string[];
+  signal?: AbortSignal;
+}
+
+export interface SandboxRunResult {
+  tenantId: string;
+  workspaceId: string;
+  containerName: string;
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+  timedOut: boolean;
+  cancelled: boolean;
+  durationMs: number;
+}
+
+interface NormalizedOptions {
+  image: string;
+  dockerBinary: string;
+  workspaceRoot: string;
+  timeoutMs: number;
+  memoryMb: number;
+  cpuCount: number;
+  pidsLimit: number;
+  workspaceSizeMb: number;
+  maxFiles: number;
+  maxInputBytes: number;
+  maxOutputBytes: number;
+}
+
+interface DockerResult {
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+  timedOut: boolean;
+  cancelled: boolean;
+}
+
+const IMAGE_DIGEST = /^[A-Za-z0-9][A-Za-z0-9._/:+-]*@sha256:[a-f0-9]{64}$/;
+const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
+const SANDBOX_UID = "10001:10001";
+const CONTAINER_PATH = "/workspace";
+
+function boundedNumber(
+  name: string,
+  value: number | undefined,
+  fallback: number,
+  minimum: number,
+  maximum: number
+): number {
+  const resolved = value ?? fallback;
+  if (!Number.isFinite(resolved) || resolved < minimum || resolved > maximum) {
+    throw new Error(`${name} must be between ${minimum} and ${maximum}.`);
+  }
+  return resolved;
+}
+
+function normalizeOptions(options: DockerSandboxOptions): NormalizedOptions {
+  if (!IMAGE_DIGEST.test(options.image)) {
+    throw new Error("Sandbox image must be pinned to an OCI sha256 digest; mutable tags are not allowed.");
+  }
+  const dockerBinary = options.dockerBinary ?? "docker";
+  if (dockerBinary.trim().length === 0 || dockerBinary.includes("\0")) {
+    throw new Error("dockerBinary must be a non-empty executable path.");
+  }
+  const workspaceRoot = resolve(options.workspaceRoot ?? tmpdir());
+  return {
+    image: options.image,
+    dockerBinary,
+    workspaceRoot,
+    timeoutMs: boundedNumber("timeoutMs", options.timeoutMs, 120_000, 100, 600_000),
+    memoryMb: boundedNumber("memoryMb", options.memoryMb, 768, 128, 2_048),
+    cpuCount: boundedNumber("cpuCount", options.cpuCount, 1, 0.1, 2),
+    pidsLimit: boundedNumber("pidsLimit", options.pidsLimit, 128, 16, 512),
+    workspaceSizeMb: boundedNumber("workspaceSizeMb", options.workspaceSizeMb, 256, 16, 512),
+    maxFiles: boundedNumber("maxFiles", options.maxFiles, 1_000, 1, 5_000),
+    maxInputBytes: boundedNumber("maxInputBytes", options.maxInputBytes, 25 * 1024 * 1024, 1_024, 100 * 1024 * 1024),
+    maxOutputBytes: boundedNumber("maxOutputBytes", options.maxOutputBytes, 256 * 1024, 1_024, 1024 * 1024)
+  };
+}
+
+function validateIdentifier(name: string, value: string): void {
+  if (!SAFE_ID.test(value)) throw new Error(`${name} must be 1-64 safe alphanumeric, dot, underscore or hyphen characters.`);
+}
+
+function validateCommand(command: readonly string[]): void {
+  if (!Array.isArray(command) || command.length < 1 || command.length > 64) {
+    throw new Error("command must contain between 1 and 64 arguments.");
+  }
+  let totalLength = 0;
+  for (const part of command) {
+    if (typeof part !== "string" || part.length === 0 || part.includes("\0")) {
+      throw new Error("command arguments must be non-empty strings without NUL bytes.");
+    }
+    totalLength += Buffer.byteLength(part);
+  }
+  if (totalLength > 8_192) throw new Error("command arguments exceed the 8192-byte limit.");
+}
+
+function validateFilePath(filePath: string): string[] {
+  if (
+    typeof filePath !== "string" ||
+    filePath.length === 0 ||
+    filePath.length > 240 ||
+    filePath.startsWith("/") ||
+    filePath.includes("\\") ||
+    filePath.includes("\0") ||
+    /[\u0000-\u001f\u007f]/.test(filePath)
+  ) {
+    throw new Error("Sandbox file paths must be safe relative POSIX paths.");
+  }
+  const segments = filePath.split("/");
+  if (segments.some((segment) => segment.length === 0 || segment === "." || segment === "..")) {
+    throw new Error("Sandbox file paths cannot contain empty, dot or parent-directory segments.");
+  }
+  return segments;
+}
+
+async function prepareWorkspace(
+  options: NormalizedOptions,
+  files: readonly SandboxFile[]
+): Promise<string> {
+  if (!Array.isArray(files) || files.length > options.maxFiles) {
+    throw new Error(`Sandbox input exceeds the ${options.maxFiles}-file limit.`);
+  }
+  await mkdir(options.workspaceRoot, { recursive: true, mode: 0o700 });
+  const root = await realpath(options.workspaceRoot);
+  const workspace = await mkdtemp(join(root, "aslam-sandbox-"));
+  try {
+    await chmod(workspace, 0o777);
+    const seen = new Set<string>();
+    let totalBytes = 0;
+    for (const file of files) {
+      if (!file || (typeof file.content !== "string" && !(file.content instanceof Uint8Array))) {
+        throw new Error("Each sandbox file must contain text or bytes.");
+      }
+      const segments = validateFilePath(file.path);
+      const normalized = segments.join("/");
+      if (seen.has(normalized)) throw new Error(`Duplicate sandbox file path: ${normalized}`);
+      seen.add(normalized);
+      const content = typeof file.content === "string" ? Buffer.from(file.content, "utf8") : Buffer.from(file.content);
+      totalBytes += content.byteLength;
+      if (totalBytes > options.maxInputBytes) {
+        throw new Error(`Sandbox input exceeds the ${options.maxInputBytes}-byte limit.`);
+      }
+
+      let parent = workspace;
+      for (const segment of segments.slice(0, -1)) {
+        parent = join(parent, segment);
+        try {
+          await mkdir(parent, { mode: 0o777 });
+        } catch (error) {
+          if (!(error instanceof Error) || !("code" in error) || error.code !== "EEXIST") throw error;
+        }
+        await chmod(parent, 0o777);
+      }
+      const destination = join(parent, segments[segments.length - 1]!);
+      if (!destination.startsWith(workspace + sep)) {
+        throw new Error("Sandbox file path escaped its workspace.");
+      }
+      await writeFile(destination, content, { flag: "wx", mode: 0o666 });
+      await chmod(destination, 0o666);
+    }
+    return workspace;
+  } catch (error) {
+    await rm(workspace, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+function runDockerCommand(
+  binary: string,
+  args: string[],
+  timeoutMs: number,
+  signal: AbortSignal | undefined,
+  maxOutputBytes: number
+): Promise<DockerResult> {
+  return new Promise((resolvePromise, rejectPromise) => {
+    if (signal?.aborted) {
+      resolvePromise({ exitCode: 130, stdout: "", stderr: "Sandbox execution cancelled.", timedOut: false, cancelled: true });
+      return;
+    }
+
+    let child;
+    try {
+      child = spawn(binary, args, { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+    } catch (error) {
+      rejectPromise(error);
+      return;
+    }
+
+    let stdout = Buffer.alloc(0);
+    let stderr = Buffer.alloc(0);
+    let stdoutTruncated = false;
+    let stderrTruncated = false;
+    let stopReason: "timeout" | "cancelled" | undefined;
+    let timeoutHandle: NodeJS.Timeout | undefined;
+    let killHandle: NodeJS.Timeout | undefined;
+    const append = (current: Buffer, chunk: Buffer, truncated: (value: boolean) => void): Buffer => {
+      if (current.byteLength >= maxOutputBytes) {
+        truncated(true);
+        return current;
+      }
+      const remaining = maxOutputBytes - current.byteLength;
+      if (chunk.byteLength > remaining) truncated(true);
+      return Buffer.concat([current, chunk.subarray(0, remaining)]);
+    };
+    const onStdout = (chunk: Buffer): void => {
+      stdout = append(stdout, chunk, (value) => { stdoutTruncated = value; });
+    };
+    const onStderr = (chunk: Buffer): void => {
+      stderr = append(stderr, chunk, (value) => { stderrTruncated = value; });
+    };
+    const stop = (reason: "timeout" | "cancelled"): void => {
+      if (stopReason) return;
+      stopReason = reason;
+      child.kill("SIGTERM");
+      killHandle = setTimeout(() => child.kill("SIGKILL"), 750);
+    };
+    const onAbort = (): void => stop("cancelled");
+
+    child.stdout.on("data", onStdout);
+    child.stderr.on("data", onStderr);
+    child.once("error", (error) => {
+      if (timeoutHandle) clearTimeout(timeoutHandle);
+      if (killHandle) clearTimeout(killHandle);
+      signal?.removeEventListener("abort", onAbort);
+      rejectPromise(error);
+    });
+    child.once("close", (code) => {
+      if (timeoutHandle) clearTimeout(timeoutHandle);
+      if (killHandle) clearTimeout(killHandle);
+      signal?.removeEventListener("abort", onAbort);
+      const out = stdout.toString("utf8") + (stdoutTruncated ? "\n[stdout truncated]" : "");
+      const err = stderr.toString("utf8") + (stderrTruncated ? "\n[stderr truncated]" : "");
+      resolvePromise({
+        exitCode: stopReason === "timeout" ? 124 : stopReason === "cancelled" ? 130 : code ?? 1,
+        stdout: out,
+        stderr: err,
+        timedOut: stopReason === "timeout",
+        cancelled: stopReason === "cancelled"
+      });
+    });
+
+    signal?.addEventListener("abort", onAbort, { once: true });
+    timeoutHandle = setTimeout(() => stop("timeout"), timeoutMs);
+  });
+}
+
+async function removeContainer(binary: string, containerName: string): Promise<void> {
+  const result = await runDockerCommand(binary, ["rm", "-f", containerName], 10_000, undefined, 8_192);
+  if (result.exitCode !== 0 && !/no such container|not found/i.test(result.stderr)) {
+    throw new Error(`Sandbox container cleanup failed: ${result.stderr || "docker rm returned a non-zero exit code"}`);
+  }
+}
+
+function createContainerArguments(options: NormalizedOptions, input: SandboxRunInput, containerName: string): string[] {
+  return [
+    "create",
+    "--name", containerName,
+    "--label", "com.aslam-studio.sandbox=true",
+    "--label", `com.aslam-studio.tenant=${input.tenantId}`,
+    "--label", `com.aslam-studio.workspace=${input.workspaceId}`,
+    "--network", "none",
+    "--read-only",
+    "--memory", `${options.memoryMb}m`,
+    "--cpus", String(options.cpuCount),
+    "--pids-limit", String(options.pidsLimit),
+    "--user", SANDBOX_UID,
+    "--cap-drop", "ALL",
+    "--security-opt", "no-new-privileges:true",
+    "--ipc", "private",
+    "--ulimit", "nofile=1024:1024",
+    "--tmpfs", `/workspace:rw,nosuid,nodev,size=${options.workspaceSizeMb}m,mode=1777`,
+    "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777",
+    "--tmpfs", "/home/sandbox:rw,noexec,nosuid,nodev,size=16m,mode=1777",
+    "--workdir", CONTAINER_PATH,
+    "--env", "HOME=/tmp",
+    "--env", "TMPDIR=/tmp",
+    "--entrypoint", "/bin/sh",
+    options.image,
+    "-c",
+    "while :; do sleep 3600; done"
+  ];
+}
+
+/**
+ * Creates a disposable Docker execution environment. The container receives
+ * only explicitly supplied project files; it has no host mounts, network,
+ * inherited secrets, Docker socket, Linux capabilities or writable root FS.
+ * Its project directory is a size-limited tmpfs and is destroyed after each run.
+ */
+export function createDockerSandboxRunner(rawOptions: DockerSandboxOptions) {
+  const options = normalizeOptions(rawOptions);
+
+  return {
+    async run(input: SandboxRunInput): Promise<SandboxRunResult> {
+      validateIdentifier("tenantId", input.tenantId);
+      validateIdentifier("workspaceId", input.workspaceId);
+      validateCommand(input.command);
+      if (input.signal?.aborted) throw new DOMException("Sandbox execution was cancelled.", "AbortError");
+
+      const startedAt = Date.now();
+      const deadline = startedAt + options.timeoutMs;
+      const containerName = `aslam-sbx-${randomUUID().replaceAll("-", "").slice(0, 20)}`;
+      const workspace = await prepareWorkspace(options, input.files);
+      let containerCreated = false;
+      let exitCode = 1;
+      let stdout = "";
+      let stderr = "";
+      let timedOut = false;
+      let cancelled = false;
+
+      const executeDocker = async (args: string[]): Promise<DockerResult> => {
+        const remaining = deadline - Date.now();
+        if (remaining <= 0) {
+          return { exitCode: 124, stdout: "", stderr: "Sandbox execution time limit exceeded.", timedOut: true, cancelled: false };
+        }
+        return runDockerCommand(options.dockerBinary, args, remaining, input.signal, options.maxOutputBytes);
+      };
+
+      try {
+        const created = await executeDocker(createContainerArguments(options, input, containerName));
+        stderr += created.stderr;
+        if (created.exitCode !== 0 || created.timedOut || created.cancelled) {
+          exitCode = created.exitCode;
+          timedOut = created.timedOut;
+          cancelled = created.cancelled;
+        } else {
+          containerCreated = true;
+          const started = await executeDocker(["start", containerName]);
+          stderr += started.stderr;
+          if (started.exitCode !== 0 || started.timedOut || started.cancelled) {
+            exitCode = started.exitCode;
+            timedOut = started.timedOut;
+            cancelled = started.cancelled;
+          } else {
+            const copied = await executeDocker(["cp", "-a", `${workspace}/.`, `${containerName}:${CONTAINER_PATH}/`]);
+            stderr += copied.stderr;
+            if (copied.exitCode !== 0 || copied.timedOut || copied.cancelled) {
+              exitCode = copied.exitCode;
+              timedOut = copied.timedOut;
+              cancelled = copied.cancelled;
+            } else {
+              const executed = await executeDocker([
+                "exec", "-u", SANDBOX_UID, "-w", CONTAINER_PATH,
+                "-e", "HOME=/tmp", "-e", "TMPDIR=/tmp",
+                containerName, ...input.command
+              ]);
+              exitCode = executed.exitCode;
+              stdout = executed.stdout;
+              stderr += executed.stderr;
+              timedOut = executed.timedOut;
+              cancelled = executed.cancelled;
+            }
+          }
+        }
+      } finally {
+        let cleanupError: unknown;
+        if (containerCreated) {
+          try {
+            await removeContainer(options.dockerBinary, containerName);
+          } catch (error) {
+            cleanupError = error;
+          }
+        } else {
+          // A timed-out docker create may have reached the daemon before its CLI was stopped.
+          try {
+            await removeContainer(options.dockerBinary, containerName);
+          } catch (error) {
+            if (!(error instanceof Error) || !/no such container|not found/i.test(error.message)) {
+              cleanupError = error;
+            }
+          }
+        }
+        await rm(workspace, { recursive: true, force: true });
+        if (cleanupError) throw cleanupError;
+      }
+
+      return {
+        tenantId: input.tenantId,
+        workspaceId: input.workspaceId,
+        containerName,
+        exitCode,
+        stdout,
+        stderr,
+        timedOut,
+        cancelled,
+        durationMs: Date.now() - startedAt
+      };
+    }
+  };
+}
