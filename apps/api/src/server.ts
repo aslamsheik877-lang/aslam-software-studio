@@ -234,7 +234,7 @@ export function createApiServer(database: DatabaseClient) {
           return;
         }
         const enquiries = await database.customerEnquiry.findMany({
-          where: status ? { status: status as never } : undefined,
+          ...(status ? { where: { status: status as never } } : {}),
           orderBy: { createdAt: "desc" },
           take: limit,
           select: {
