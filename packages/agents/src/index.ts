@@ -134,14 +134,21 @@ function isTestPath(path: string): boolean {
 export function canAgentReadPath(profile: CodingAgentProfile, path: string): boolean {
   if (!isSafeRepositoryPath(path) || !profile.permissions.includes("repo:read")) return false;
   const lower = path.toLowerCase();
-  if (
-    lower === ".env" ||
-    lower.startsWith(".env.") ||
-    lower.includes("/secrets/") ||
-    lower.includes("/credentials/") ||
-    lower.endsWith(".pem") ||
-    lower.endsWith(".key")
-  ) return false;
+  const segments = lower.split("/");
+  const sensitiveSegment = segments.some((segment) =>
+    segment === ".env" ||
+    (segment.startsWith(".env.") && segment !== ".env.example" && segment !== ".env.template") ||
+    segment === "secret" ||
+    segment === "secrets" ||
+    segment === "credentials" ||
+    segment === "id_rsa" ||
+    segment === "id_ed25519" ||
+    segment.endsWith(".pem") ||
+    segment.endsWith(".key") ||
+    segment.endsWith(".p12") ||
+    segment.endsWith(".pfx")
+  );
+  if (sensitiveSegment) return false;
   return true;
 }
 
@@ -193,12 +200,14 @@ export interface AgentWorkResult {
   changedPaths: readonly string[];
   findings: readonly string[];
   acceptancePassed: boolean;
+  costUsd: number;
 }
 
 export interface AgentExecutionInput {
   task: AgentTaskContract;
   agent: CodingAgentProfile;
   previousResults: readonly AgentWorkResult[];
+  signal: AbortSignal;
 }
 
 export type AgentExecutor = (input: AgentExecutionInput) => Promise<AgentWorkResult>;
@@ -279,16 +288,40 @@ export async function runDevelopmentWorkflow(
 ): Promise<DevelopmentWorkflowResult> {
   validateAgentTaskContract(task);
   const results: AgentWorkResult[] = [];
+  const deadline = Date.now() + task.maxRuntimeMs;
 
   const execute = async (role: CodingAgentRole, allowedPaths: readonly string[] = []): Promise<AgentWorkResult> => {
     if (results.length >= task.maxSteps) throw new Error("Maximum workflow step count exceeded.");
+    const remainingMs = deadline - Date.now();
+    if (remainingMs <= 0) throw new Error("Development workflow exceeded its maximum runtime.");
     const profile = getCodingAgent(role);
     const executor = executors[role];
     if (!executor) throw new Error(`No executor adapter is configured for role ${role}.`);
-    const result = await executor({ task, agent: profile, previousResults: [...results] });
-    validateAgentResult(profile, result, allowedPaths);
-    results.push(result);
-    return result;
+
+    const controller = new AbortController();
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const timeoutPromise = new Promise<never>((_resolve, reject) => {
+        timeout = setTimeout(() => {
+          controller.abort();
+          reject(new Error(`Agent ${role} exceeded the remaining workflow runtime.`));
+        }, remainingMs);
+      });
+      const result = await Promise.race([
+        executor({ task, agent: profile, previousResults: [...results], signal: controller.signal }),
+        timeoutPromise
+      ]);
+      validateAgentResult(profile, result, allowedPaths);
+      if (!Number.isFinite(result.costUsd) || result.costUsd < 0) {
+        throw new Error(`Agent ${role} reported an invalid cost.`);
+      }
+      const totalCost = results.reduce((sum, item) => sum + item.costUsd, 0) + result.costUsd;
+      if (totalCost > task.maxBudgetUsd) throw new Error("Development workflow exceeded its approved budget.");
+      results.push(result);
+      return result;
+    } finally {
+      if (timeout) clearTimeout(timeout);
+    }
   };
 
   const architect = await execute("PROJECT_ARCHITECT");
