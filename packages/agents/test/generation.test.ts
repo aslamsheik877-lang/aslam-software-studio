@@ -138,7 +138,7 @@ test("rejects secret paths and private key material", async () => {
   };
   await assert.rejects(
     runCodeGenerationWorkflow(createTask({ sourcePaths: ["apps/web/.env"], maxGenerationAttempts: 1 }), createProvider([secretPathPlan, implementation])),
-    /unsafe, unapproved or invalid file entry/
+    /Approved source paths must be unique safe paths/
   );
 
   const privateKey = {
@@ -275,7 +275,7 @@ test("rejects repository metadata and package-manager credential paths", async (
     const task = createTask({ sourcePaths: [blockedPath], maxGenerationAttempts: 1 });
     await assert.rejects(
       runCodeGenerationWorkflow(task, createProvider([blockedPlan, implementation])),
-      /unsafe, unapproved or invalid file entry/
+      /Approved source paths must be unique safe paths/
     );
   }
 });
