@@ -1,5 +1,10 @@
 # Design
 
-Ananya Iyer — UI/UX Design Lead; Emma Collins — Web Designer; Aisha Khan — Graphic Designer; Mia Anderson — Brand Designer.
+- Ananya Iyer — UI/UX Design Lead
+- Emma Collins — Web Designer
+- Aisha Khan — Graphic Designer
+- Mia Anderson — Brand Designer
 
-Portrait image files are pending binary upload. See [the employee inventory](../inventory.csv) for the intake record.
+All 4 portrait PNG files are stored in this department folder. See [the employee inventory](../inventory.csv) for exact filenames and status.
+
+These are fictional AI employee identities used for internal agency planning.
