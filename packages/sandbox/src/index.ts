@@ -76,10 +76,11 @@ function boundedNumber(
   value: number | undefined,
   fallback: number,
   minimum: number,
-  maximum: number
+  maximum: number,
+  integerOnly = false
 ): number {
   const resolved = value ?? fallback;
-  if (!Number.isFinite(resolved) || resolved < minimum || resolved > maximum) {
+  if (!Number.isFinite(resolved) || resolved < minimum || resolved > maximum || (integerOnly && !Number.isInteger(resolved))) {
     throw new Error(`${name} must be between ${minimum} and ${maximum}.`);
   }
   return resolved;
@@ -98,14 +99,14 @@ function normalizeOptions(options: DockerSandboxOptions): NormalizedOptions {
     image: options.image,
     dockerBinary,
     workspaceRoot,
-    timeoutMs: boundedNumber("timeoutMs", options.timeoutMs, 120_000, 100, 600_000),
-    memoryMb: boundedNumber("memoryMb", options.memoryMb, 768, 128, 2_048),
+    timeoutMs: boundedNumber("timeoutMs", options.timeoutMs, 120_000, 100, 600_000, true),
+    memoryMb: boundedNumber("memoryMb", options.memoryMb, 768, 128, 2_048, true),
     cpuCount: boundedNumber("cpuCount", options.cpuCount, 1, 0.1, 2),
-    pidsLimit: boundedNumber("pidsLimit", options.pidsLimit, 128, 16, 512),
-    workspaceSizeMb: boundedNumber("workspaceSizeMb", options.workspaceSizeMb, 256, 16, 512),
-    maxFiles: boundedNumber("maxFiles", options.maxFiles, 1_000, 1, 5_000),
-    maxInputBytes: boundedNumber("maxInputBytes", options.maxInputBytes, 25 * 1024 * 1024, 1_024, 100 * 1024 * 1024),
-    maxOutputBytes: boundedNumber("maxOutputBytes", options.maxOutputBytes, 256 * 1024, 1_024, 1024 * 1024)
+    pidsLimit: boundedNumber("pidsLimit", options.pidsLimit, 128, 16, 512, true),
+    workspaceSizeMb: boundedNumber("workspaceSizeMb", options.workspaceSizeMb, 256, 16, 512, true),
+    maxFiles: boundedNumber("maxFiles", options.maxFiles, 1_000, 1, 5_000, true),
+    maxInputBytes: boundedNumber("maxInputBytes", options.maxInputBytes, 25 * 1024 * 1024, 1_024, 100 * 1024 * 1024, true),
+    maxOutputBytes: boundedNumber("maxOutputBytes", options.maxOutputBytes, 256 * 1024, 1_024, 1024 * 1024, true)
   };
 }
 
@@ -157,7 +158,6 @@ async function prepareWorkspace(
   const root = await realpath(options.workspaceRoot);
   const workspace = await mkdtemp(join(root, "aslam-sandbox-"));
   try {
-    await chmod(workspace, 0o777);
     const seen = new Set<string>();
     let totalBytes = 0;
     for (const file of files) {
