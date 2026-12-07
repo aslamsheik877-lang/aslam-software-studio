@@ -1,20 +1,26 @@
 # Implementation Roadmap
 
-**Status:** Proposed staged plan. No deployment or paid service authorised.
+**Status:** Staged plan. No deployment or paid service authorised.
 
 ## Phase 1 — Architecture and compatibility
 - [x] Inspect existing private agency repository and public technical reference library.
 - [x] Prepare compatibility audit and architecture blueprint.
-- [ ] Review and approve these documents.
-- [ ] Re-check exact versions, licenses and security advisories before dependency installation.
+- [x] Resolve the Node.js baseline mismatch and select the stable Prisma ORM 7 line for the PostgreSQL foundation.
+- [ ] Complete dependency installation, security review and reproducible lockfile.
 
 ## Phase 2 — Development foundation
-- Create a clean application source structure, separate from employee portraits/docs.
-- Add TypeScript, linting, formatting and automated tests.
-- Add local Docker Compose for PostgreSQL and Redis/Valkey.
-- Add environment examples containing placeholders only.
-- Add database migrations and a minimal health endpoint.
-- No public deployment.
+- [x] Create the initial monorepo/workspace scaffold.
+- [x] Add local Docker Compose definitions for PostgreSQL and Valkey.
+- [x] Add environment examples containing placeholders only.
+- [x] Add the shared PostgreSQL database package in packages/database.
+- [x] Define the first agency data schema: access roles, departments, employee profiles, clients, projects, tasks, attempts, approvals, workflows, Quick Controls, audit events and outbox.
+- [ ] Install dependencies and generate the lockfile.
+- [ ] Validate the Prisma schema and generate the Prisma client.
+- [ ] Start PostgreSQL locally, verify the connection and generate/apply the initial migration.
+- [ ] Add and run a database health check and automated database tests.
+- [ ] Add the remaining API, worker and web runtime entrypoints.
+
+**Current phase status:** Partial. The PostgreSQL package and schema are committed to the feature branch, but Prisma validation, client generation, migration and live database connection are NOT TESTED.
 
 ## Phase 3 — First task workflow
 - Create a task using synthetic data.
