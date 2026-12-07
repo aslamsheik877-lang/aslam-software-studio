@@ -248,7 +248,7 @@ export function createApiServer(database: DatabaseClient) {
         return;
       }
 
-      const enquiryStatusMatch = url.pathname.match(/^\\/admin\\/customer-enquiries\\/([0-9a-f-]{36})\\/status$/i);
+      const enquiryStatusMatch = url.pathname.match(/^\/admin\/customer-enquiries\/([0-9a-f-]{36})\/status$/i);
       if (request.method === "PATCH" && enquiryStatusMatch) {
         if (!requirePermission(auth, "customer-enquiry:manage")) {
           send(response, 403, { error: "Insufficient permission." });
@@ -300,7 +300,7 @@ export function createApiServer(database: DatabaseClient) {
         return;
       }
 
-      const enquiryMessagesMatch = url.pathname.match(/^\\/admin\\/customer-enquiries\\/([0-9a-f-]{36})\\/messages$/i);
+      const enquiryMessagesMatch = url.pathname.match(/^\/admin\/customer-enquiries\/([0-9a-f-]{36})\/messages$/i);
       if (enquiryMessagesMatch) {
         const enquiryId = enquiryMessagesMatch[1]!;
         if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(enquiryId)) {
