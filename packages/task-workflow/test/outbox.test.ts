@@ -69,6 +69,7 @@ test("executes an injected code-generation task and persists the bounded source 
   const database = createDatabaseClient(databaseUrl);
   const idempotencyKey = `codegen-${randomUUID().replaceAll("-", "")}`;
   let taskId: string | undefined;
+  let eventId: string | undefined;
 
   try {
     await database.$connect();
@@ -79,6 +80,7 @@ test("executes an injected code-generation task and persists the bounded source 
       payload: { requirementText: "Build a small page." }
     });
     taskId = created.taskId;
+    eventId = created.outboxEventId;
 
     const processor = (await import("../src/index.js")).createStudioTaskProcessor(database, {
       generateCode: async (payload) => {
@@ -111,6 +113,7 @@ test("executes an injected code-generation task and persists the bounded source 
     assert.equal((workflow.output as { status?: string }).status, "READY_FOR_TESTING");
     assert.equal(((workflow.output as { files?: Array<{ path: string }> }).files?.[0]?.path), "apps/web/src/App.tsx");
   } finally {
+    if (eventId) await database.outboxEvent.deleteMany({ where: { id: eventId } });
     if (taskId) await database.task.deleteMany({ where: { id: taskId } });
     await database.$disconnect();
   }
