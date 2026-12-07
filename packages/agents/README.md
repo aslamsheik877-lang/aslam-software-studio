@@ -38,7 +38,7 @@ A failed second QA review blocks the workflow and prevents build/release prepara
 - Sensitive paths such as `.env`, credentials, private keys and secret directories are denied to repository readers.
 - No coding agent receives secret-read, approval-grant, release-publish or deployment permissions.
 
-Every executor result is checked against its registered agent identity and path scope. A reviewer must be distinct from the implementer and bug fixer.
+Provider/tool adapters must call `authorizeAgentToolCall` before each repository or build tool action. Every executor result is also checked against its registered agent identity and path scope. A reviewer must be distinct from the implementer and bug fixer.
 
 ## Resource limits
 
