@@ -7,7 +7,6 @@ import {
   type QueueOptions,
   type WorkerOptions
 } from "bullmq";
-import { Redis } from "ioredis";
 
 export const STUDIO_TASK_QUEUE_NAME = "aslam-studio-tasks";
 
@@ -31,7 +30,9 @@ export interface StudioTaskWorkerOptions {
   concurrency?: number;
 }
 
-function createRedisConnection(connectionString: string): Redis {
+type StudioRedisConnectionOptions = NonNullable<QueueOptions["connection"]>;
+
+function createRedisConnection(connectionString: string): StudioRedisConnectionOptions {
   let url: URL;
   try {
     url = new URL(connectionString);
@@ -43,16 +44,27 @@ function createRedisConnection(connectionString: string): Redis {
     throw new Error("REDIS_URL must use the redis:// or rediss:// protocol.");
   }
 
-  const databasePath = url.pathname.replace(/^\//, "");
+  const databasePath = url.pathname.replace(/^\\//, "");
   const database = databasePath.length > 0 ? Number(databasePath) : 0;
   if (!Number.isInteger(database) || database < 0) {
     throw new Error("REDIS_URL database path must be a non-negative integer.");
   }
 
-  return new Redis(connectionString, {
+  const port = url.port.length > 0 ? Number(url.port) : 6379;
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error("REDIS_URL must contain a valid port.");
+  }
+
+  return {
+    host: url.hostname,
+    port,
+    ...(url.username.length > 0 ? { username: decodeURIComponent(url.username) } : {}),
+    ...(url.password.length > 0 ? { password: decodeURIComponent(url.password) } : {}),
+    db: database,
+    ...(url.protocol === "rediss:" ? { tls: {} } : {}),
     maxRetriesPerRequest: null,
     enableReadyCheck: true
-  });
+  };
 }
 
 function validateQueueName(queueName: string): void {
