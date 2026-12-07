@@ -67,6 +67,7 @@ const CONTAINER_PATH = "/workspace";
 
 /** Trusted bootstrap code: customer files arrive on stdin, never via a host mount. */
 const WORKSPACE_BOOTSTRAP = [
+  "(async () => {",
   'const fs = require("node:fs/promises");',
   'const path = require("node:path");',
   'const chunks = [];',
@@ -81,7 +82,8 @@ const WORKSPACE_BOOTSTRAP = [
   '  await fs.mkdir(path.dirname(target), { recursive: true, mode: 0o777 });',
   '  await fs.writeFile(target, Buffer.from(file.contentBase64, "base64"), { flag: "wx", mode: 0o666 });',
   '  await fs.chmod(target, 0o666);',
-  '}'
+  '}',
+  '} )().catch((error) => { console.error(error); process.exitCode = 1; });'
 ].join("\n");
 
 function boundedNumber(
