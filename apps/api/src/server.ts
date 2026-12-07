@@ -141,7 +141,8 @@ function moneyCents(value: unknown): number | null {
 function moneyString(cents: number): string {
   return (cents / 100).toFixed(2);
 }
-\nexport function createApiServer(database: DatabaseClient) {
+
+export function createApiServer(database: DatabaseClient) {
   return createServer(async (request, response) => {
     const requestId = randomUUID();
     response.setHeader("x-request-id", requestId);
