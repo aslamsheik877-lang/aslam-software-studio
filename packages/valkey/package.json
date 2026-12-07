@@ -1,0 +1,23 @@
+{
+  "name": "@aslam-studio/valkey",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared Valkey connection and health verification for ASLAM SOFTWARE STUDIO",
+  "exports": {
+    ".": "./dist/src/client.js",
+    "./client": "./dist/src/client.js"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test dist/test/*.test.js"
+  },
+  "dependencies": {
+    "ioredis": "^5.8.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "typescript": "^5.9.3"
+  }
+}

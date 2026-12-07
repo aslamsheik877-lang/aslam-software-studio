@@ -1,6 +1,6 @@
 # AI Employee Workflows
 
-**Status:** Proposed workflow model. Employee identities are fictional role profiles, not deployed autonomous agents.
+**Status:** Coding-agent control-plane foundation implemented in `packages/agents`. Employee identities are fictional role profiles. No live AI provider or autonomous external tool execution is connected.
 
 ## Department structure
 - CEO: Aslam — final authority for reserved decisions.
@@ -13,7 +13,7 @@
 - Security: Imran Shaikh, Charlotte Lewis.
 - Finance: Neha Kapoor, Jack Thompson.
 
-The authoritative names, roles and portrait paths remain in ai-employees/inventory.csv.
+The authoritative employee designations and portrait paths remain in ai-employees/inventory.csv. The coding-agent role is a separate workflow assignment and does not change an employee's existing designation.
 
 ## Standard project workflow
 1. Sales records a lead and initial request.
@@ -25,6 +25,19 @@ The authoritative names, roles and portrait paths remain in ai-employees/invento
 7. Security reviews relevant risks and findings.
 8. Finance prepares estimates/invoices for authorised review.
 9. CEO approves reserved decisions and final release where required.
+
+## Seven coding-agent role assignments
+
+The control plane maps the seven approved Development Department roles to existing profiles:
+- Project Architect — Vikram Patel (Lead Software Engineer)
+- Frontend Developer — James Mitchell
+- Backend Developer — Aditya Rao
+- Mobile Developer — Lucas Reed
+- QA Tester — Benjamin Lee (Software Tester)
+- Bug Fixer — Karan Mehta (Database & SQL Engineer; database/SQL defect specialty)
+- Build & Release Engineer — David Foster (Excel & Automation Specialist; build automation/release preparation)
+
+These are role assignments, not changes to the employee inventory. The role registry is implemented and tested; live model executors are not configured.
 
 ## Agent task contract
 Every task should include:
@@ -40,6 +53,18 @@ Every task should include:
 - required approval level;
 - status, attempts, result summary and audit history.
 
+## Development coding workflow
+
+1. Project Architect prepares the plan.
+2. One scoped frontend, backend or mobile implementer performs the task.
+3. QA independently tests the implementation.
+4. If QA blocks it, Bug Fixer may perform one scoped fix cycle.
+5. QA independently retests; a second failure blocks the workflow.
+6. Build & Release verifies build readiness only after QA passes.
+7. The workflow stops at human approval. It cannot merge, publish, deploy or deliver.
+
+The `packages/agents` control plane defines role-specific path scopes and a pre-execution `authorizeAgentToolCall` gate, test-only QA writes, explicit task paths, step/runtime/cost limits and independent reviewer identities. Actual provider/tool adapters must call this gate before acting; they are not connected yet. CI uses deterministic synthetic executor adapters; no AI provider is called.
+
 ## Handoffs
 A department may hand off work only with a structured result, evidence, unresolved questions and next-step recommendation. Receiving roles must validate inputs rather than treating another agent's output as trusted instructions.
 
@@ -50,4 +75,4 @@ Require human approval for customer commitments, quotations, contract terms, pur
 Agents may draft, analyse, test and prepare proposed changes within assigned scope. They must not grant themselves permissions, alter their own budgets, bypass QA/security gates or approve their own sensitive actions.
 
 ## Prototype acceptance
-The first prototype uses one synthetic task and one configured agent role. It must save task state, produce a structured result, pause for approval when required and resume without duplicate side effects.
+The first task workflow persists a synthetic task, outbox event, attempts, result and status history, and demonstrates approval pause/resume and retry. The coding-agent control plane separately verifies seven role profiles, path permissions, independent QA, a bounded bug-fix/retest cycle and human approval before release preparation. Live AI provider execution remains pending explicit provider/credential approval.
