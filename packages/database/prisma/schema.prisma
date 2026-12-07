@@ -29,6 +29,19 @@ enum ClientStatus {
   ARCHIVED
 }
 
+enum CustomerEnquiryStatus {
+  NEW
+  QUALIFYING
+  DEMO_IN_PROGRESS
+  DEMO_READY
+  QUOTED
+  AWAITING_ADVANCE
+  APPROVED
+  DECLINED
+  CONVERTED
+  CLOSED
+}
+
 enum ProjectStatus {
   PLANNING
   ACTIVE
@@ -218,6 +231,26 @@ model EmployeeProfile {
   @@index([departmentId, status])
   @@index([kind, status])
   @@map("employee_profiles")
+}
+
+model CustomerEnquiry {
+  id               String                @id @default(uuid()) @db.Uuid
+  name             String
+  contactEmail     String?
+  contactPhone     String?
+  companyName      String?
+  projectType      String
+  requirements     String                @db.Text
+  requestedFeatures Json                 @default("[]") @db.JsonB
+  status           CustomerEnquiryStatus @default(NEW)
+  source           String                @default("WEBSITE")
+  createdAt        DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime              @updatedAt @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@index([contactEmail])
+  @@index([contactPhone])
+  @@map("customer_enquiries")
 }
 
 model Client {
