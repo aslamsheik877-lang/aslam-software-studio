@@ -690,6 +690,27 @@ export async function runCodeGenerationWorkflow(
   options: { signal?: AbortSignal } = {}
 ): Promise<CodeGenerationResult> {
   validateAgentTaskContract(task);
+  if (!provider || typeof provider.provider !== "string" || !provider.provider.trim() ||
+      typeof provider.model !== "string" || !provider.model.trim() ||
+      (provider.dataEgress !== "LOCAL_ONLY" && provider.dataEgress !== "EXTERNAL") ||
+      typeof provider.generateStructured !== "function") {
+    throw new Error("A valid model provider identity, data-egress classification and generator are required.");
+  }
+  if (task.title.length > 200 || task.objective.length > 2_000) {
+    throw new Error("Task title and objective exceed the generation prompt limits.");
+  }
+  if (task.sourcePaths.length > 100 || task.testPaths.length > 100 ||
+      task.acceptanceCriteria.length > 20 || task.outOfScope.length > 20) {
+    throw new Error("Task path and acceptance lists exceed their generation limits.");
+  }
+  if (task.sourcePaths.some((path) => !isSafeGeneratedPath(path)) ||
+      new Set(task.sourcePaths).size !== task.sourcePaths.length) {
+    throw new Error("Approved source paths must be unique safe paths and cannot target secrets or repository metadata.");
+  }
+  if (task.acceptanceCriteria.some((item) => item.length > 500) ||
+      task.outOfScope.some((item) => item.length > 500)) {
+    throw new Error("Acceptance criteria and out-of-scope entries must not exceed 500 characters each.");
+  }
   if (task.requirementText.trim().length === 0 || task.requirementText.length > 20_000) {
     throw new Error("requirementText must contain 1-20000 characters.");
   }
