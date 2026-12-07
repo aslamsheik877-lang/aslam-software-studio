@@ -40,7 +40,18 @@ function clientIp(request: IncomingMessage): string {
   return request.socket.remoteAddress ?? "unknown";
 }
 
-function allowCustomerEnquiry(ip: string): boolean {\n  const now = Date.now();\n  const current = enquiryAttempts.get(ip);\n  if (!current || current.resetAt <= now) {\n    enquiryAttempts.set(ip, { count: 1, resetAt: now + 10 * 60_000 });\n    return true;\n  }\n  current.count += 1;\n  return current.count <= 5;\n}\n\nfunction allowLogin(ip: string): boolean {
+function allowCustomerEnquiry(ip: string): boolean {
+  const now = Date.now();
+  const current = enquiryAttempts.get(ip);
+  if (!current || current.resetAt <= now) {
+    enquiryAttempts.set(ip, { count: 1, resetAt: now + 10 * 60_000 });
+    return true;
+  }
+  current.count += 1;
+  return current.count <= 5;
+}
+
+function allowLogin(ip: string): boolean {
   const now = Date.now();
   const current = loginAttempts.get(ip);
   if (!current || current.resetAt <= now) {
