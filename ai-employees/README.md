@@ -22,7 +22,7 @@ Private portrait library for the fictional AI employee identities used by ASLAM 
 
 ## Identity notes
 - The Founder & CEO image is provisional. Replace it with the founder's own approved photo before using it as an official likeness.
-- Kavya Menon remains a proposed identity name pending confirmation.
+- Kavya Menon — Deputy Chief Operating Officer — approved by the CEO.
 - Some role labels are retained from the existing inventory and have not been independently re-confirmed.
 
 ## Privacy
