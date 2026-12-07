@@ -1,4 +1,4 @@
-import Redis from "ioredis";
+import { Redis } from "ioredis";
 
 /**
  * Create one Valkey connection per long-lived process and reuse it.
@@ -25,7 +25,7 @@ export function createValkeyClient(connectionString: string): Redis {
     connectTimeout: 5_000,
     enableReadyCheck: true,
     maxRetriesPerRequest: 3,
-    retryStrategy: (attempt) => Math.min(attempt * 250, 5_000)
+    retryStrategy: (attempt: number) => Math.min(attempt * 250, 5_000)
   });
 }
 
