@@ -54,7 +54,18 @@ async function authenticate(database: DatabaseClient, request: IncomingMessage):
   if (!token || token.length > 128) return null;
   const session = await database.authSession.findUnique({
     where: { tokenHash: digestSessionToken(token) },
-    include: { user: { include: { roles: { include: { role: { include: { permissions: { include: { permission: true } } } } }, employeeProfile: true } } }
+    include: {
+      user: {
+        include: {
+          roles: {
+            include: {
+              role: { include: { permissions: { include: { permission: true } } } }
+            }
+          },
+          employeeProfile: true
+        }
+      }
+    }
   });
   if (!session || session.revokedAt || session.expiresAt <= new Date() || session.user.status !== "ACTIVE") return null;
   return {
