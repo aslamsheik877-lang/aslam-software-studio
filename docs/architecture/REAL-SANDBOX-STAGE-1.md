@@ -6,7 +6,7 @@ Status: implementation added; CI verification is required before this stage is a
 
 The sandbox runner creates one disposable Docker container per execution. It is deliberately independent of model providers: no model, code-generation loop, customer preview publisher, or production credential is enabled by this stage.
 
-The worker host must be a trusted, patched machine with a protected Docker daemon. The sandbox container never receives the Docker socket, host filesystem mounts, host network, provider credentials, employee sessions, or inherited worker environment variables.
+The worker host must be a trusted, patched machine with a protected Docker daemon. The sandbox container never receives the Docker socket, project host mounts, host network, provider credentials, employee sessions, or inherited worker environment variables. Docker containers share the host kernel; this is OS-level isolation, not VM isolation. Before running hostile, adversarial customer code in production, use a dedicated hardened runner and assess a stronger boundary such as gVisor or Firecracker.
 
 ## Container policy
 
@@ -15,7 +15,7 @@ The worker host must be a trusted, patched machine with a protected Docker daemo
 - Process runs as numeric UID/GID `10001:10001`, with all Linux capabilities dropped and `no-new-privileges` enabled.
 - Root filesystem is read-only.
 - No host bind mounts or named host volumes are used.
-- Project files are copied into a per-run `tmpfs` workspace with a hard size limit. Temporary directories are separate bounded `tmpfs` mounts.
+- Project files are streamed over the Docker exec stdin pipe into a per-run `tmpfs` workspace with a hard size limit. No host staging directory, project bind mount, or archive extraction is used. Temporary directories are separate bounded `tmpfs` mounts.
 - Default limits: 768 MiB memory, 1 CPU, 128 PIDs, 256 MiB workspace, 120 seconds, 1,000 files, 25 MiB input and 256 KiB captured output. Configuration is validated against hard upper bounds.
 - Only explicitly supplied files and command arguments are passed to the container. Commands are launched with argument arrays, never through a host shell.
 - File paths are checked for absolute paths, traversal, backslashes, control bytes and duplicates. File contents are created as regular files; archives and symlinks are not extracted.
