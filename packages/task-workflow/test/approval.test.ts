@@ -102,3 +102,75 @@ test("pauses a task for human approval and resumes it exactly once after approva
     await database.$disconnect();
   }
 });
+
+
+test("a rejected approval keeps a previously queued task blocked", async () => {
+  const databaseUrl = process.env.DATABASE_URL;
+  const redisUrl = process.env.REDIS_URL;
+  assert.ok(databaseUrl, "DATABASE_URL must be set by the test environment");
+  assert.ok(redisUrl, "REDIS_URL must be set by the test environment");
+
+  const database = createDatabaseClient(databaseUrl);
+  const queueName = `aslam-rejection-test-${randomUUID().replaceAll("-", "")}`;
+  const queue = createStudioTaskQueue(redisUrl, { queueName });
+  const events = createStudioTaskQueueEvents(redisUrl, queueName);
+  const worker = createStudioTaskWorker(redisUrl, createStudioTaskProcessor(database), { queueName, concurrency: 1 });
+  let taskId: string | undefined;
+  let userId: string | undefined;
+
+  try {
+    await database.$connect();
+    const user = await database.user.create({
+      data: { displayName: "Synthetic Rejection Tester", email: `rejection-${randomUUID()}@example.invalid` },
+      select: { id: true }
+    });
+    userId = user.id;
+
+    const created = await createStudioTaskWithOutbox(database, {
+      idempotencyKey: `rejection-${randomUUID().replaceAll("-", "")}`,
+      title: "Task rejected by synthetic approval gate",
+      taskType: "foundation.echo",
+      payload: { shouldNotExecute: true }
+    });
+    taskId = created.taskId;
+
+    const requested = await requestStudioTaskApproval(database, {
+      taskId,
+      requestedByUserId: userId,
+      reason: "Synthetic rejection-path test."
+    });
+    const decision = await decideStudioTaskApproval(database, {
+      approvalId: requested.approvalId,
+      decidedByUserId: userId,
+      decision: "REJECTED",
+      decisionNote: "Rejected by automated test."
+    });
+    assert.equal(decision.status, "BLOCKED");
+
+    const dispatch = await dispatchPendingStudioTaskEvents(database, queue);
+    assert.equal(dispatch.published, 1);
+    const job = await queue.getJob(`task-${taskId}-${created.outboxEventId}`);
+    assert.ok(job);
+    const result = await job.waitUntilFinished(events, 20_000);
+    assert.equal(result.status, "BLOCKED");
+
+    const persisted = await database.task.findUniqueOrThrow({
+      where: { id: taskId },
+      include: { attempts: true, approvals: true }
+    });
+    assert.equal(persisted.status, "BLOCKED");
+    assert.equal(persisted.approvals[0]?.status, "REJECTED");
+    assert.equal(persisted.attempts.length, 0);
+  } finally {
+    await worker.close();
+    await events.close();
+    await queue.obliterate({ force: true });
+    await queue.close();
+    if (taskId) {
+      await database.outboxEvent.deleteMany({ where: { aggregateId: taskId } });
+      await database.task.deleteMany({ where: { id: taskId } });
+    }
+    if (userId) await database.user.deleteMany({ where: { id: userId } });
+    await database.$disconnect();
+  }
+});
