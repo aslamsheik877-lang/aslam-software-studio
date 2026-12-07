@@ -132,7 +132,7 @@ function stringList(value: unknown, maxItems = 40, maxLength = 500): string[] | 
 function moneyCents(value: unknown): number | null {
   if (!(typeof value === "number" || typeof value === "string")) return null;
   const raw = String(value).trim();
-  if (!/^(?:0|[1-9]\\d{0,11})(?:\\.\\d{1,2})?$/.test(raw)) return null;
+  if (!/^(?:0|[1-9]\d{0,11})(?:\.\d{1,2})?$/.test(raw)) return null;
   const [whole = "0", fraction = ""] = raw.split(".");
   const cents = Number(whole) * 100 + Number((fraction + "00").slice(0, 2));
   return Number.isSafeInteger(cents) ? cents : null;
@@ -404,7 +404,7 @@ function moneyString(cents: number): string {
       }
 
 
-      const requirementRoute = url.pathname.match(/^\\/admin\\/customer-enquiries\\/([0-9a-f-]{36})\\/requirements$/i);
+      const requirementRoute = url.pathname.match(/^\/admin\/customer-enquiries\/([0-9a-f-]{36})\/requirements$/i);
       if (requirementRoute && (request.method === "GET" || request.method === "POST")) {
         const enquiryId = requirementRoute[1]!;
         if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(enquiryId)) {
@@ -483,7 +483,7 @@ function moneyString(cents: number): string {
         return;
       }
 
-      const quotationCollectionRoute = url.pathname.match(/^\\/admin\\/customer-enquiries\\/([0-9a-f-]{36})\\/quotations$/i);
+      const quotationCollectionRoute = url.pathname.match(/^\/admin\/customer-enquiries\/([0-9a-f-]{36})\/quotations$/i);
       if (quotationCollectionRoute && (request.method === "GET" || request.method === "POST")) {
         const enquiryId = quotationCollectionRoute[1]!;
         if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(enquiryId)) {
@@ -599,7 +599,7 @@ function moneyString(cents: number): string {
         return;
       }
 
-      const quotationStatusRoute = url.pathname.match(/^\\/admin\\/quotations\\/([0-9a-f-]{36})\\/status$/i);
+      const quotationStatusRoute = url.pathname.match(/^\/admin\/quotations\/([0-9a-f-]{36})\/status$/i);
       if (quotationStatusRoute && request.method === "PATCH") {
         const quotationId = quotationStatusRoute[1]!;
         if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(quotationId)) {
