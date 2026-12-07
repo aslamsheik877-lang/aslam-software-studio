@@ -60,7 +60,9 @@ test("runs a real container with tenant isolation, no network, no host mounts, a
       noNewPrivs: field("NoNewPrivs"),
       networkNames,
       rootReadOnly,
+      rootMountEntry: rootMount ?? "missing",
       workspaceIsTmpfs,
+      workspaceMountEntry: workspaceMount ?? "missing",
       workspaceWritable,
       memoryMax,
       memorySwapMax,
@@ -89,19 +91,20 @@ test("runs a real container with tenant isolation, no network, no host mounts, a
     suppliedFile: string;
     leakedSecrets: string[];
   };
-  assert.equal(data.uid, 10001);
-  assert.equal(data.capEff, "0000000000000000");
-  assert.equal(data.noNewPrivs, "1");
-  assert.deepEqual(data.networkNames.filter((name) => name !== "lo"), []);
-  assert.equal(data.rootReadOnly, true);
-  assert.equal(data.workspaceIsTmpfs, true);
-  assert.equal(data.workspaceWritable, true);
-  assert.ok(Number(data.memoryMax) <= 768 * 1024 * 1024);
-  assert.equal(data.memorySwapMax, "0");
+  console.log("SANDBOX_PROBE_DATA " + JSON.stringify(data));
+  assert.equal(data.uid, 10001, "sandbox UID must be non-root: " + JSON.stringify(data));
+  assert.equal(data.capEff, "0000000000000000", "all effective Linux capabilities must be dropped: " + JSON.stringify(data));
+  assert.equal(data.noNewPrivs, "1", "no-new-privileges must be enabled: " + JSON.stringify(data));
+  assert.deepEqual(data.networkNames.filter((name) => name !== "lo"), [], "sandbox must have no non-loopback network interface: " + JSON.stringify(data));
+  assert.equal(data.rootReadOnly, true, "container root filesystem must be read-only: " + JSON.stringify(data));
+  assert.equal(data.workspaceIsTmpfs, true, "workspace must be a tmpfs mount, not a host path: " + JSON.stringify(data));
+  assert.equal(data.workspaceWritable, true, "workspace tmpfs must be writable: " + JSON.stringify(data));
+  assert.ok(Number(data.memoryMax) <= 768 * 1024 * 1024, "memory cgroup limit missing or too high: " + JSON.stringify(data));
+  assert.equal(data.memorySwapMax, "0", "swap must be disabled: " + JSON.stringify(data));
   const [quota, period] = data.cpuMax.split(" ").map(Number);
-  assert.ok(quota! / period! <= 1.01);
-  assert.equal(data.pidsMax, "128");
-  assert.ok(data.workspaceBytes <= 256 * 1024 * 1024);
+  assert.ok(quota! / period! <= 1.01, "CPU quota missing or too high: " + JSON.stringify(data));
+  assert.equal(data.pidsMax, "128", "PID limit must be enforced: " + JSON.stringify(data));
+  assert.ok(data.workspaceBytes <= 256 * 1024 * 1024, "workspace tmpfs size limit missing or too high: " + JSON.stringify(data));
   assert.equal(data.suppliedFile, "hello from the isolated workspace");
   assert.deepEqual(data.leakedSecrets, []);
   assertContainerRemoved(result.containerName);
