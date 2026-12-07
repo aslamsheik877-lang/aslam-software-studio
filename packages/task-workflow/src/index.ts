@@ -280,7 +280,7 @@ export function createStudioTaskProcessor(
         if (!options.generateCode) {
           throw new Error("Code generation is not configured for this worker.");
         }
-        output = await options.generateCode(job.data.payload);
+        output = await options.generateCode({ ...job.data.payload, taskId: start.taskId });
         const serializedOutput = JSON.stringify(output);
         if (Buffer.byteLength(serializedOutput, "utf8") > 256_000) {
           throw new Error("Generated code bundle exceeds the 256000-byte persistence limit.");
