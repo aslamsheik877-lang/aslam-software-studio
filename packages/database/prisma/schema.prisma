@@ -156,6 +156,7 @@ model User {
   approvedQuickControls QuickControlRequest[] @relation("QuickControlApprover")
   customerEnquiryMessages CustomerEnquiryMessage[]
   authoredRequirements CustomerRequirement[]
+  createdDemoWorkspaces DemoWorkspace[]
   createdQuotations Quotation[]
 
   @@index([status])
@@ -271,6 +272,7 @@ model CustomerEnquiry {
   messages         CustomerEnquiryMessage[]
   requirementRevisions CustomerRequirement[]
   quotations       Quotation[]
+  demoWorkspaces   DemoWorkspace[]
   createdAt        DateTime              @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime              @updatedAt @db.Timestamptz(3)
 
@@ -299,6 +301,7 @@ model CustomerRequirement {
   createdByUserId          String                    @db.Uuid
   enquiry                  CustomerEnquiry           @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
   createdBy                User                      @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+  demoWorkspaces            DemoWorkspace[]
   createdAt                DateTime                  @default(now()) @db.Timestamptz(3)
 
   @@unique([enquiryId, revision])
@@ -575,4 +578,51 @@ model OutboxEvent {
   @@index([status, availableAt])
   @@index([aggregateType, aggregateId])
   @@map("outbox_events")
+}
+
+
+enum DemoWorkspaceStatus {
+  DRAFT
+  BUILDING
+  READY
+  CUSTOMER_REVIEW
+  REVISION_REQUESTED
+  APPROVED
+  FAILED
+  EXPIRED
+  ARCHIVED
+}
+
+model DemoWorkspace {
+  id                String              @id @default(uuid()) @db.Uuid
+  enquiryId         String              @db.Uuid
+  requirementId     String              @db.Uuid
+  createdByUserId   String              @db.Uuid
+  revision          Int
+  status            DemoWorkspaceStatus @default(DRAFT)
+  name              String              @db.VarChar(160)
+  environmentKey    String              @unique @db.VarChar(80)
+  previewUrl        String?             @db.VarChar(2048)
+  expiresAt         DateTime            @db.Timestamptz(3)
+  maxStorageMb      Int                 @default(250)
+  maxRuntimeHours   Int                 @default(40)
+  integrationManifest Json              @default("[]") @db.JsonB
+  dataPolicy        Json                @db.JsonB
+  buildNotes        String?             @db.Text
+  feedbackEntries   Json                @default("[]") @db.JsonB
+  previousDemoId    String?             @db.Uuid
+  approvedAt        DateTime?           @db.Timestamptz(3)
+  enquiry           CustomerEnquiry     @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  requirement       CustomerRequirement @relation(fields: [requirementId], references: [id], onDelete: Restrict)
+  createdBy         User                @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+  previousDemo      DemoWorkspace?      @relation("DemoRevisionChain", fields: [previousDemoId], references: [id], onDelete: SetNull)
+  nextRevisions     DemoWorkspace[]     @relation("DemoRevisionChain")
+  createdAt         DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime            @updatedAt @db.Timestamptz(3)
+
+  @@unique([enquiryId, revision])
+  @@index([enquiryId, status, createdAt])
+  @@index([expiresAt, status])
+  @@index([createdByUserId, createdAt])
+  @@map("demo_workspaces")
 }
