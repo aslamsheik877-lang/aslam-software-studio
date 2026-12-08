@@ -8,6 +8,7 @@ import {
   createStudioTaskQueue,
   createStudioTaskWorker
 } from "@aslam-studio/queue";
+import { createDockerSandboxRunner, runSandboxTestingFixingLoop } from "@aslam-studio/sandbox";
 import {
   createStudioTaskProcessor,
   dispatchPendingStudioTaskEvents
@@ -42,6 +43,19 @@ function finiteNumber(payload: Record<string, unknown>, key: string, minimum: nu
     throw new Error(`code.generate payload field ${key} is outside its permitted numeric range.`);
   }
   return value;
+}
+
+function parseTestCommand(payload: Record<string, unknown>): string[] {
+  const value = payload.testCommand;
+  if (!Array.isArray(value) || value.length < 1 || value.length > 16 ||
+      value.some((part) => typeof part !== "string" || part.length === 0 || part.length > 500)) {
+    throw new Error("code.generate payload testCommand must be an explicit array of 1-16 bounded arguments.");
+  }
+  const command = value as string[];
+  if (command[0] !== "npm" || !["test", "run"].includes(command[1] ?? "")) {
+    throw new Error("Sandbox testCommand must use the approved npm test or npm run command form.");
+  }
+  return command;
 }
 
 function parseCodeGenerationTask(taskId: string, payload: Record<string, unknown>): CodeGenerationTask {
@@ -81,6 +95,8 @@ async function main(): Promise<void> {
   const database = createDatabaseClient(requiredEnvironment("DATABASE_URL"));
   const redisUrl = requiredEnvironment("REDIS_URL");
   const queue = createStudioTaskQueue(redisUrl);
+  const sandboxImage = requiredEnvironment("SANDBOX_IMAGE");
+  const sandboxRunner = createDockerSandboxRunner({ image: sandboxImage });
   await database.$connect();
 
   const worker = createStudioTaskWorker(redisUrl, createStudioTaskProcessor(database, {
@@ -93,6 +109,41 @@ async function main(): Promise<void> {
       const provider = createLocalOllamaProvider({ baseUrl, model, timeoutMs: 180_000 });
       const task = parseCodeGenerationTask(payload.taskId as string, payload);
       return await runCodeGenerationWorkflow(task, provider) as unknown as Record<string, unknown>;
+    },
+    testGeneratedCode: async (payload, generated) => {
+      const files = generated.files;
+      if (!Array.isArray(files) || files.length === 0 ||
+          files.some((file) => typeof file !== "object" || file === null ||
+            typeof (file as { path?: unknown }).path !== "string" ||
+            typeof (file as { content?: unknown }).content !== "string")) {
+        throw new Error("Generated bundle contains invalid source files; sandbox execution was refused.");
+      }
+      const safeFiles = files as Array<{ path: string; content: string }>;
+      const testCommand = parseTestCommand(payload);
+      const result = await runSandboxTestingFixingLoop(sandboxRunner, {
+        tenantId: "aslam-studio",
+        workspaceId: String(payload.taskId),
+        files: safeFiles,
+        testCommand,
+        allowedFixPaths: safeFiles.map((file) => file.path),
+        // No AI fixer is connected yet. Failures are safely BLOCKED rather than auto-repaired.
+        maxFixAttempts: 0
+      });
+      return {
+        status: result.status,
+        testRuns: result.testRuns,
+        fixAttempts: result.fixAttempts,
+        blocker: result.blocker,
+        history: result.history.map((run) => ({
+          exitCode: run.exitCode,
+          stdout: run.stdout,
+          stderr: run.stderr,
+          timedOut: run.timedOut,
+          cancelled: run.cancelled,
+          durationMs: run.durationMs
+        })),
+        files: result.files
+      };
     }
   }), {
     concurrency: 2
