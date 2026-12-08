@@ -52,8 +52,10 @@ function parseTestCommand(payload: Record<string, unknown>): string[] {
     throw new Error("code.generate payload testCommand must be an explicit array of 1-16 bounded arguments.");
   }
   const command = value as string[];
-  if (command[0] !== "npm" || !["test", "run"].includes(command[1] ?? "")) {
-    throw new Error("Sandbox testCommand must use the approved npm test or npm run command form.");
+  const npmTest = command[0] === "npm" && ["test", "run"].includes(command[1] ?? "");
+  const nodeCheck = command[0] === "node" && command[1] === "--input-type=module" && command[2] === "-e";
+  if (!npmTest && !nodeCheck) {
+    throw new Error("Sandbox testCommand must use npm test/run or a bounded Node module check.");
   }
   return command;
 }
