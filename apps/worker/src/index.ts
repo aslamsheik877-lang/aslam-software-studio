@@ -14,7 +14,7 @@ import {
   dispatchPendingStudioTaskEvents
 } from "@aslam-studio/task-workflow";
 
-function requiredEnvironment(name: "DATABASE_URL" | "REDIS_URL"): string {
+function requiredEnvironment(name: "DATABASE_URL" | "REDIS_URL" | "SANDBOX_IMAGE"): string {
   const value = process.env[name];
   if (!value || value.trim().length === 0) throw new Error(`${name} is required.`);
   return value;
