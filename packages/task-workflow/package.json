@@ -17,7 +17,8 @@
     "@aslam-studio/database": "0.1.0",
     "@aslam-studio/queue": "0.1.0",
     "bullmq": "6.7.13",
-    "@aslam-studio/agents": "0.1.0"
+    "@aslam-studio/agents": "0.1.0",
+    "@aslam-studio/sandbox": "0.1.0"
   },
   "devDependencies": {
     "@types/node": "^24.10.0",
