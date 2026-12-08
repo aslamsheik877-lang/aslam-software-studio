@@ -59,9 +59,10 @@ export async function runSandboxTestingFixingLoop(
     throw new Error("maxFixAttempts must be an integer between 0 and 2.");
   }
 
+  const sourcePaths = new Set(input.files.map((file) => file.path));
   const allowed = new Set(input.allowedFixPaths);
-  if (allowed.size !== input.allowedFixPaths.length || [...allowed].some((path) => typeof path !== "string" || path.length === 0)) {
-    throw new Error("allowedFixPaths must contain unique non-empty paths.");
+  if (allowed.size !== input.allowedFixPaths.length || [...allowed].some((path) => typeof path !== "string" || path.length === 0 || !sourcePaths.has(path) || /(^|\\/)(\\.env(?:\\.|$)|\\.git|node_modules|\\.npmrc)(\\/|$)/i.test(path))) {
+    throw new Error("allowedFixPaths must contain unique existing source paths and cannot include secret or dependency paths.");
   }
 
   let files = input.files.map((file) => ({ path: file.path, content: file.content }));
@@ -111,7 +112,8 @@ export async function runSandboxTestingFixingLoop(
       }
     }
 
-    const replacements = new Map(proposed.map((file) => [file.path, file]));
+    const replacements = new Map<string, SandboxFile>();
+    for (const file of proposed) replacements.set(file.path, file);
     files = files.map((file) => replacements.get(file.path) ?? file);
     for (const file of proposed) {
       if (!files.some((existing) => existing.path === file.path)) {
