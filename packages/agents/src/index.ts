@@ -822,10 +822,17 @@ export async function runCodeGenerationWorkflow(
       acceptanceCriteria: task.acceptanceCriteria,
       outOfScope: task.outOfScope,
       requiredOutput: {
-        summary: "what was implemented",
-        files: [{ path: "exact approved path", content: "complete UTF-8 file content" }],
+        summary: "Implemented the requested change in one concise sentence (required, non-empty, maximum 2000 characters).",
+        files: [{ path: task.sourcePaths[0], content: "complete UTF-8 file content" }],
         warnings: []
-      }
+      },
+      outputRules: [
+        "Return exactly one complete JSON object with all three required keys: summary, files, warnings.",
+        "summary is mandatory: always provide a non-empty string of 1-2000 characters; never omit it, leave it blank, or replace it with null.",
+        "Put summary first in the JSON object, then files, then warnings.",
+        "files must contain at least one complete file object with exact approved path and non-empty UTF-8 content.",
+        "Do not truncate the JSON; finish every string, array and closing brace."
+      ]
     }),
     (content) => validateGeneratedFiles(content, task, limits, plan)
   );
