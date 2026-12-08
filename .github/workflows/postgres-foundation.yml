@@ -174,8 +174,10 @@ jobs:
           echo "SANDBOX_IMAGE=$image" >> "$GITHUB_ENV"
 
       # Also exercises the worker-routed code-generation persistence contract.
-      - name: Run transactional outbox integration tests
-        timeout-minutes: 6
+      - name: Run transactional outbox and worker-level AI fixer E2E tests
+        timeout-minutes: 10
+        env:
+          WORKER_AI_FIXER_E2E: "1"
         run: npm run test --workspace @aslam-studio/task-workflow
 
       - name: Run real Ollama-to-BullMQ-worker-to-PostgreSQL end-to-end test
