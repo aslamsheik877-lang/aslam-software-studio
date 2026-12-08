@@ -377,3 +377,32 @@ test("rejects invalid generation limits before calling the provider", async () =
     /maxGenerationAttempts must be 1 or 2/
   );
 });
+
+
+test("implementation prompt requires a complete non-empty summary and retries an omitted summary", async () => {
+  const prompts: string[] = [];
+  const responses = [
+    plan,
+    { files: implementation.files, warnings: [] },
+    implementation
+  ];
+  const provider: CodeGenerationProvider = {
+    provider: "test-local",
+    model: "fixture-model",
+    dataEgress: "LOCAL_ONLY",
+    async generateStructured(request) {
+      prompts.push(request.prompt);
+      const content = responses.shift();
+      assert.ok(content, "unexpected extra model call");
+      return { provider: "test-local", model: "fixture-model", content, costUsd: 0 };
+    }
+  };
+
+  const result = await runCodeGenerationWorkflow(createTask(), provider);
+  assert.equal(result.status, "READY_FOR_TESTING");
+  assert.equal(result.attempts, 3);
+  assert.match(prompts[1] ?? "", /summary is mandatory/i);
+  assert.match(prompts[1] ?? "", /1-2000 characters/i);
+  assert.match(prompts[2] ?? "", /Implementation summary must contain 1-2000 characters/i);
+  assert.ok(result.summary.length > 0);
+});
