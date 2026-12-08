@@ -84,14 +84,14 @@ jobs:
 
       - name: Pull small real Ollama model
         timeout-minutes: 8
-        run: ollama pull qwen2.5:0.5b
+        run: ollama pull qwen2.5:1.5b
 
       - name: Run live Ollama HTTP integration test
         timeout-minutes: 5
         env:
           OLLAMA_LIVE_TEST: "1"
           OLLAMA_BASE_URL: http://localhost:11434
-          OLLAMA_MODEL: qwen2.5:0.5b
+          OLLAMA_MODEL: qwen2.5:1.5b
         run: npm run test:ollama:live --workspace @aslam-studio/agents
 
       - name: Validate Prisma schema
@@ -163,7 +163,7 @@ jobs:
         env:
           OLLAMA_LIVE_TEST: "1"
           OLLAMA_BASE_URL: http://localhost:11434
-          OLLAMA_MODEL: qwen2.5:0.5b
+          OLLAMA_MODEL: qwen2.5:1.5b
         run: npm run test:ollama:e2e --workspace @aslam-studio/task-workflow
 
       # Includes deterministic provider-neutral code-generation contract tests.
