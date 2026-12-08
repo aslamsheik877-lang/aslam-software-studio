@@ -765,7 +765,7 @@ export async function runCodeGenerationWorkflow(
 
   const architect = getCodingAgent("PROJECT_ARCHITECT");
   const plan = await callValidated(
-    "You are the Project Architect for ASLAM SOFTWARE STUDIO. Return JSON only. Do not generate source code. Plan only within the approved files and acceptance criteria.",
+    "You are a precise JSON-only project architect. Do not write source code. Your entire response must be one valid JSON object with exactly these keys: summary (string), implementationSteps (array of 1-3 short strings), filePlan (array of objects each containing path and purpose), assumptions (array), risks (array). filePlan MUST contain at least one object. Copy each filePlan.path character-for-character from allowedSourcePaths. Never return an empty filePlan. Do not use Markdown or explanatory text.",
     JSON.stringify({
       taskId: task.taskId,
       title: task.title,
@@ -777,12 +777,19 @@ export async function runCodeGenerationWorkflow(
       outOfScope: task.outOfScope,
       role: architect.role,
       requiredOutput: {
-        summary: "short project plan summary",
-        implementationSteps: ["ordered implementation step"],
-        filePlan: [{ path: "one exact approved source path", purpose: "what belongs in this file" }],
+        summary: "A concise plan for the requested change.",
+        implementationSteps: ["Step 1: implement the requested component."],
+        filePlan: [{ path: task.sourcePaths[0], purpose: "Implement the requested feature in this exact approved file." }],
         assumptions: [],
         risks: []
-      }
+      },
+      outputRules: [
+        "Return exactly one JSON object and no Markdown.",
+        "filePlan is mandatory and must be a non-empty array.",
+        "Include at least one filePlan entry for every approved source path needed.",
+        "Copy filePlan.path exactly from allowedSourcePaths; do not invent or modify paths.",
+        "Each filePlan entry must have non-empty path and purpose strings."
+      ]
     }),
     (content) => validatePlanContent(content, task.sourcePaths)
   );
