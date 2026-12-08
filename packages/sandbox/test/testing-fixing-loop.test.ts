@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   runSandboxTestingFixingLoop,
-  type SandboxCommandRunner,
-  type SandboxRunResult
+  type SandboxCommandRunner
 } from "../src/testing-fixing-loop.js";
+import type { SandboxRunResult } from "../src/index.js";
 
 const source = [{ path: "src/app.js", content: "const value = 1;" }];
 const baseResult: SandboxRunResult = {
