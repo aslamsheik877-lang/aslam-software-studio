@@ -87,6 +87,30 @@ test("retries one invalid structured response and then succeeds", async () => {
   assert.equal(result.attempts, 3);
 });
 
+test("retries a provider generation error within the configured attempt bound", async () => {
+  let calls = 0;
+  const provider: CodeGenerationProvider = {
+    provider: "test-local",
+    model: "fixture-model",
+    dataEgress: "LOCAL_ONLY",
+    async generateStructured() {
+      calls++;
+      if (calls === 1) throw new Error("Local Ollama did not return valid JSON.");
+      return {
+        provider: "test-local",
+        model: "fixture-model",
+        content: calls === 2 ? plan : implementation,
+        costUsd: 0
+      };
+    }
+  };
+
+  const result = await runCodeGenerationWorkflow(createTask(), provider);
+  assert.equal(result.status, "READY_FOR_TESTING");
+  assert.equal(result.attempts, 3);
+  assert.equal(calls, 3);
+});
+
 test("rejects unsafe or unapproved generated paths", async () => {
   const badImplementation = {
     summary: "Bad path",
