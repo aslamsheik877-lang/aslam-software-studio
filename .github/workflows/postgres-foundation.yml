@@ -12,6 +12,7 @@ on:
       - feat/demo-generation-publishing-engine
       - feat/real-sandbox-stage1
       - feat/code-generation-loop-stage2
+      - feat/testing-fixing-loop-stage3
   workflow_dispatch:
 
 permissions:
