@@ -151,6 +151,12 @@ jobs:
       - name: Build coding agents package
         run: npm run build --workspace @aslam-studio/agents
 
+      - name: Type-check isolated sandbox package before worker E2E
+        run: npm run typecheck --workspace @aslam-studio/sandbox
+
+      - name: Build isolated sandbox package before worker E2E
+        run: npm run build --workspace @aslam-studio/sandbox
+
       - name: Type-check task workflow package
         run: npm run typecheck --workspace @aslam-studio/task-workflow
 
@@ -166,12 +172,6 @@ jobs:
             exit 1
           fi
           echo "SANDBOX_IMAGE=$image" >> "$GITHUB_ENV"
-
-      - name: Type-check isolated sandbox package before worker E2E
-        run: npm run typecheck --workspace @aslam-studio/sandbox
-
-      - name: Build isolated sandbox package before worker E2E
-        run: npm run build --workspace @aslam-studio/sandbox
 
       # Also exercises the worker-routed code-generation persistence contract.
       - name: Run transactional outbox integration tests
