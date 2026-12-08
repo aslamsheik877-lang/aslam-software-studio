@@ -68,7 +68,6 @@ export async function runSandboxTestingFixingLoop(
   })) {
     throw new Error("allowedFixPaths must contain unique existing source paths and cannot include secret or dependency paths.");
   }
-  }
 
   let files = input.files.map((file) => ({ path: file.path, content: file.content }));
   const history: SandboxRunResult[] = [];
