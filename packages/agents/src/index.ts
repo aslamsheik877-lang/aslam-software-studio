@@ -854,7 +854,7 @@ export async function runCodeGenerationWorkflow(
 
 
 export interface CodeRepairRequest {
-  files: readonly { path: string; content: string }[];
+  files: readonly { path: string; content: string | Uint8Array }[];
   testResult: { exitCode: number; stdout: string; stderr: string; timedOut: boolean; cancelled: boolean };
   attempt: number;
   signal?: AbortSignal;
