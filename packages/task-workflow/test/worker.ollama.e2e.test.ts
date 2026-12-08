@@ -7,6 +7,7 @@ import {
   runCodeGenerationWorkflow,
   type CodeGenerationTask
 } from "@aslam-studio/agents";
+import { createDockerSandboxRunner, runSandboxTestingFixingLoop } from "@aslam-studio/sandbox";
 import {
   createStudioTaskQueue,
   createStudioTaskQueueEvents,
@@ -33,6 +34,7 @@ test("real Ollama generates source through BullMQ worker and persists it in Post
   const queue = createStudioTaskQueue(redisUrl, { queueName, attempts: 1 });
   const queueEvents = createStudioTaskQueueEvents(redisUrl, queueName);
   const provider = createLocalOllamaProvider({ baseUrl, model, timeoutMs: 180_000, numPredict: 768 });
+  const sandboxRunner = createDockerSandboxRunner({ image: process.env.SANDBOX_IMAGE ?? "" });
   const worker = createStudioTaskWorker(redisUrl, createStudioTaskProcessor(database, {
     generateCode: async (payload) => {
       const task: CodeGenerationTask = {
@@ -56,6 +58,30 @@ test("real Ollama generates source through BullMQ worker and persists it in Post
         maxGenerationAttempts: 2
       };
       return await runCodeGenerationWorkflow(task, provider) as unknown as Record<string, unknown>;
+    },
+    testGeneratedCode: async (payload, generated) => {
+      const files = generated.files as Array<{ path: string; content: string }>;
+      const tested = await runSandboxTestingFixingLoop(sandboxRunner, {
+        tenantId: "aslam-studio",
+        workspaceId: String(payload.taskId),
+        files,
+        testCommand: [
+          "node", "--input-type=module", "-e",
+          "import fs from 'node:fs'; const source = fs.readFileSync('apps/web/src/App.tsx', 'utf8'); if (!source.includes('Hello')) process.exit(1);"
+        ],
+        allowedFixPaths: files.map((file) => file.path),
+        maxFixAttempts: 0
+      });
+      return {
+        status: tested.status,
+        testRuns: tested.testRuns,
+        fixAttempts: tested.fixAttempts,
+        blocker: tested.blocker,
+        history: tested.history.map((run) => ({
+          exitCode: run.exitCode, stdout: run.stdout, stderr: run.stderr,
+          timedOut: run.timedOut, cancelled: run.cancelled, durationMs: run.durationMs
+        }))
+      };
     }
   }), { queueName, concurrency: 1 });
 
@@ -84,7 +110,11 @@ test("real Ollama generates source through BullMQ worker and persists it in Post
         maxBudgetUsd: 0,
         requiresHumanApproval: true,
         requirementText: "Create a minimal React TypeScript component that renders a main element with an h1 whose text is Hello.",
-        targetStack: "React with TypeScript"
+        targetStack: "React with TypeScript",
+        testCommand: [
+          "node", "--input-type=module", "-e",
+          "import fs from 'node:fs'; const source = fs.readFileSync('apps/web/src/App.tsx', 'utf8'); if (!source.includes('Hello')) process.exit(1);"
+        ]
       }
     });
     taskId = created.taskId;
@@ -98,11 +128,14 @@ test("real Ollama generates source through BullMQ worker and persists it in Post
     assert.ok(job, "outbox dispatch must create the BullMQ job");
     const result = await job.waitUntilFinished(queueEvents, 360_000) as {
       status?: string;
-      output?: { status?: string; provider?: string; model?: string; files?: Array<{ path?: string; content?: string }> };
+      output?: { status?: string; provider?: string; model?: string; files?: Array<{ path?: string; content?: string }>; testing?: { status?: string; testRuns?: number; fixAttempts?: number } };
     };
 
     assert.equal(result.status, "SUCCEEDED");
     assert.equal(result.output?.status, "READY_FOR_TESTING");
+    assert.equal(result.output?.testing?.status, "PASSED");
+    assert.equal(result.output?.testing?.testRuns, 1);
+    assert.equal(result.output?.testing?.fixAttempts, 0);
     assert.equal(result.output?.provider, "ollama-local");
     assert.equal(result.output?.model, model);
     assert.ok(result.output?.files?.length === 1);
@@ -113,9 +146,10 @@ test("real Ollama generates source through BullMQ worker and persists it in Post
     const workflow = await database.workflowRun.findFirstOrThrow({ where: { taskId } });
     assert.equal(taskRecord.status, "SUCCEEDED");
     assert.equal(workflow.status, "SUCCEEDED");
-    const persisted = workflow.output as { status?: string; provider?: string; files?: Array<{ path?: string; content?: string }> };
+    const persisted = workflow.output as { status?: string; provider?: string; files?: Array<{ path?: string; content?: string }>; testing?: { status?: string } };
     assert.equal(persisted.status, "READY_FOR_TESTING");
     assert.equal(persisted.provider, "ollama-local");
+    assert.equal(persisted.testing?.status, "PASSED");
     assert.equal(persisted.files?.[0]?.path, "apps/web/src/App.tsx");
     assert.ok(persisted.files?.[0]?.content);
   } finally {

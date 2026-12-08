@@ -91,6 +91,12 @@ test("executes an injected code-generation task and persists the bounded source 
           model: "fixture-model",
           files: [{ path: "apps/web/src/App.tsx", content: "export default function App() { return null; }", bytes: 52 }]
         };
+      },
+      testGeneratedCode: async (payload, generated) => {
+        assert.equal(payload.taskId, taskId);
+        assert.equal(generated.status, "READY_FOR_TESTING");
+        assert.equal((generated.files as Array<{ path: string }>)[0]?.path, "apps/web/src/App.tsx");
+        return { status: "PASSED", testRuns: 1, fixAttempts: 0 };
       }
     });
 
@@ -112,6 +118,7 @@ test("executes an injected code-generation task and persists the bounded source 
     assert.equal(workflow.status, "SUCCEEDED");
     assert.equal((workflow.output as { status?: string }).status, "READY_FOR_TESTING");
     assert.equal(((workflow.output as { files?: Array<{ path: string }> }).files?.[0]?.path), "apps/web/src/App.tsx");
+    assert.equal(((workflow.output as { testing?: { status?: string } }).testing?.status), "PASSED");
   } finally {
     if (eventId) await database.outboxEvent.deleteMany({ where: { id: eventId } });
     if (taskId) await database.task.deleteMany({ where: { id: taskId } });

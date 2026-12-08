@@ -197,6 +197,8 @@ export interface StudioTaskExecutionResult {
 export interface StudioTaskProcessorOptions {
   /** Injected provider-neutral source generation handler. No provider is enabled implicitly. */
   generateCode?: (payload: Record<string, unknown>) => Promise<Record<string, unknown>>;
+  /** Runs generated source through the isolated Stage 3 sandbox before task success is recorded. */
+  testGeneratedCode?: (payload: Record<string, unknown>, generated: Record<string, unknown>) => Promise<Record<string, unknown> & { status: "PASSED" | "BLOCKED" }>;
 }
 
 export function createStudioTaskProcessor(
@@ -281,29 +283,53 @@ export function createStudioTaskProcessor(
           throw new Error("Code generation is not configured for this worker.");
         }
         output = await options.generateCode({ ...job.data.payload, taskId: start.taskId });
+        if (output.status !== "READY_FOR_TESTING") {
+          throw new Error("Code generation did not return a READY_FOR_TESTING bundle.");
+        }
+        if (!options.testGeneratedCode) {
+          throw new Error("Stage 3 sandbox testing is not configured; generated code cannot be marked successful.");
+        }
+        const testing = await options.testGeneratedCode({ ...job.data.payload, taskId: start.taskId }, output);
+        output = { ...output, testing };
         const serializedOutput = JSON.stringify(output);
         if (Buffer.byteLength(serializedOutput, "utf8") > 256_000) {
-          throw new Error("Generated code bundle exceeds the 256000-byte persistence limit.");
+          throw new Error("Generated code bundle and test results exceed the 256000-byte persistence limit.");
         }
       } else {
         throw new Error(`Unsupported task type: ${job.data.taskType}`);
       }
       const completedAt = new Date();
+      const testingStatus = job.data.taskType === "code.generate" &&
+        typeof output.testing === "object" && output.testing !== null &&
+        "status" in output.testing && output.testing.status === "BLOCKED"
+          ? "BLOCKED" as const
+          : "SUCCEEDED" as const;
       await database.$transaction(async (tx) => {
         await tx.taskAttempt.update({
           where: { id: start.attemptId },
-          data: { status: "SUCCEEDED", finishedAt: completedAt }
+          data: {
+            status: testingStatus === "SUCCEEDED" ? "SUCCEEDED" : "FAILED",
+            finishedAt: completedAt,
+            ...(testingStatus === "BLOCKED" ? { errorCode: "SANDBOX_TESTS_BLOCKED", errorMessage: "Generated code did not pass isolated sandbox tests." } : {})
+          }
         });
         await tx.workflowRun.update({
           where: { id: start.workflowRunId },
-          data: { status: "SUCCEEDED", output: output as never, completedAt }
+          data: { status: testingStatus === "SUCCEEDED" ? "SUCCEEDED" : "FAILED", output: output as never, completedAt }
         });
-        await tx.task.update({ where: { id: start.taskId }, data: { status: "SUCCEEDED" } });
+        await tx.task.update({ where: { id: start.taskId }, data: { status: testingStatus } });
         await tx.taskStatusHistory.create({
-          data: { taskId: start.taskId, fromStatus: "IN_PROGRESS", toStatus: "SUCCEEDED", note: job.data.taskType === "code.generate" ? "Worker completed bounded provider-neutral code generation; source bundle persisted in workflow output." : "Prototype worker completed the bounded echo task." }
+          data: {
+            taskId: start.taskId,
+            fromStatus: "IN_PROGRESS",
+            toStatus: testingStatus,
+            note: testingStatus === "SUCCEEDED"
+              ? (job.data.taskType === "code.generate" ? "Generated source passed isolated Stage 3 sandbox tests; bundle persisted for review." : "Prototype worker completed the bounded echo task.")
+              : "Generated source was blocked by isolated Stage 3 sandbox testing; no production files were changed."
+          }
         });
       });
-      return { taskId: start.taskId, status: "SUCCEEDED", output };
+      return { taskId: start.taskId, status: testingStatus, output };
     } catch (error) {
       const completedAt = new Date();
       const message = error instanceof Error ? error.message.slice(0, 1000) : "Unknown task execution error.";

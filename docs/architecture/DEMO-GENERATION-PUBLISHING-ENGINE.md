@@ -1,6 +1,6 @@
 # Demo Generation & Publishing Engine
 
-Status: Stage 2 bounded code generation is routed through the BullMQ worker with an injected provider-neutral handler; sandbox execution, QA/fix and preview publishing remain disabled.
+Status: Stage 2 bounded code generation is routed through the BullMQ worker. Stage 3 has an isolated, bounded sandbox testing/fixing orchestrator with deterministic unit tests; worker integration and full end-to-end verification remain pending. Preview publishing remains disabled.
 
 ## Customer outcome
 
@@ -14,6 +14,7 @@ The repository currently has:
 - A BullMQ worker supporting `foundation.echo` and `code.generate`; code generation is enabled only when the worker is explicitly configured with the loopback-only Ollama URL and model.
 
 The following are not yet implemented or verified:
+- Worker integration that materializes the persisted generated bundle and invokes the Stage 3 testing/fixing orchestrator.
 - Per-demo workspace materialization and immutable source-artifact storage. The worker persists the validated Stage 2 bundle in the bounded workflow-run output, but does not write generated files to a host or customer workspace.
 - An isolated build/test execution sandbox for customer-specific source code.
 - A real deployment adapter that creates and tears down preview environments.
@@ -33,6 +34,10 @@ Do not mark a demo READY or expose a preview URL until the deployed application 
 7. **Customer review** — provide a polished mobile-first preview page, clear demo limitations, feedback categories, screenshots/notes, and revision history. Customer feedback creates a new build request linked to the same enquiry and a new revision.
 8. **Approval and handoff** — customer approval is recorded separately from employee release approval. Production credentials, real payment processing, live customer data, domain cutover and production deployment require explicit authorization and a separately approved production plan.
 9. **Expiry and cleanup** — automatically stop and delete preview resources and synthetic data at expiry; retain only permitted audit/build metadata. Provide employee-visible expiry warnings and a controlled extension flow.
+
+## Stage 3 — sandbox testing/fixing loop (implementation in progress)
+
+The sandbox package now exports `runSandboxTestingFixingLoop`. It runs the approved test command through the disposable Docker sandbox runner, records each run, supports at most two repair cycles, and requires the injected fixer to modify only pre-existing files explicitly named in `allowedFixPaths`. A passing test returns `PASSED`; timeout or exhausted failures return `BLOCKED`. Deterministic tests cover first-run success, fail/fix/retest, bounded retries, timeout handling, out-of-allowlist writes and invalid retry limits. This is an orchestration primitive, not yet connected to the BullMQ worker or a live AI bug-fixer. It must not be considered complete until CI and real Docker integration evidence pass.
 
 ## Stage 2 — bounded code generation
 

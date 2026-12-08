@@ -11,13 +11,14 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test dist/test/*.test.js",
-    "test:ollama:e2e": "npm run build && OLLAMA_LIVE_TEST=1 node --test dist/test/worker.ollama.e2e.test.js"
+    "test:ollama:e2e": "npm run build && OLLAMA_LIVE_TEST=1 node --test dist/test/worker.ollama.e2e.test.js dist/test/worker.ollama-fixer.e2e.test.js"
   },
   "dependencies": {
     "@aslam-studio/database": "0.1.0",
     "@aslam-studio/queue": "0.1.0",
     "bullmq": "6.7.13",
-    "@aslam-studio/agents": "0.1.0"
+    "@aslam-studio/agents": "0.1.0",
+    "@aslam-studio/sandbox": "0.1.0"
   },
   "devDependencies": {
     "@types/node": "^24.10.0",
