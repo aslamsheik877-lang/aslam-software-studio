@@ -13,6 +13,9 @@ on:
       - feat/real-sandbox-stage1
       - feat/code-generation-loop-stage2
       - feat/testing-fixing-loop-stage3
+  pull_request:
+    branches:
+      - feat/code-generation-loop-stage2
   workflow_dispatch:
 
 permissions:
