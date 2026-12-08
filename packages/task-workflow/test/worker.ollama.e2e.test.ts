@@ -24,7 +24,7 @@ test("real Ollama generates source through BullMQ worker and persists it in Post
   const databaseUrl = process.env.DATABASE_URL;
   const redisUrl = process.env.REDIS_URL;
   const baseUrl = process.env.OLLAMA_BASE_URL ?? "http://localhost:11434";
-  const model = process.env.OLLAMA_MODEL ?? "qwen2.5:0.5b";
+  const model = process.env.OLLAMA_MODEL ?? "qwen2.5:1.5b";
   assert.ok(databaseUrl, "DATABASE_URL must be set");
   assert.ok(redisUrl, "REDIS_URL must be set");
 
@@ -32,7 +32,7 @@ test("real Ollama generates source through BullMQ worker and persists it in Post
   const queueName = `aslam-live-codegen-${randomUUID().replaceAll("-", "")}`;
   const queue = createStudioTaskQueue(redisUrl, { queueName, attempts: 1 });
   const queueEvents = createStudioTaskQueueEvents(redisUrl, queueName);
-  const provider = createLocalOllamaProvider({ baseUrl, model, timeoutMs: 180_000, numPredict: 384 });
+  const provider = createLocalOllamaProvider({ baseUrl, model, timeoutMs: 180_000, numPredict: 768 });
   const worker = createStudioTaskWorker(redisUrl, createStudioTaskProcessor(database, {
     generateCode: async (payload) => {
       const task: CodeGenerationTask = {
@@ -53,7 +53,7 @@ test("real Ollama generates source through BullMQ worker and persists it in Post
         maxGeneratedFiles: 1,
         maxGeneratedFileBytes: 4096,
         maxGeneratedTotalBytes: 4096,
-        maxGenerationAttempts: 1
+        maxGenerationAttempts: 2
       };
       return await runCodeGenerationWorkflow(task, provider) as unknown as Record<string, unknown>;
     }
