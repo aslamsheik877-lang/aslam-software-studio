@@ -61,8 +61,13 @@ export async function runSandboxTestingFixingLoop(
 
   const sourcePaths = new Set(input.files.map((file) => file.path));
   const allowed = new Set(input.allowedFixPaths);
-  if (allowed.size !== input.allowedFixPaths.length || [...allowed].some((path) => typeof path !== "string" || path.length === 0 || !sourcePaths.has(path) || /(^|\\/)(\\.env(?:\\.|$)|\\.git|node_modules|\\.npmrc)(\\/|$)/i.test(path))) {
+  if (allowed.size !== input.allowedFixPaths.length || [...allowed].some((path) => {
+    if (typeof path !== "string" || path.length === 0 || !sourcePaths.has(path) || path.includes("\\")) return true;
+    const segments = path.split("/");
+    return segments.some((segment) => segment === "." || segment === ".." || segment === ".git" || segment === "node_modules" || segment === ".npmrc" || segment.startsWith(".env"));
+  })) {
     throw new Error("allowedFixPaths must contain unique existing source paths and cannot include secret or dependency paths.");
+  }
   }
 
   let files = input.files.map((file) => ({ path: file.path, content: file.content }));
