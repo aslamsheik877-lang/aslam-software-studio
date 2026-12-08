@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  createCodeRepairFixer,
   createLocalOllamaProvider,
   runCodeGenerationWorkflow,
   type CodeGenerationProvider,
@@ -405,4 +406,86 @@ test("implementation prompt requires a complete non-empty summary and retries an
   assert.match(prompts[1] ?? "", /1-2000 characters/i);
   assert.match(prompts[2] ?? "", /Implementation summary must contain 1-2000 characters/i);
   assert.ok(result.summary.length > 0);
+});
+
+
+test("AI repair fixer uses task context and returns only an approved changed source file", async () => {
+  let captured = "";
+  const provider: CodeGenerationProvider = {
+    provider: "test-local",
+    model: "fixture-model",
+    dataEgress: "LOCAL_ONLY",
+    async generateStructured(request) {
+      captured = request.prompt;
+      return {
+        provider: "test-local",
+        model: "fixture-model",
+        content: { files: [{ path: "apps/web/src/App.tsx", content: "export default function App(){ return <main>Fixed</main>; }" }] },
+        costUsd: 0
+      };
+    }
+  };
+  const fixer = createCodeRepairFixer(provider, createTask(), 0);
+  const files = await fixer({
+    files: implementation.files,
+    testResult: { exitCode: 1, stdout: "assertion failed", stderr: "Expected Fixed", timedOut: false, cancelled: false },
+    attempt: 1
+  });
+  assert.equal(files.length, 1);
+  assert.equal(files[0]?.path, "apps/web/src/App.tsx");
+  assert.match(captured, /Customer dashboard/);
+  assert.match(captured, /Expected Fixed/);
+});
+
+test("AI repair fixer rejects paths outside the existing source bundle", async () => {
+  const provider: CodeGenerationProvider = {
+    provider: "test-local",
+    model: "fixture-model",
+    dataEgress: "LOCAL_ONLY",
+    async generateStructured() {
+      return {
+        provider: "test-local",
+        model: "fixture-model",
+        content: { files: [{ path: ".env", content: "APP_SECRET=leak" }] },
+        costUsd: 0
+      };
+    }
+  };
+  const fixer = createCodeRepairFixer(provider, createTask(), 0);
+  const files = await fixer({
+    files: implementation.files,
+    testResult: { exitCode: 1, stdout: "", stderr: "failure", timedOut: false, cancelled: false },
+    attempt: 1
+  });
+  assert.deepEqual(files, []);
+});
+
+test("AI repair fixer enforces external-data approval and remaining task budget", async () => {
+  const external: CodeGenerationProvider = {
+    provider: "test-external",
+    model: "fixture-model",
+    dataEgress: "EXTERNAL",
+    async generateStructured() {
+      throw new Error("must not be called");
+    }
+  };
+  assert.throws(
+    () => createCodeRepairFixer(external, createTask(), 0),
+    /explicit customer-data transfer approval/
+  );
+  const local: CodeGenerationProvider = {
+    provider: "test-local",
+    model: "fixture-model",
+    dataEgress: "LOCAL_ONLY",
+    async generateStructured() {
+      throw new Error("must not be called when budget is exhausted");
+    }
+  };
+  const fixer = createCodeRepairFixer(local, createTask({ maxBudgetUsd: 0 }), 0.01);
+  const files = await fixer({
+    files: implementation.files,
+    testResult: { exitCode: 1, stdout: "", stderr: "failure", timedOut: false, cancelled: false },
+    attempt: 1
+  });
+  assert.deepEqual(files, []);
 });

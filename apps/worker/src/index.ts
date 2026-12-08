@@ -1,5 +1,6 @@
 import { createDatabaseClient } from "@aslam-studio/database";
 import {
+  createCodeRepairFixer,
   createLocalOllamaProvider,
   runCodeGenerationWorkflow,
   type CodeGenerationTask
@@ -108,7 +109,7 @@ async function main(): Promise<void> {
       if (!baseUrl || !model) {
         throw new Error("code.generate requires OLLAMA_BASE_URL and OLLAMA_MODEL; no hosted provider is enabled.");
       }
-      const provider = createLocalOllamaProvider({ baseUrl, model, timeoutMs: 180_000 });
+      const provider = createLocalOllamaProvider({ baseUrl, model, timeoutMs: 180_000, numPredict: 4_096 });
       const task = parseCodeGenerationTask(payload.taskId as string, payload);
       return await runCodeGenerationWorkflow(task, provider) as unknown as Record<string, unknown>;
     },
@@ -122,15 +123,23 @@ async function main(): Promise<void> {
       }
       const safeFiles = files as Array<{ path: string; content: string }>;
       const testCommand = parseTestCommand(payload);
+      const baseUrl = process.env.OLLAMA_BASE_URL;
+      const model = process.env.OLLAMA_MODEL;
+      if (!baseUrl || !model) {
+        throw new Error("Stage 3 AI repair requires the explicitly configured local Ollama provider.");
+      }
+      const provider = createLocalOllamaProvider({ baseUrl, model, timeoutMs: 180_000, numPredict: 4_096 });
+      const task = parseCodeGenerationTask(payload.taskId as string, payload);
+      const initialCost = typeof generated.costUsd === "number" ? generated.costUsd : Number.NaN;
+      const fixer = createCodeRepairFixer(provider, task, initialCost);
       const result = await runSandboxTestingFixingLoop(sandboxRunner, {
         tenantId: "aslam-studio",
         workspaceId: String(payload.taskId),
         files: safeFiles,
         testCommand,
         allowedFixPaths: safeFiles.map((file) => file.path),
-        // No AI fixer is connected yet. Failures are safely BLOCKED rather than auto-repaired.
-        maxFixAttempts: 0
-      });
+        maxFixAttempts: 2
+      }, fixer);
       return {
         status: result.status,
         testRuns: result.testRuns,
