@@ -737,17 +737,31 @@ export async function runCodeGenerationWorkflow(
     for (let attempt = 1; attempt <= limits.maxAttempts; attempt += 1) {
       attempts += 1;
       if (signal.aborted) throw new DOMException("Code generation was cancelled or exceeded its runtime.", "AbortError");
-      const request = provider.generateStructured({ system, prompt: prompt + (attempt === 1 ? "" :
-        "\n\nYour previous response failed validation: " + lastError + "\nReturn a corrected JSON object only."), signal });
       let abortListener: (() => void) | undefined;
       const aborted = new Promise<never>((_resolve, reject) => {
         abortListener = () => reject(new DOMException("Code generation was cancelled or exceeded its runtime.", "AbortError"));
         signal.addEventListener("abort", abortListener, { once: true });
         if (signal.aborted) abortListener();
       });
-      let result: Awaited<typeof request>;
+      let result: Awaited<ReturnType<CodeGenerationProvider["generateStructured"]>>;
       try {
+        const request = provider.generateStructured({
+          system,
+          prompt: prompt + (attempt === 1 ? "" :
+            "\n\nYour previous response failed validation or generation: " + lastError +
+            "\nReturn a corrected JSON object only. Ensure the response is complete, valid JSON, and follows the requested schema."),
+          signal
+        });
         result = await Promise.race([request, aborted]);
+      } catch (error) {
+        if (signal.aborted) {
+          throw new DOMException("Code generation was cancelled or exceeded its runtime.", "AbortError");
+        }
+        lastError = error instanceof Error ? error.message : "Unknown provider generation error.";
+        if (attempt === limits.maxAttempts) {
+          throw new Error("Model provider request failed after bounded retries: " + lastError);
+        }
+        continue;
       } finally {
         if (abortListener) signal.removeEventListener("abort", abortListener);
       }
