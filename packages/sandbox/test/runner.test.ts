@@ -126,12 +126,12 @@ test("reaps stale orphan containers, preserves recent containers, and retries tr
 set -eu
 case "$1" in
   ps)
-    printf '%s\\n' '${staleId}' '${freshId}'
+    printf '%s\n' '${staleId}' '${freshId}'
     ;;
   inspect)
     case "$4" in
-      '${staleId}') printf '/aslam-sbx-stale|2026-01-01T00:00:00Z|${staleCreated}\\n' ;;
-      '${freshId}') printf '/aslam-sbx-fresh|2026-01-01T00:00:00Z|${freshCreated}\\n' ;;
+      '${staleId}') printf '/aslam-sbx-stale|2026-01-01T00:00:00Z|${staleCreated}\n' ;;
+      '${freshId}') printf '/aslam-sbx-fresh|2026-01-01T00:00:00Z|${freshCreated}\n' ;;
       *) exit 3 ;;
     esac
     ;;
