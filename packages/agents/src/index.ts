@@ -609,7 +609,11 @@ function validateGeneratedFiles(
   limits: ReturnType<typeof validateGenerationLimits>,
   plan: CodeGenerationPlan
 ): { summary: string; files: GeneratedSourceFile[]; warnings: string[] } {
-  if (typeof content.summary !== "string" || !content.summary.trim() || content.summary.length > 2_000) {
+  // The architect's validated summary is a safe deterministic fallback when
+  // a small local model omits this descriptive field. File content remains
+  // subject to the full implementation schema and security validation.
+  const summary = content.summary === undefined ? plan.summary : content.summary;
+  if (typeof summary !== "string" || !summary.trim() || summary.length > 2_000) {
     throw new Error("Implementation summary must contain 1-2000 characters.");
   }
   if (!Array.isArray(content.files) || content.files.length < 1 || content.files.length > limits.maxFiles) {
@@ -657,7 +661,7 @@ function validateGeneratedFiles(
       warningsValue.some((item) => typeof item !== "string" || item.length > 500)) {
     throw new Error("Implementation warnings must be an array of at most 20 short strings.");
   }
-  return { summary: content.summary, files, warnings: warningsValue as string[] };
+  return { summary, files, warnings: warningsValue as string[] };
 }
 
 function validateProviderResult(
