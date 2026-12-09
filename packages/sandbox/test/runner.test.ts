@@ -138,7 +138,7 @@ case "$1" in
   rm)
     if [ "$3" = '${staleId}' ]; then
       if [ ! -f '${retryState}' ]; then
-        : > '${retryState}'
+        echo 'first-attempt' > '${retryState}'
         echo 'temporary daemon error' >&2
         exit 1
       fi
