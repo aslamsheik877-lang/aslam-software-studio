@@ -12,6 +12,9 @@ on:
       - feat/demo-generation-publishing-engine
       - feat/real-sandbox-stage1
       - feat/code-generation-loop-stage2
+  pull_request:
+    branches:
+      - feat/real-sandbox-stage1
   workflow_dispatch:
 
 permissions:
