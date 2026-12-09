@@ -64,8 +64,11 @@ test("real Ollama generates source through BullMQ worker and persists it in Post
   let eventId: string | undefined;
   try {
     await database.$connect();
+    console.info("[ollama-e2e] PostgreSQL connected.");
     await queueEvents.waitUntilReady();
+    console.info("[ollama-e2e] BullMQ QueueEvents ready.");
     await worker.waitUntilReady();
+    console.info("[ollama-e2e] BullMQ worker ready.");
 
     const created = await createStudioTaskWithOutbox(database, {
       idempotencyKey,
@@ -89,13 +92,16 @@ test("real Ollama generates source through BullMQ worker and persists it in Post
     });
     taskId = created.taskId;
     eventId = created.outboxEventId;
+    console.info("[ollama-e2e] Task and outbox event persisted.", { taskId, eventId });
 
     const dispatched = await dispatchPendingStudioTaskEvents(database, queue, 5);
     assert.equal(dispatched.published, 1);
     assert.equal(dispatched.failed, 0);
+    console.info("[ollama-e2e] Outbox dispatch completed.", dispatched);
 
     const job = await queue.getJob(`task-${taskId}-${eventId}`);
     assert.ok(job, "outbox dispatch must create the BullMQ job");
+    console.info("[ollama-e2e] BullMQ job found; waiting for live generation.", { jobId: job.id });
     const result = await job.waitUntilFinished(queueEvents, 420_000) as {
       status?: string;
       output?: { status?: string; provider?: string; model?: string; files?: Array<{ path?: string; content?: string }> };
@@ -118,13 +124,25 @@ test("real Ollama generates source through BullMQ worker and persists it in Post
     assert.equal(persisted.provider, "ollama-local");
     assert.equal(persisted.files?.[0]?.path, "apps/web/src/App.tsx");
     assert.ok(persisted.files?.[0]?.content);
+  } catch (error) {
+    console.error("[ollama-e2e] Live worker E2E failed:", error);
+    throw error;
   } finally {
-    await worker.close();
-    await queueEvents.close();
-    if (eventId) await database.outboxEvent.deleteMany({ where: { id: eventId } });
-    if (taskId) await database.task.deleteMany({ where: { id: taskId } });
-    await queue.obliterate({ force: true });
-    await queue.close();
-    await database.$disconnect();
+    const cleanup = async (label: string, action: () => Promise<unknown>) => {
+      try {
+        await action();
+      } catch (error) {
+        console.error(`[ollama-e2e] Cleanup failed (${label}):`, error);
+      }
+    };
+    // Force-close the test worker so a failed/stalled provider request cannot
+    // keep the Node test process alive and hide the original assertion error.
+    await cleanup("worker", () => worker.close(true));
+    await cleanup("QueueEvents", () => queueEvents.close());
+    if (eventId) await cleanup("outbox event", () => database.outboxEvent.deleteMany({ where: { id: eventId } }));
+    if (taskId) await cleanup("task", () => database.task.deleteMany({ where: { id: taskId } }));
+    await cleanup("queue obliterate", () => queue.obliterate({ force: true }));
+    await cleanup("queue", () => queue.close());
+    await cleanup("database", () => database.$disconnect());
   }
 });
