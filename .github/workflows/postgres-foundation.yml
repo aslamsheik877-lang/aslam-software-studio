@@ -11,6 +11,10 @@ on:
       - feat/free-demo-builder
       - feat/demo-generation-publishing-engine
       - feat/real-sandbox-stage1
+      - docs/ai-provider-adoption-roadmap
+  pull_request:
+    branches:
+      - feat/demo-generation-publishing-engine
   workflow_dispatch:
 
 permissions:
