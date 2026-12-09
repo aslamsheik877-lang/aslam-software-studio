@@ -810,7 +810,7 @@ export async function runCodeGenerationWorkflow(
 
   const implementer = getCodingAgent(task.implementationRole);
   const generated = await callValidated(
-    "You are the " + implementer.role + " for ASLAM SOFTWARE STUDIO. Generate complete source files as JSON. Do not execute commands, install dependencies, access networks, invent credentials, or write outside the exact approved paths. Return JSON only.",
+    "You are the " + implementer.role + " for ASLAM SOFTWARE STUDIO. Return exactly one complete JSON object with all required keys: summary (a non-empty string of 1-2000 characters), files (an array containing 1 or more objects with path and content strings), and warnings (an array of strings). The summary key is mandatory and must appear first. Never omit summary, even for a tiny implementation. Do not return Markdown, comments, or text outside the JSON object. Do not execute commands, install dependencies, access networks, invent credentials, or write outside the exact approved paths.",
     JSON.stringify({
       taskId: task.taskId,
       title: task.title,
@@ -822,10 +822,16 @@ export async function runCodeGenerationWorkflow(
       acceptanceCriteria: task.acceptanceCriteria,
       outOfScope: task.outOfScope,
       requiredOutput: {
-        summary: "what was implemented",
-        files: [{ path: "exact approved path", content: "complete UTF-8 file content" }],
+        summary: "Implemented a minimal React component that renders the requested Hello heading.",
+        files: [{ path: task.sourcePaths[0], content: "export default function App() { return <main><h1>Hello</h1></main>; }" }],
         warnings: []
-      }
+      },
+      outputRules: [
+        "The top-level summary field is required, non-empty, and must be between 1 and 2000 characters.",
+        "Return all three top-level keys in this order: summary, files, warnings.",
+        "files must contain exactly one object for this task, with path copied exactly from approvedSourcePaths and complete source in content.",
+        "Do not omit summary or replace it with another field."
+      ]
     }),
     (content) => validateGeneratedFiles(content, task, limits, plan)
   );
