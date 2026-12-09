@@ -320,7 +320,7 @@ export async function reapOrphanedSandboxContainers(
     throw new Error("Sandbox orphan scan failed: " + (listed.stderr || "docker ps returned a non-zero exit code"));
   }
 
-  const containerIds = listed.stdout.split(/\\s+/).filter(Boolean).slice(0, MAX_REAPER_BATCH);
+  const containerIds = listed.stdout.split(/\s+/).filter(Boolean).slice(0, MAX_REAPER_BATCH);
   let removed = 0;
   for (const containerId of containerIds) {
     if (!/^[a-f0-9]{12,64}$/i.test(containerId)) {
@@ -338,7 +338,7 @@ export async function reapOrphanedSandboxContainers(
       throw new Error("Sandbox orphan inspection failed: " + (inspected.stderr || "docker inspect returned a non-zero exit code"));
     }
     const [rawName, createdAt, createdAtLabel] = inspected.stdout.trim().split("|");
-    const name = rawName?.replace(/^\\//, "");
+    const name = rawName?.replace(/^\//, "");
     if (!name?.startsWith("aslam-sbx-")) continue;
 
     const labeledTimestamp = Number(createdAtLabel);
