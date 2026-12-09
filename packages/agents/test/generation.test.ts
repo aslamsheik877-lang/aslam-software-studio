@@ -77,6 +77,49 @@ test("generates a bounded plan and source files through an injected provider", a
   assert.equal(result.costUsd, 0);
 });
 
+test("generates every file in the architect-approved multi-file plan", async () => {
+  const task = createTask({
+    sourcePaths: ["apps/web/src/App.tsx", "apps/web/src/components/Search.tsx"]
+  });
+  const multiFilePlan = {
+    ...plan,
+    filePlan: [
+      { path: "apps/web/src/App.tsx", purpose: "Main dashboard entry point." },
+      { path: "apps/web/src/components/Search.tsx", purpose: "Reusable search component." }
+    ]
+  };
+  const multiFileImplementation = {
+    summary: "Generated the dashboard and its supporting search component.",
+    files: [
+      { path: "apps/web/src/App.tsx", content: "import Search from './components/Search'; export default function App(){ return <main><Search /></main>; }" },
+      { path: "apps/web/src/components/Search.tsx", content: "export default function Search(){ return <input aria-label='Search' />; }" }
+    ],
+    warnings: []
+  };
+
+  const result = await runCodeGenerationWorkflow(task, createProvider([multiFilePlan, multiFileImplementation]));
+  assert.equal(result.files.length, 2);
+  assert.deepEqual(result.files.map((file) => file.path), multiFilePlan.filePlan.map((file) => file.path));
+});
+
+test("rejects an implementation that omits an architect-planned file", async () => {
+  const task = createTask({
+    sourcePaths: ["apps/web/src/App.tsx", "apps/web/src/components/Search.tsx"],
+    maxGenerationAttempts: 1
+  });
+  const multiFilePlan = {
+    ...plan,
+    filePlan: [
+      { path: "apps/web/src/App.tsx", purpose: "Main dashboard entry point." },
+      { path: "apps/web/src/components/Search.tsx", purpose: "Reusable search component." }
+    ]
+  };
+  await assert.rejects(
+    runCodeGenerationWorkflow(task, createProvider([multiFilePlan, implementation])),
+    /omitted one or more architect-planned files/
+  );
+});
+
 test("retries one invalid structured response and then succeeds", async () => {
   const provider = createProvider([
     { summary: "invalid plan" },
