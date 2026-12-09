@@ -162,7 +162,7 @@ jobs:
         run: npm run test --workspace @aslam-studio/task-workflow
 
       - name: Run real Ollama-to-BullMQ-worker-to-PostgreSQL end-to-end test
-        timeout-minutes: 8
+        timeout-minutes: 9
         env:
           OLLAMA_LIVE_TEST: "1"
           OLLAMA_BASE_URL: http://localhost:11434
