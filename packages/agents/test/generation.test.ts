@@ -77,6 +77,17 @@ test("generates a bounded plan and source files through an injected provider", a
   assert.equal(result.costUsd, 0);
 });
 
+test("uses the validated architect summary when a local model omits implementation summary", async () => {
+  const implementationWithoutSummary = {
+    files: [{ path: "apps/web/src/App.tsx", content: "export default function App(){ return <main>Dashboard</main>; }" }],
+    warnings: []
+  };
+  const result = await runCodeGenerationWorkflow(createTask(), createProvider([plan, implementationWithoutSummary]));
+  assert.equal(result.status, "READY_FOR_TESTING");
+  assert.equal(result.summary, plan.summary);
+  assert.equal(result.files.length, 1);
+});
+
 test("generates every file in the architect-approved multi-file plan", async () => {
   const task = createTask({
     sourcePaths: ["apps/web/src/App.tsx", "apps/web/src/components/Search.tsx"]
