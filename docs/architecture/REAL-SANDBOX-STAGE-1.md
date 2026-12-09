@@ -19,7 +19,7 @@ The worker host must be a trusted, patched machine with a protected Docker daemo
 - Default limits: 768 MiB memory, 1 CPU, 128 PIDs, 256 MiB workspace, 120 seconds, 1,000 files, 25 MiB input and 256 KiB captured output. Configuration is validated against hard upper bounds.
 - Only explicitly supplied files and command arguments are passed to the container. Commands are launched with argument arrays, never through a host shell.
 - File paths are checked for absolute paths, traversal, backslashes, control bytes and duplicates. File contents are created as regular files; archives and symlinks are not extracted.
-- Timeout, cancellation, success and failure all lead to container removal and host staging-directory cleanup. Cleanup failure is surfaced as an execution failure.
+- Timeout, cancellation, success and failure all lead to container removal. Cleanup is retried three times; persistent failure is surfaced. Before each new execution, a bounded orphan reaper removes only runner-labeled containers older than 15 minutes, preserving recent active runs. The worker host must continue invoking the runner for this recovery sweep to occur.
 
 ## CI verification
 
@@ -32,7 +32,7 @@ The foundation workflow pulls the Node runtime image, resolves it to its immutab
 5. No inherited database/provider credentials.
 6. Fresh workspace isolation between separate customer executions.
 7. Timeout and cancellation terminate and remove the container.
-8. Unit-level rejection of mutable images, unsafe identifiers, command arguments, path traversal, duplicate files and oversized inputs.
+8. Unit-level rejection of mutable images, unsafe identifiers, command arguments, path traversal, duplicate files and oversized inputs.\n9. Stale orphan containers are removed while recent active containers are preserved.
 
 ## Scope and limitations
 

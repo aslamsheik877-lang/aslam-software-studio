@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { test } from "node:test";
-import { createDockerSandboxRunner } from "../src/index.js";
+import { createDockerSandboxRunner, reapOrphanedSandboxContainers } from "../src/index.js";
 
 const enabled = process.env.SANDBOX_DOCKER_TEST === "1";
 const image = process.env.SANDBOX_IMAGE ?? "";
@@ -160,4 +161,33 @@ test("removes the container after an unsuccessful command", {
   assert.equal(result.exitCode, 42);
   assert.match(result.stderr, /expected failure/);
   assertContainerRemoved(result.containerName);
+});
+
+test("reaps stale orphaned sandbox containers but preserves recent runs", {
+  skip: !enabled || !image
+}, async () => {
+  const staleName = "aslam-sbx-orphan-" + randomUUID().replaceAll("-", "").slice(0, 16);
+  const recentName = "aslam-sbx-active-" + randomUUID().replaceAll("-", "").slice(0, 16);
+  execFileSync("docker", [
+    "create", "--name", staleName,
+    "--label", "com.aslam-studio.sandbox=true",
+    "--label", "com.aslam-studio.created-at=1",
+    image, "node", "-e", "setTimeout(() => {}, 30000)"
+  ], { encoding: "utf8" });
+  execFileSync("docker", [
+    "create", "--name", recentName,
+    "--label", "com.aslam-studio.sandbox=true",
+    "--label", "com.aslam-studio.created-at=" + String(Date.now()),
+    image, "node", "-e", "setTimeout(() => {}, 30000)"
+  ], { encoding: "utf8" });
+
+  try {
+    const removed = await reapOrphanedSandboxContainers("docker");
+    assert.equal(removed, 1);
+    assertContainerRemoved(staleName);
+    const recent = execFileSync("docker", ["ps", "-aq", "--filter", "name=^/" + recentName + "$"], { encoding: "utf8" }).trim();
+    assert.notEqual(recent, "", "reaper must preserve a recent sandbox container");
+  } finally {
+    execFileSync("docker", ["rm", "-f", recentName], { encoding: "utf8" });
+  }
 });

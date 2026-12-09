@@ -11,9 +11,11 @@ on:
       - feat/free-demo-builder
       - feat/demo-generation-publishing-engine
       - feat/real-sandbox-stage1
+      - docs/ai-provider-adoption-roadmap
       - feat/code-generation-loop-stage2
   pull_request:
     branches:
+      - feat/demo-generation-publishing-engine
       - feat/real-sandbox-stage1
   workflow_dispatch:
 
@@ -58,7 +60,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Set up Node.js 24
         uses: actions/setup-node@v4

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
+import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
-import { createDockerSandboxRunner } from "../src/index.js";
+import { createDockerSandboxRunner, reapOrphanedSandboxContainers } from "../src/index.js";
 
 const digestImage = `node@sha256:${"a".repeat(64)}`;
 
@@ -105,4 +108,56 @@ test("rejects an already-aborted request without creating a container", async ()
     }),
     (error: unknown) => error instanceof DOMException && error.name === "AbortError"
   );
+});
+
+test("reaps stale orphan containers, preserves recent containers, and retries transient cleanup errors", {
+  skip: process.platform === "win32"
+}, async () => {
+  const directory = await mkdtemp(join(tmpdir(), "aslam-sandbox-reaper-"));
+  const dockerBinary = join(directory, "fake-docker");
+  const retryState = join(directory, "retry-state");
+  const removedState = join(directory, "removed-state");
+  const staleId = "a".repeat(64);
+  const freshId = "b".repeat(64);
+  const nowMs = 2_000_000_000_000;
+  const staleCreated = nowMs - 16 * 60 * 1000;
+  const freshCreated = nowMs - 2 * 60 * 1000;
+  const script = `#!/bin/sh
+set -eu
+case "$1" in
+  ps)
+    printf '%s\n' '${staleId}' '${freshId}'
+    ;;
+  inspect)
+    case "$4" in
+      '${staleId}') printf '/aslam-sbx-stale|2026-01-01T00:00:00Z|${staleCreated}\n' ;;
+      '${freshId}') printf '/aslam-sbx-fresh|2026-01-01T00:00:00Z|${freshCreated}\n' ;;
+      *) exit 3 ;;
+    esac
+    ;;
+  rm)
+    if [ "$3" = '${staleId}' ]; then
+      if [ ! -f '${retryState}' ]; then
+        echo 'first-attempt' > '${retryState}'
+        echo 'temporary daemon error' >&2
+        exit 1
+      fi
+      echo "$3" >> '${removedState}'
+      exit 0
+    fi
+    exit 4
+    ;;
+  *) exit 5 ;;
+esac
+`;
+  try {
+    await writeFile(dockerBinary, script, "utf8");
+    await chmod(dockerBinary, 0o755);
+    const removed = await reapOrphanedSandboxContainers(dockerBinary, nowMs);
+    assert.equal(removed, 1);
+    assert.equal((await readFile(removedState, "utf8")).trim(), staleId);
+    assert.ok((await readFile(retryState, "utf8")).length > 0);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });

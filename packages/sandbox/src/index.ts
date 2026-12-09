@@ -283,18 +283,83 @@ function runDockerCommand(
   });
 }
 
+const SANDBOX_LABEL = "com.aslam-studio.sandbox=true";
+const CREATED_AT_LABEL = "com.aslam-studio.created-at";
+const ORPHAN_MAX_AGE_MS = 15 * 60 * 1000;
+const MAX_REAPER_BATCH = 100;
+
 async function removeContainer(binary: string, containerName: string): Promise<void> {
-  const result = await runDockerCommand(binary, ["rm", "-f", containerName], 10_000, undefined, 8_192);
-  if (result.exitCode !== 0 && !/no such container|not found/i.test(result.stderr)) {
-    throw new Error("Sandbox container cleanup failed: " + (result.stderr || "docker rm returned a non-zero exit code"));
+  let lastError = "docker rm returned a non-zero exit code";
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const result = await runDockerCommand(binary, ["rm", "-f", containerName], 10_000, undefined, 8_192);
+    if (result.exitCode === 0 || /no such container|not found/i.test(result.stderr)) return;
+    lastError = result.stderr || lastError;
+    if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 150 * (attempt + 1)));
   }
+  throw new Error("Sandbox container cleanup failed after 3 attempts: " + lastError);
+}
+
+/**
+ * Reaps only stale containers carrying this runner's private label and name
+ * prefix. Runs before each execution so containers orphaned by a worker crash
+ * are eventually removed without touching active runs (max run time is 10 min).
+ * At most 100 containers are inspected per invocation.
+ */
+export async function reapOrphanedSandboxContainers(
+  dockerBinary = "docker",
+  nowMs = Date.now()
+): Promise<number> {
+  const listed = await runDockerCommand(
+    dockerBinary,
+    ["ps", "-aq", "--filter", "label=" + SANDBOX_LABEL],
+    10_000,
+    undefined,
+    16_384
+  );
+  if (listed.exitCode !== 0) {
+    throw new Error("Sandbox orphan scan failed: " + (listed.stderr || "docker ps returned a non-zero exit code"));
+  }
+
+  const containerIds = listed.stdout.split(/\s+/).filter(Boolean).slice(0, MAX_REAPER_BATCH);
+  let removed = 0;
+  for (const containerId of containerIds) {
+    if (!/^[a-f0-9]{12,64}$/i.test(containerId)) {
+      throw new Error("Sandbox orphan scan returned an invalid container identifier.");
+    }
+    const inspected = await runDockerCommand(
+      dockerBinary,
+      ["inspect", "--format", "{{.Name}}|{{.Created}}|{{ index .Config.Labels \"" + CREATED_AT_LABEL + "\" }}", containerId],
+      10_000,
+      undefined,
+      2_048
+    );
+    if (inspected.exitCode !== 0) {
+      if (/no such object|no such container|not found/i.test(inspected.stderr)) continue;
+      throw new Error("Sandbox orphan inspection failed: " + (inspected.stderr || "docker inspect returned a non-zero exit code"));
+    }
+    const [rawName, createdAt, createdAtLabel] = inspected.stdout.trim().split("|");
+    const name = rawName?.replace(/^\//, "");
+    if (!name?.startsWith("aslam-sbx-")) continue;
+
+    const labeledTimestamp = Number(createdAtLabel);
+    const createdTimestamp = Number.isFinite(labeledTimestamp) && labeledTimestamp > 0
+      ? labeledTimestamp
+      : Date.parse(createdAt ?? "");
+    if (!Number.isFinite(createdTimestamp) || createdTimestamp <= 0) continue;
+    if (nowMs - createdTimestamp < ORPHAN_MAX_AGE_MS) continue;
+
+    await removeContainer(dockerBinary, containerId);
+    removed += 1;
+  }
+  return removed;
 }
 
 function createContainerArguments(options: NormalizedOptions, input: SandboxRunInput, containerName: string): string[] {
   return [
     "create",
     "--name", containerName,
-    "--label", "com.aslam-studio.sandbox=true",
+    "--label", SANDBOX_LABEL,
+    "--label", CREATED_AT_LABEL + "=" + String(Date.now()),
     "--label", "com.aslam-studio.tenant=" + input.tenantId,
     "--label", "com.aslam-studio.workspace=" + input.workspaceId,
     "--network", "none",
@@ -336,6 +401,7 @@ export function createDockerSandboxRunner(rawOptions: DockerSandboxOptions) {
       if (input.signal?.aborted) throw new DOMException("Sandbox execution was cancelled.", "AbortError");
 
       const workspacePayload = encodeWorkspaceFiles(options, input.files);
+      await reapOrphanedSandboxContainers(options.dockerBinary);
       const startedAt = Date.now();
       const deadline = startedAt + options.timeoutMs;
       const containerName = "aslam-sbx-" + randomUUID().replaceAll("-", "").slice(0, 20);
