@@ -12,9 +12,11 @@ on:
       - feat/demo-generation-publishing-engine
       - feat/real-sandbox-stage1
       - docs/ai-provider-adoption-roadmap
+      - feat/code-generation-loop-stage2
   pull_request:
     branches:
       - feat/demo-generation-publishing-engine
+      - feat/real-sandbox-stage1
   workflow_dispatch:
 
 permissions:
@@ -87,14 +89,14 @@ jobs:
 
       - name: Pull small real Ollama model
         timeout-minutes: 8
-        run: ollama pull qwen2.5:0.5b
+        run: ollama pull qwen2.5:1.5b
 
       - name: Run live Ollama HTTP integration test
         timeout-minutes: 5
         env:
           OLLAMA_LIVE_TEST: "1"
           OLLAMA_BASE_URL: http://localhost:11434
-          OLLAMA_MODEL: qwen2.5:0.5b
+          OLLAMA_MODEL: qwen2.5:1.5b
         run: npm run test:ollama:live --workspace @aslam-studio/agents
 
       - name: Validate Prisma schema
@@ -143,25 +145,38 @@ jobs:
         timeout-minutes: 6
         run: npm run test --workspace @aslam-studio/queue
 
-      - name: Type-check task workflow package
-        run: npm run typecheck --workspace @aslam-studio/task-workflow
-
-      - name: Build task workflow package
-        run: npm run build --workspace @aslam-studio/task-workflow
-
-      - name: Run transactional outbox integration tests
-        timeout-minutes: 6
-        run: npm run test --workspace @aslam-studio/task-workflow
-
+      # Build agents first because task-workflow integration tests import the provider contract.
       - name: Type-check coding agents package
         run: npm run typecheck --workspace @aslam-studio/agents
 
       - name: Build coding agents package
         run: npm run build --workspace @aslam-studio/agents
 
+      - name: Type-check task workflow package
+        run: npm run typecheck --workspace @aslam-studio/task-workflow
+
+      - name: Build task workflow package
+        run: npm run build --workspace @aslam-studio/task-workflow
+
+      # Also exercises the worker-routed code-generation persistence contract.
+      - name: Run transactional outbox integration tests
+        timeout-minutes: 6
+        run: npm run test --workspace @aslam-studio/task-workflow
+
+      - name: Run real Ollama-to-BullMQ-worker-to-PostgreSQL end-to-end test
+        timeout-minutes: 9
+        env:
+          OLLAMA_LIVE_TEST: "1"
+          OLLAMA_BASE_URL: http://localhost:11434
+          OLLAMA_MODEL: qwen2.5:1.5b
+        run: npm run test:ollama:e2e --workspace @aslam-studio/task-workflow
+
+      # Includes deterministic provider-neutral code-generation contract tests.
       - name: Run coding agents permission and orchestration tests
         timeout-minutes: 3
         run: npm run test --workspace @aslam-studio/agents
+      - name: Run provider-neutral code-generation contract tests
+        run: node --test packages/agents/dist/test/generation.test.js
 
       - name: Type-check worker application
         run: npm run typecheck --workspace @aslam-studio/worker

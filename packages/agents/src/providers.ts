@@ -3,6 +3,8 @@ export interface FreeModelProviderConfig {
   baseUrl: string;
   model: string;
   timeoutMs?: number;
+  /** Maximum tokens Ollama may generate for each structured response. */
+  numPredict?: number;
 }
 
 export interface StructuredGenerationRequest {
@@ -13,9 +15,11 @@ export interface StructuredGenerationRequest {
 }
 
 export interface StructuredGenerationResult {
-  provider: "ollama-local";
+  provider: string;
   model: string;
   content: Record<string, unknown>;
+  /** Provider-reported cost; local Ollama reports zero. */
+  costUsd?: number;
 }
 
 export type ModelFetch = (input: string | URL, init?: RequestInit) => Promise<Response>;
@@ -87,7 +91,7 @@ async function readBoundedResponseText(response: Response): Promise<string> {
  * Provider adapter for local Ollama inference. It is deliberately opt-in and
  * loopback-only: installing this adapter never creates a paid account,
  * contacts a hosted provider, or sends customer requirements over the public
- * internet. It returns structured planning output, not executable code.
+ * internet. It returns bounded structured JSON. Downstream workflows validate any generated source files before they can be used.
  */
 export function createLocalOllamaProvider(
   config: FreeModelProviderConfig,
@@ -95,11 +99,16 @@ export function createLocalOllamaProvider(
 ): {
   readonly provider: "ollama-local";
   readonly model: string;
+  readonly dataEgress: "LOCAL_ONLY";
   generateStructured: (request: StructuredGenerationRequest) => Promise<StructuredGenerationResult>;
 } {
   const baseUrl = validateLocalOllamaUrl(config.baseUrl);
   const model = config.model.trim();
   const timeoutMs = config.timeoutMs ?? 60_000;
+  const numPredict = config.numPredict ?? 1_024;
+  if (!Number.isInteger(numPredict) || numPredict < 64 || numPredict > 4_096) {
+    throw new Error("numPredict must be an integer between 64 and 4096.");
+  }
   if (!model || model.length > 128) throw new Error("A valid local Ollama model name is required.");
   if (!Number.isInteger(timeoutMs) || timeoutMs < 1_000 || timeoutMs > 180_000) {
     throw new Error("timeoutMs must be between 1000 and 180000.");
@@ -108,6 +117,7 @@ export function createLocalOllamaProvider(
   return {
     provider: "ollama-local",
     model,
+    dataEgress: "LOCAL_ONLY",
     async generateStructured(request) {
       if (!request.system.trim() || !request.prompt.trim()) {
         throw new Error("Both system instructions and the generation prompt are required.");
@@ -130,7 +140,7 @@ export function createLocalOllamaProvider(
             { role: "system", content: request.system },
             { role: "user", content: request.prompt }
           ],
-          options: { temperature: 0.2 }
+          options: { temperature: 0.2, num_predict: numPredict }
         })
       });
       if (!response.ok) {
@@ -160,7 +170,7 @@ export function createLocalOllamaProvider(
       if (typeof content !== "object" || content === null || Array.isArray(content)) {
         throw new Error("Local Ollama output must be a JSON object.");
       }
-      return { provider: "ollama-local", model, content: content as Record<string, unknown> };
+      return { provider: "ollama-local", model, content: content as Record<string, unknown>, costUsd: 0 };
     }
   };
 }

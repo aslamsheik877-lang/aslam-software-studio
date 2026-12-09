@@ -1,6 +1,6 @@
 # Demo Generation & Publishing Engine
 
-Status: implementation specification; runtime adapters are not yet enabled.
+Status: Stage 2 bounded code generation is routed through the BullMQ worker with an injected provider-neutral handler; sandbox execution, QA/fix and preview publishing remain disabled.
 
 ## Customer outcome
 
@@ -11,10 +11,10 @@ A customer submits requirements once. The studio turns those requirements into a
 The repository currently has:
 - Demo workspace records, requirement-revision binding, sandbox/simulated integration manifests, synthetic-data policy, expiry metadata, audit events and transactional outbox events.
 - A coding-agent role/orchestration control plane with scoped path permissions, QA handoff, bounded workflow steps/runtime/budget, and a human-approval stop.
-- A BullMQ worker whose only executable task type is `foundation.echo`.
+- A BullMQ worker supporting `foundation.echo` and `code.generate`; code generation is enabled only when the worker is explicitly configured with the loopback-only Ollama URL and model.
 
 The following are not yet implemented or verified:
-- A real model-provider adapter that produces repository changes.
+- Per-demo workspace materialization and immutable source-artifact storage. The worker persists the validated Stage 2 bundle in the bounded workflow-run output, but does not write generated files to a host or customer workspace.
 - An isolated build/test execution sandbox for customer-specific source code.
 - A real deployment adapter that creates and tears down preview environments.
 - A customer-facing preview portal and feedback/revision loop.
@@ -33,6 +33,12 @@ Do not mark a demo READY or expose a preview URL until the deployed application 
 7. **Customer review** — provide a polished mobile-first preview page, clear demo limitations, feedback categories, screenshots/notes, and revision history. Customer feedback creates a new build request linked to the same enquiry and a new revision.
 8. **Approval and handoff** — customer approval is recorded separately from employee release approval. Production credentials, real payment processing, live customer data, domain cutover and production deployment require explicit authorization and a separately approved production plan.
 9. **Expiry and cleanup** — automatically stop and delete preview resources and synthetic data at expiry; retain only permitted audit/build metadata. Provide employee-visible expiry warnings and a controlled extension flow.
+
+## Stage 2 — bounded code generation
+
+The current code-generation primitive performs two provider calls in sequence: a Project Architect produces a typed implementation plan, then the selected implementation role returns complete source files. The result is accepted only after schema, exact-path allowlist, secret-material, duplicate-path, file-count and byte-limit checks. Invalid structured output may receive one bounded correction attempt. Provider identity, model, data-egress classification and cost are recorded in the result. External providers are blocked unless the task explicitly approves customer-data transfer, and external providers must report cost for budget enforcement.
+
+The current Ollama adapter is marked `LOCAL_ONLY` and reports zero provider cost. No hosted provider adapter is enabled. The worker accepts an explicit `code.generate` task, validates its bounded contract, invokes the injected provider-neutral generation workflow, and persists the resulting `READY_FOR_TESTING` source bundle in the associated workflow-run output with a 256000-byte cap. Generated files are not materialized into a workspace or executed by this stage; Stage 3 owns sandbox execution and the testing/fixing loop.
 
 ## Required architecture
 

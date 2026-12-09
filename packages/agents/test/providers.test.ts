@@ -9,12 +9,13 @@ const validEnvelope = {
 function createProvider(
   fetcher: Parameters<typeof createLocalOllamaProvider>[1] = async () =>
     new Response(JSON.stringify(validEnvelope), { status: 200 }),
-  overrides: { baseUrl?: string; model?: string; timeoutMs?: number } = {}
+  overrides: { baseUrl?: string; model?: string; timeoutMs?: number; numPredict?: number } = {}
 ) {
   return createLocalOllamaProvider({
     baseUrl: overrides.baseUrl ?? "http://localhost:11434",
     model: overrides.model ?? "qwen2.5-coder:7b",
-    ...(overrides.timeoutMs === undefined ? {} : { timeoutMs: overrides.timeoutMs })
+    ...(overrides.timeoutMs === undefined ? {} : { timeoutMs: overrides.timeoutMs }),
+    ...(overrides.numPredict === undefined ? {} : { numPredict: overrides.numPredict })
   }, fetcher);
 }
 
@@ -39,6 +40,7 @@ test("local Ollama provider returns structured JSON without requiring an API key
   assert.equal(requestBody?.stream, false);
   assert.equal(requestBody?.format, "json");
   assert.equal(requestBody?.model, "qwen2.5-coder:7b");
+  assert.deepEqual(requestBody?.options, { temperature: 0.2, num_predict: 1_024 });
 });
 
 test("accepts only the three explicit loopback host forms", () => {
@@ -90,6 +92,9 @@ test("validates model names and timeout boundaries", () => {
   assert.throws(() => createProvider(undefined, { timeoutMs: 180_001 }), /timeoutMs/);
   assert.doesNotThrow(() => createProvider(undefined, { timeoutMs: 1_000 }));
   assert.doesNotThrow(() => createProvider(undefined, { timeoutMs: 180_000 }));
+  assert.throws(() => createProvider(undefined, { numPredict: 63 }), /numPredict/);
+  assert.throws(() => createProvider(undefined, { numPredict: 4_097 }), /numPredict/);
+  assert.doesNotThrow(() => createProvider(undefined, { numPredict: 384 }));
 });
 
 test("rejects empty system instructions or prompts without making a request", async () => {

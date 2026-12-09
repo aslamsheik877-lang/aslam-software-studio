@@ -419,4 +419,446 @@ export async function runDevelopmentWorkflow(
   };
 }
 
+
+
+export interface CodeGenerationProvider {
+  readonly provider: string;
+  readonly model: string;
+  readonly dataEgress: "LOCAL_ONLY" | "EXTERNAL";
+  generateStructured(request: {
+    system: string;
+    prompt: string;
+    signal?: AbortSignal;
+  }): Promise<{
+    provider: string;
+    model: string;
+    content: Record<string, unknown>;
+    costUsd?: number;
+  }>;
+}
+
+export interface CodeGenerationTask extends AgentTaskContract {
+  requirementText: string;
+  targetStack: string;
+  externalProviderDataApproved?: boolean;
+  maxGeneratedFiles?: number;
+  maxGeneratedFileBytes?: number;
+  maxGeneratedTotalBytes?: number;
+  maxGenerationAttempts?: number;
+}
+
+export interface GeneratedSourceFile {
+  path: string;
+  content: string;
+  bytes: number;
+}
+
+export interface CodeGenerationPlan {
+  summary: string;
+  implementationSteps: readonly string[];
+  filePlan: readonly { path: string; purpose: string }[];
+  assumptions: readonly string[];
+  risks: readonly string[];
+}
+
+export interface CodeGenerationResult {
+  status: "READY_FOR_TESTING";
+  taskId: string;
+  provider: string;
+  model: string;
+  plan: CodeGenerationPlan;
+  summary: string;
+  files: readonly GeneratedSourceFile[];
+  warnings: readonly string[];
+  attempts: number;
+  costUsd: number;
+}
+
+function validateGenerationLimits(task: CodeGenerationTask): {
+  maxFiles: number;
+  maxFileBytes: number;
+  maxTotalBytes: number;
+  maxAttempts: number;
+} {
+  const maxFiles = task.maxGeneratedFiles ?? 40;
+  const maxFileBytes = task.maxGeneratedFileBytes ?? 64 * 1024;
+  const maxTotalBytes = task.maxGeneratedTotalBytes ?? 200 * 1024;
+  const maxAttempts = task.maxGenerationAttempts ?? 2;
+  if (!Number.isInteger(maxFiles) || maxFiles < 1 || maxFiles > 100) {
+    throw new Error("maxGeneratedFiles must be between 1 and 100.");
+  }
+  if (!Number.isInteger(maxFileBytes) || maxFileBytes < 1_024 || maxFileBytes > 128 * 1024) {
+    throw new Error("maxGeneratedFileBytes must be between 1024 and 131072.");
+  }
+  if (!Number.isInteger(maxTotalBytes) || maxTotalBytes < 1_024 || maxTotalBytes > 220 * 1024) {
+    throw new Error("maxGeneratedTotalBytes must be between 1024 and 225280.");
+  }
+  if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 2) {
+    throw new Error("maxGenerationAttempts must be 1 or 2.");
+  }
+  return { maxFiles, maxFileBytes, maxTotalBytes, maxAttempts };
+}
+
+function isSafeGeneratedPath(path: string): boolean {
+  if (
+    typeof path !== "string" ||
+    path.length === 0 ||
+    path.length > 240 ||
+    path.startsWith("/") ||
+    path.includes("\\") ||
+    path.includes("\0") ||
+    /[\u0000-\u001f\u007f]/.test(path)
+  ) return false;
+  const segments = path.split("/");
+  if (segments.some((part) => part.length === 0 || part === "." || part === "..")) return false;
+  const lower = segments.map((part) => part.toLowerCase());
+  if (lower.some((part) =>
+    part === ".env" ||
+    (part.startsWith(".env.") && part !== ".env.example" && part !== ".env.template") ||
+    part === "secrets" ||
+    part === "secret" ||
+    part === "credentials" ||
+    part === ".git" ||
+    part === "node_modules" ||
+    part === ".ssh" ||
+    part === ".aws" ||
+    part === ".azure" ||
+    part === ".kube" ||
+    part === ".docker" ||
+    part === ".npmrc" ||
+    part === ".yarnrc" ||
+    part === ".pypirc" ||
+    part === ".netrc" ||
+    part === ".dockerconfigjson" ||
+    part.endsWith(".pem") ||
+    part.endsWith(".key") ||
+    part.endsWith(".p12") ||
+    part.endsWith(".pfx")
+  )) return false;
+  return true;
+}
+
+function containsSecretMaterial(content: string): boolean {
+  return /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/.test(content) ||
+    /\bAKIA[0-9A-Z]{16}\b/.test(content) ||
+    /\bsk-[A-Za-z0-9]{24,}\b/.test(content) ||
+    /\bgh[pousr]_[A-Za-z0-9]{30,}\b/.test(content) ||
+    /\bAIza[0-9A-Za-z_-]{35}\b/.test(content) ||
+    /\bsk_(?:live|test)_[A-Za-z0-9]{20,}\b/.test(content);
+}
+
+function validatePlanContent(
+  content: Record<string, unknown>,
+  allowedPaths: readonly string[]
+): CodeGenerationPlan {
+  const summary = content.summary;
+  const implementationSteps = content.implementationSteps;
+  const filePlan = content.filePlan;
+  const assumptions = content.assumptions ?? [];
+  const risks = content.risks ?? [];
+  if (typeof summary !== "string" || summary.trim().length === 0 || summary.length > 2_000) {
+    throw new Error("Architect plan summary must contain 1-2000 characters.");
+  }
+  if (!Array.isArray(implementationSteps) || implementationSteps.length < 1 || implementationSteps.length > 20 ||
+      implementationSteps.some((item) => typeof item !== "string" || !item.trim() || item.length > 500)) {
+    throw new Error("Architect plan must contain 1-20 bounded implementation steps.");
+  }
+  if (!Array.isArray(filePlan) || filePlan.length < 1 || filePlan.length > 100) {
+    throw new Error("Architect plan must contain 1-100 file plan entries.");
+  }
+  const normalizedFiles: Array<{ path: string; purpose: string }> = [];
+  const seen = new Set<string>();
+  for (const item of filePlan) {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) {
+      throw new Error("Architect file plan entries must be objects.");
+    }
+    const entry = item as { path?: unknown; purpose?: unknown };
+    if (typeof entry.path !== "string" || !isSafeGeneratedPath(entry.path) ||
+        !allowedPaths.includes(entry.path) ||
+        typeof entry.purpose !== "string" || !entry.purpose.trim() || entry.purpose.length > 500) {
+      throw new Error("Architect file plan contains an unsafe, unapproved or invalid file entry.");
+    }
+    if (seen.has(entry.path)) throw new Error("Architect file plan contains a duplicate path.");
+    for (const existing of seen) {
+      if (existing.startsWith(entry.path + "/") || entry.path.startsWith(existing + "/")) {
+        throw new Error("Architect file plan contains a file/directory conflict.");
+      }
+    }
+    seen.add(entry.path);
+    normalizedFiles.push({ path: entry.path, purpose: entry.purpose });
+  }
+  const normalizeTextList = (value: unknown, label: string): string[] => {
+    if (!Array.isArray(value) || value.length > 20 ||
+        value.some((item) => typeof item !== "string" || item.length > 500)) {
+      throw new Error("Architect " + label + " must be an array of at most 20 short strings.");
+    }
+    return value as string[];
+  };
+  return {
+    summary,
+    implementationSteps: implementationSteps as string[],
+    filePlan: normalizedFiles,
+    assumptions: normalizeTextList(assumptions, "assumptions"),
+    risks: normalizeTextList(risks, "risks")
+  };
+}
+
+function validateGeneratedFiles(
+  content: Record<string, unknown>,
+  task: CodeGenerationTask,
+  limits: ReturnType<typeof validateGenerationLimits>,
+  plan: CodeGenerationPlan
+): { summary: string; files: GeneratedSourceFile[]; warnings: string[] } {
+  // The architect's validated summary is a safe deterministic fallback when
+  // a small local model omits this descriptive field. File content remains
+  // subject to the full implementation schema and security validation.
+  const summary = content.summary === undefined ? plan.summary : content.summary;
+  if (typeof summary !== "string" || !summary.trim() || summary.length > 2_000) {
+    throw new Error("Implementation summary must contain 1-2000 characters.");
+  }
+  if (!Array.isArray(content.files) || content.files.length < 1 || content.files.length > limits.maxFiles) {
+    throw new Error("Implementation must return 1-" + limits.maxFiles + " generated files.");
+  }
+  const seen = new Set<string>();
+  const files: GeneratedSourceFile[] = [];
+  let totalBytes = 0;
+  for (const item of content.files) {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) {
+      throw new Error("Generated file entries must be objects.");
+    }
+    const entry = item as { path?: unknown; content?: unknown };
+    if (typeof entry.path !== "string" || !isSafeGeneratedPath(entry.path) ||
+        !task.sourcePaths.includes(entry.path) ||
+        !plan.filePlan.some((planned) => planned.path === entry.path) ||
+        !canAgentWritePath(getCodingAgent(task.implementationRole), entry.path, task.sourcePaths)) {
+      throw new Error("Generated file path is unsafe or outside the architect-approved source paths.");
+    }
+    if (seen.has(entry.path)) throw new Error("Generated files contain a duplicate path.");
+    for (const existing of seen) {
+      if (existing.startsWith(entry.path + "/") || entry.path.startsWith(existing + "/")) {
+        throw new Error("Generated file paths contain a file/directory conflict.");
+      }
+    }
+    if (typeof entry.content !== "string" || entry.content.length === 0 || entry.content.includes("\0")) {
+      throw new Error("Generated file content must be a non-empty text string without NUL bytes.");
+    }
+    if (containsSecretMaterial(entry.content)) {
+      throw new Error("Generated content appears to contain secret material and was rejected.");
+    }
+    const bytes = Buffer.byteLength(entry.content, "utf8");
+    if (bytes > limits.maxFileBytes) throw new Error("A generated file exceeds the per-file byte limit.");
+    totalBytes += bytes;
+    if (totalBytes > limits.maxTotalBytes) throw new Error("Generated files exceed the total byte limit.");
+    seen.add(entry.path);
+    files.push({ path: entry.path, content: entry.content, bytes });
+  }
+  const missingPlannedFiles = plan.filePlan.filter((planned) => !seen.has(planned.path));
+  if (missingPlannedFiles.length > 0) {
+    throw new Error("Implementation omitted one or more architect-planned files.");
+  }
+  const warningsValue = content.warnings ?? [];
+  if (!Array.isArray(warningsValue) || warningsValue.length > 20 ||
+      warningsValue.some((item) => typeof item !== "string" || item.length > 500)) {
+    throw new Error("Implementation warnings must be an array of at most 20 short strings.");
+  }
+  return { summary, files, warnings: warningsValue as string[] };
+}
+
+function validateProviderResult(
+  provider: CodeGenerationProvider,
+  result: { provider: string; model: string; content: Record<string, unknown>; costUsd?: number }
+): number {
+  if (!provider.provider.trim() || !provider.model.trim() ||
+      (provider.dataEgress !== "LOCAL_ONLY" && provider.dataEgress !== "EXTERNAL")) {
+    throw new Error("Model provider identity or data-egress classification is invalid.");
+  }
+  if (typeof result.content !== "object" || result.content === null || Array.isArray(result.content)) {
+    throw new Error("Model provider returned a non-object structured response.");
+  }
+  if (result.provider !== provider.provider || result.model !== provider.model) {
+    throw new Error("Model provider identity does not match the configured provider.");
+  }
+  const cost = result.costUsd;
+  if (provider.dataEgress === "EXTERNAL" && (typeof cost !== "number" || !Number.isFinite(cost) || cost < 0)) {
+    throw new Error("External providers must report a finite non-negative cost for budget enforcement.");
+  }
+  if (cost !== undefined && (!Number.isFinite(cost) || cost < 0)) {
+    throw new Error("Provider reported an invalid generation cost.");
+  }
+  return cost ?? 0;
+}
+
+/**
+ * Generates a bounded project plan and source files. It does not write to the
+ * host filesystem or execute generated code; the next stage owns sandbox tests.
+ */
+export async function runCodeGenerationWorkflow(
+  task: CodeGenerationTask,
+  provider: CodeGenerationProvider,
+  options: { signal?: AbortSignal } = {}
+): Promise<CodeGenerationResult> {
+  validateAgentTaskContract(task);
+  if (!provider || typeof provider.provider !== "string" || !provider.provider.trim() ||
+      typeof provider.model !== "string" || !provider.model.trim() ||
+      (provider.dataEgress !== "LOCAL_ONLY" && provider.dataEgress !== "EXTERNAL") ||
+      typeof provider.generateStructured !== "function") {
+    throw new Error("A valid model provider identity, data-egress classification and generator are required.");
+  }
+  if (task.title.length > 200 || task.objective.length > 2_000) {
+    throw new Error("Task title and objective exceed the generation prompt limits.");
+  }
+  if (task.sourcePaths.length > 100 || task.testPaths.length > 100 ||
+      task.acceptanceCriteria.length > 20 || task.outOfScope.length > 20) {
+    throw new Error("Task path and acceptance lists exceed their generation limits.");
+  }
+  if (task.sourcePaths.some((path) => !isSafeGeneratedPath(path)) ||
+      new Set(task.sourcePaths).size !== task.sourcePaths.length) {
+    throw new Error("Approved source paths must be unique safe paths and cannot target secrets or repository metadata.");
+  }
+  if (task.acceptanceCriteria.some((item) => item.length > 500) ||
+      task.outOfScope.some((item) => item.length > 500)) {
+    throw new Error("Acceptance criteria and out-of-scope entries must not exceed 500 characters each.");
+  }
+  if (task.requirementText.trim().length === 0 || task.requirementText.length > 20_000) {
+    throw new Error("requirementText must contain 1-20000 characters.");
+  }
+  if (task.targetStack.trim().length === 0 || task.targetStack.length > 500) {
+    throw new Error("targetStack must contain 1-500 characters.");
+  }
+  if (provider.dataEgress === "EXTERNAL" && task.externalProviderDataApproved !== true) {
+    throw new Error("External provider data transfer requires explicit approval.");
+  }
+  const limits = validateGenerationLimits(task);
+  const deadlineSignal = AbortSignal.timeout(task.maxRuntimeMs);
+  const signal = options.signal
+    ? AbortSignal.any([deadlineSignal, options.signal])
+    : deadlineSignal;
+  let totalCost = 0;
+  let attempts = 0;
+
+  const callValidated = async <T>(
+    system: string,
+    prompt: string,
+    validate: (content: Record<string, unknown>) => T
+  ): Promise<T> => {
+    let lastError = "Model output did not pass validation.";
+    for (let attempt = 1; attempt <= limits.maxAttempts; attempt += 1) {
+      attempts += 1;
+      if (signal.aborted) throw new DOMException("Code generation was cancelled or exceeded its runtime.", "AbortError");
+      let abortListener: (() => void) | undefined;
+      const aborted = new Promise<never>((_resolve, reject) => {
+        abortListener = () => reject(new DOMException("Code generation was cancelled or exceeded its runtime.", "AbortError"));
+        signal.addEventListener("abort", abortListener, { once: true });
+        if (signal.aborted) abortListener();
+      });
+      let result: Awaited<ReturnType<CodeGenerationProvider["generateStructured"]>>;
+      try {
+        const request = provider.generateStructured({
+          system,
+          prompt: prompt + (attempt === 1 ? "" :
+            "\n\nYour previous response failed validation or generation: " + lastError +
+            "\nReturn a corrected JSON object only. Ensure the response is complete, valid JSON, and follows the requested schema."),
+          signal
+        });
+        result = await Promise.race([request, aborted]);
+      } catch (error) {
+        if (signal.aborted) {
+          throw new DOMException("Code generation was cancelled or exceeded its runtime.", "AbortError");
+        }
+        lastError = error instanceof Error ? error.message : "Unknown provider generation error.";
+        if (attempt === limits.maxAttempts) {
+          throw new Error("Model provider request failed after bounded retries: " + lastError);
+        }
+        continue;
+      } finally {
+        if (abortListener) signal.removeEventListener("abort", abortListener);
+      }
+      totalCost += validateProviderResult(provider, result);
+      if (totalCost > task.maxBudgetUsd) throw new Error("Code generation exceeded the approved task budget.");
+      try {
+        return validate(result.content);
+      } catch (error) {
+        lastError = error instanceof Error ? error.message : "Unknown structured-output validation error.";
+        if (attempt === limits.maxAttempts) throw new Error("Model output rejected after bounded retries: " + lastError);
+      }
+    }
+    throw new Error("Model output could not be validated.");
+  };
+
+  const architect = getCodingAgent("PROJECT_ARCHITECT");
+  const plan = await callValidated(
+    "You are a precise JSON-only project architect. Do not write source code. Your entire response must be one valid JSON object with exactly these keys: summary (string), implementationSteps (array of 1-3 short strings), filePlan (array of objects each containing path and purpose), assumptions (array), risks (array). filePlan MUST contain at least one object. Copy each filePlan.path character-for-character from allowedSourcePaths. Never return an empty filePlan. Do not use Markdown or explanatory text.",
+    JSON.stringify({
+      taskId: task.taskId,
+      title: task.title,
+      objective: task.objective,
+      requirements: task.requirementText,
+      targetStack: task.targetStack,
+      allowedSourcePaths: task.sourcePaths,
+      acceptanceCriteria: task.acceptanceCriteria,
+      outOfScope: task.outOfScope,
+      role: architect.role,
+      requiredOutput: {
+        summary: "A concise plan for the requested change.",
+        implementationSteps: ["Step 1: implement the requested component."],
+        filePlan: [{ path: task.sourcePaths[0], purpose: "Implement the requested feature in this exact approved file." }],
+        assumptions: [],
+        risks: []
+      },
+      outputRules: [
+        "Return exactly one JSON object and no Markdown.",
+        "filePlan is mandatory and must be a non-empty array.",
+        "Include at least one filePlan entry for every approved source path needed.",
+        "Copy filePlan.path exactly from allowedSourcePaths; do not invent or modify paths.",
+        "Each filePlan entry must have non-empty path and purpose strings."
+      ]
+    }),
+    (content) => validatePlanContent(content, task.sourcePaths)
+  );
+
+  const implementer = getCodingAgent(task.implementationRole);
+  const generated = await callValidated(
+    "You are the " + implementer.role + " for ASLAM SOFTWARE STUDIO. Return exactly one complete JSON object with all required keys: summary (a non-empty string of 1-2000 characters), files (an array containing 1 or more objects with path and content strings), and warnings (an array of strings). The summary key is mandatory and must appear first. Never omit summary, even for a tiny implementation. Do not return Markdown, comments, or text outside the JSON object. Do not execute commands, install dependencies, access networks, invent credentials, or write outside the exact approved paths.",
+    JSON.stringify({
+      taskId: task.taskId,
+      title: task.title,
+      objective: task.objective,
+      requirements: task.requirementText,
+      targetStack: task.targetStack,
+      architecturePlan: plan,
+      approvedSourcePaths: task.sourcePaths,
+      acceptanceCriteria: task.acceptanceCriteria,
+      outOfScope: task.outOfScope,
+      requiredOutput: {
+        summary: "Implemented a minimal React component that renders the requested Hello heading.",
+        files: [{ path: task.sourcePaths[0], content: "export default function App() { return <main><h1>Hello</h1></main>; }" }],
+        warnings: []
+      },
+      outputRules: [
+        "The top-level summary field is required, non-empty, and must be between 1 and 2000 characters.",
+        "Return all three top-level keys in this order: summary, files, warnings.",
+        "files must contain exactly one object for every architecturePlan.filePlan entry, with each path copied exactly from that entry and complete source in content.",
+        "Include every architect-planned file; do not omit planned files or add unplanned files.",
+        "Do not omit summary or replace it with another field."
+      ]
+    }),
+    (content) => validateGeneratedFiles(content, task, limits, plan)
+  );
+
+  if (signal.aborted) throw new DOMException("Code generation was cancelled or exceeded its runtime.", "AbortError");
+  return {
+    status: "READY_FOR_TESTING",
+    taskId: task.taskId,
+    provider: provider.provider,
+    model: provider.model,
+    plan,
+    summary: generated.summary,
+    files: generated.files,
+    warnings: generated.warnings,
+    attempts,
+    costUsd: totalCost
+  };
+}
+
+
 export * from "./providers.js";
