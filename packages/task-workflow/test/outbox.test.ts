@@ -61,3 +61,60 @@ test("creates a task and outbox event atomically, then safely dispatches it", as
     await database.$disconnect();
   }
 });
+
+
+test("executes an injected code-generation task and persists the bounded source bundle", async () => {
+  const databaseUrl = process.env.DATABASE_URL;
+  assert.ok(databaseUrl, "DATABASE_URL must be set by the test environment");
+  const database = createDatabaseClient(databaseUrl);
+  const idempotencyKey = `codegen-${randomUUID().replaceAll("-", "")}`;
+  let taskId: string | undefined;
+  let eventId: string | undefined;
+
+  try {
+    await database.$connect();
+    const created = await createStudioTaskWithOutbox(database, {
+      idempotencyKey,
+      title: "Provider-neutral code generation integration",
+      taskType: "code.generate",
+      payload: { requirementText: "Build a small page." }
+    });
+    taskId = created.taskId;
+    eventId = created.outboxEventId;
+
+    const processor = (await import("../src/index.js")).createStudioTaskProcessor(database, {
+      generateCode: async (payload) => {
+        assert.equal(payload.taskId, taskId);
+        return {
+          status: "READY_FOR_TESTING",
+          provider: "test-local",
+          model: "fixture-model",
+          files: [{ path: "apps/web/src/App.tsx", content: "export default function App() { return null; }", bytes: 52 }]
+        };
+      }
+    });
+
+    const result = await processor({
+      data: {
+        taskId,
+        taskType: "code.generate",
+        payload: { requirementText: "Build a small page." },
+        requestedAt: new Date().toISOString()
+      },
+      queueName: "aslam-studio-tasks"
+    } as never);
+
+    assert.equal(result.status, "SUCCEEDED");
+    assert.equal(result.output?.status, "READY_FOR_TESTING");
+    const task = await database.task.findUniqueOrThrow({ where: { id: taskId } });
+    assert.equal(task.status, "SUCCEEDED");
+    const workflow = await database.workflowRun.findFirstOrThrow({ where: { taskId } });
+    assert.equal(workflow.status, "SUCCEEDED");
+    assert.equal((workflow.output as { status?: string }).status, "READY_FOR_TESTING");
+    assert.equal(((workflow.output as { files?: Array<{ path: string }> }).files?.[0]?.path), "apps/web/src/App.tsx");
+  } finally {
+    if (eventId) await database.outboxEvent.deleteMany({ where: { id: eventId } });
+    if (taskId) await database.task.deleteMany({ where: { id: taskId } });
+    await database.$disconnect();
+  }
+});

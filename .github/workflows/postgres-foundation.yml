@@ -9,10 +9,18 @@ on:
       - feat/customer-enquiry-employee-workspace
       - feat/customer-requirements-quotations
       - feat/free-demo-builder
+      - feat/demo-generation-publishing-engine
+      - feat/real-sandbox-stage1
+      - docs/ai-provider-adoption-roadmap
+      - feat/code-generation-loop-stage2
+  pull_request:
+    branches:
+      - feat/demo-generation-publishing-engine
+      - feat/real-sandbox-stage1
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: foundation-${{ github.ref }}
@@ -21,7 +29,7 @@ concurrency:
 jobs:
   foundation:
     runs-on: ubuntu-latest
-    timeout-minutes: 31
+    timeout-minutes: 40
     services:
       postgres:
         image: postgres:18.7
@@ -34,7 +42,7 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U aslam_test -d aslam_studio_test"
           --health-interval 5s
-          --health-timeout 5s
+          --health-timeout 3s
           --health-retries 20
       valkey:
         image: valkey/valkey:9.2.1-alpine
@@ -52,7 +60,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
@@ -62,6 +70,35 @@ jobs:
       - name: Install workspace dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Install and start real Ollama server
+        timeout-minutes: 4
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama serve > /tmp/ollama-serve.log 2>&1 &
+          echo $! > /tmp/ollama-serve.pid
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://localhost:11434/api/tags >/dev/null; then
+              echo "Ollama HTTP API is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/ollama-serve.log
+          echo "Ollama server did not become ready." >&2
+          exit 1
+
+      - name: Pull small real Ollama model
+        timeout-minutes: 8
+        run: ollama pull qwen2.5:1.5b
+
+      - name: Run live Ollama HTTP integration test
+        timeout-minutes: 5
+        env:
+          OLLAMA_LIVE_TEST: "1"
+          OLLAMA_BASE_URL: http://localhost:11434
+          OLLAMA_MODEL: qwen2.5:1.5b
+        run: npm run test:ollama:live --workspace @aslam-studio/agents
+
       - name: Validate Prisma schema
         run: npm run db:validate --workspace @aslam-studio/database
 
@@ -69,7 +106,7 @@ jobs:
         run: npm run db:generate --workspace @aslam-studio/database
 
       - name: Create and apply initial migration on disposable PostgreSQL
-        run: npm run db:migrate:dev --workspace @aslam-studio/database -- --name init
+        run: npm run db:migrate:deploy --workspace @aslam-studio/database
 
       - name: Check migration status
         run: npm run db:migrate:status --workspace @aslam-studio/database
@@ -108,25 +145,38 @@ jobs:
         timeout-minutes: 6
         run: npm run test --workspace @aslam-studio/queue
 
-      - name: Type-check task workflow package
-        run: npm run typecheck --workspace @aslam-studio/task-workflow
-
-      - name: Build task workflow package
-        run: npm run build --workspace @aslam-studio/task-workflow
-
-      - name: Run transactional outbox integration tests
-        timeout-minutes: 6
-        run: npm run test --workspace @aslam-studio/task-workflow
-
+      # Build agents first because task-workflow integration tests import the provider contract.
       - name: Type-check coding agents package
         run: npm run typecheck --workspace @aslam-studio/agents
 
       - name: Build coding agents package
         run: npm run build --workspace @aslam-studio/agents
 
+      - name: Type-check task workflow package
+        run: npm run typecheck --workspace @aslam-studio/task-workflow
+
+      - name: Build task workflow package
+        run: npm run build --workspace @aslam-studio/task-workflow
+
+      # Also exercises the worker-routed code-generation persistence contract.
+      - name: Run transactional outbox integration tests
+        timeout-minutes: 6
+        run: npm run test --workspace @aslam-studio/task-workflow
+
+      - name: Run real Ollama-to-BullMQ-worker-to-PostgreSQL end-to-end test
+        timeout-minutes: 9
+        env:
+          OLLAMA_LIVE_TEST: "1"
+          OLLAMA_BASE_URL: http://localhost:11434
+          OLLAMA_MODEL: qwen2.5:1.5b
+        run: npm run test:ollama:e2e --workspace @aslam-studio/task-workflow
+
+      # Includes deterministic provider-neutral code-generation contract tests.
       - name: Run coding agents permission and orchestration tests
         timeout-minutes: 3
         run: npm run test --workspace @aslam-studio/agents
+      - name: Run provider-neutral code-generation contract tests
+        run: node --test packages/agents/dist/test/generation.test.js
 
       - name: Type-check worker application
         run: npm run typecheck --workspace @aslam-studio/worker
@@ -134,15 +184,23 @@ jobs:
       - name: Build worker application
         run: npm run build --workspace @aslam-studio/worker
 
-      - name: Commit generated migration to the feature branch
+      - name: Pull digest-pinned sandbox runtime image
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add packages/database/prisma/migrations
-          if ! git diff --cached --quiet; then
-            git commit -m "db: add initial PostgreSQL migration"
-            git pull --rebase origin "${GITHUB_REF_NAME}"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          else
-            echo "Migration files are already committed."
+          docker pull node:24.11.1-bookworm-slim
+          image="$(docker image inspect --format '{{index .RepoDigests 0}}' node:24.11.1-bookworm-slim)"
+          if [[ ! "$image" =~ @sha256:[0-9a-f]{64}$ ]]; then
+            echo "Could not resolve the sandbox image to an immutable digest." >&2
+            exit 1
           fi
+          echo "SANDBOX_IMAGE=$image" >> "$GITHUB_ENV"
+
+      - name: Type-check isolated sandbox package
+        run: npm run typecheck --workspace @aslam-studio/sandbox
+
+      - name: Build isolated sandbox package
+        run: npm run build --workspace @aslam-studio/sandbox
+
+      - name: Run sandbox unit and real Docker security integration tests
+        env:
+          SANDBOX_DOCKER_TEST: "1"
+        run: npm run test --workspace @aslam-studio/sandbox

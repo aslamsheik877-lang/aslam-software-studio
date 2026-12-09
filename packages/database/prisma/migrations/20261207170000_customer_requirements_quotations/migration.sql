@@ -126,3 +126,9 @@ WHERE r."key" = 'CLIENT_RELATIONS'
     'quotation:read', 'quotation:manage'
   )
 ON CONFLICT ("roleId", "permissionId") DO NOTHING;
+
+-- Add the demo-to-requirement relation only after customer_requirements exists.
+ALTER TABLE "demo_workspaces"
+  ADD CONSTRAINT "demo_workspaces_requirementId_fkey"
+  FOREIGN KEY ("requirementId") REFERENCES "customer_requirements"("id")
+  ON DELETE RESTRICT ON UPDATE CASCADE;
