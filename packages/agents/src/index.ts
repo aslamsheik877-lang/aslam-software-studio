@@ -648,6 +648,10 @@ function validateGeneratedFiles(
     seen.add(entry.path);
     files.push({ path: entry.path, content: entry.content, bytes });
   }
+  const missingPlannedFiles = plan.filePlan.filter((planned) => !seen.has(planned.path));
+  if (missingPlannedFiles.length > 0) {
+    throw new Error("Implementation omitted one or more architect-planned files.");
+  }
   const warningsValue = content.warnings ?? [];
   if (!Array.isArray(warningsValue) || warningsValue.length > 20 ||
       warningsValue.some((item) => typeof item !== "string" || item.length > 500)) {
@@ -829,7 +833,8 @@ export async function runCodeGenerationWorkflow(
       outputRules: [
         "The top-level summary field is required, non-empty, and must be between 1 and 2000 characters.",
         "Return all three top-level keys in this order: summary, files, warnings.",
-        "files must contain exactly one object for this task, with path copied exactly from approvedSourcePaths and complete source in content.",
+        "files must contain exactly one object for every architecturePlan.filePlan entry, with each path copied exactly from that entry and complete source in content.",
+        "Include every architect-planned file; do not omit planned files or add unplanned files.",
         "Do not omit summary or replace it with another field."
       ]
     }),
