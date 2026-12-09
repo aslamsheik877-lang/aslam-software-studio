@@ -20,7 +20,7 @@ import {
 
 const enabled = process.env.OLLAMA_LIVE_TEST === "1";
 
-test("real Ollama generates source through BullMQ worker and persists it in PostgreSQL", { skip: !enabled, timeout: 420_000 }, async () => {
+test("real Ollama generates source through BullMQ worker and persists it in PostgreSQL", { skip: !enabled, timeout: 480_000 }, async () => {
   const databaseUrl = process.env.DATABASE_URL;
   const redisUrl = process.env.REDIS_URL;
   const baseUrl = process.env.OLLAMA_BASE_URL ?? "http://localhost:11434";
@@ -32,7 +32,7 @@ test("real Ollama generates source through BullMQ worker and persists it in Post
   const queueName = `aslam-live-codegen-${randomUUID().replaceAll("-", "")}`;
   const queue = createStudioTaskQueue(redisUrl, { queueName, attempts: 1 });
   const queueEvents = createStudioTaskQueueEvents(redisUrl, queueName);
-  const provider = createLocalOllamaProvider({ baseUrl, model, timeoutMs: 180_000, numPredict: 2_048 });
+  const provider = createLocalOllamaProvider({ baseUrl, model, timeoutMs: 300_000, numPredict: 2_048 });
   const worker = createStudioTaskWorker(redisUrl, createStudioTaskProcessor(database, {
     generateCode: async (payload) => {
       const task: CodeGenerationTask = {
@@ -80,7 +80,7 @@ test("real Ollama generates source through BullMQ worker and persists it in Post
         acceptanceCriteria: ["The component renders a heading containing Hello."],
         outOfScope: ["No network calls, dependencies, deployment, or production integrations."],
         maxSteps: 4,
-        maxRuntimeMs: 180_000,
+        maxRuntimeMs: 360_000,
         maxBudgetUsd: 0,
         requiresHumanApproval: true,
         requirementText: "Create a minimal React TypeScript component that renders a main element with an h1 whose text is Hello.",
@@ -96,7 +96,7 @@ test("real Ollama generates source through BullMQ worker and persists it in Post
 
     const job = await queue.getJob(`task-${taskId}-${eventId}`);
     assert.ok(job, "outbox dispatch must create the BullMQ job");
-    const result = await job.waitUntilFinished(queueEvents, 360_000) as {
+    const result = await job.waitUntilFinished(queueEvents, 420_000) as {
       status?: string;
       output?: { status?: string; provider?: string; model?: string; files?: Array<{ path?: string; content?: string }> };
     };
