@@ -139,8 +139,14 @@ test("real Ollama generates source through BullMQ worker and persists it in Post
     // keep the Node test process alive and hide the original assertion error.
     await cleanup("worker", () => worker.close(true));
     await cleanup("QueueEvents", () => queueEvents.close());
-    if (eventId) await cleanup("outbox event", () => database.outboxEvent.deleteMany({ where: { id: eventId } }));
-    if (taskId) await cleanup("task", () => database.task.deleteMany({ where: { id: taskId } }));
+    const cleanupEventId = eventId;
+    if (cleanupEventId) {
+      await cleanup("outbox event", () => database.outboxEvent.deleteMany({ where: { id: cleanupEventId } }));
+    }
+    const cleanupTaskId = taskId;
+    if (cleanupTaskId) {
+      await cleanup("task", () => database.task.deleteMany({ where: { id: cleanupTaskId } }));
+    }
     await cleanup("queue obliterate", () => queue.obliterate({ force: true }));
     await cleanup("queue", () => queue.close());
     await cleanup("database", () => database.$disconnect());
