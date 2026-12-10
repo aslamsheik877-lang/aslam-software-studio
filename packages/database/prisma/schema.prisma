@@ -29,6 +29,40 @@ enum ClientStatus {
   ARCHIVED
 }
 
+enum RequirementDocumentStatus {
+  CURRENT
+  SUPERSEDED
+}
+
+enum QuotationStatus {
+  DRAFT
+  INTERNAL_REVIEW
+  APPROVED
+  SENT
+  ACCEPTED
+  DECLINED
+  EXPIRED
+  SUPERSEDED
+}
+
+enum CustomerEnquiryMessageVisibility {
+  INTERNAL
+  CUSTOMER_VISIBLE
+}
+
+enum CustomerEnquiryStatus {
+  NEW
+  QUALIFYING
+  DEMO_IN_PROGRESS
+  DEMO_READY
+  QUOTED
+  AWAITING_ADVANCE
+  APPROVED
+  DECLINED
+  CONVERTED
+  CLOSED
+}
+
 enum ProjectStatus {
   PLANNING
   ACTIVE
@@ -104,6 +138,8 @@ enum QuickControlType {
 model User {
   id                    String                @id @default(uuid()) @db.Uuid
   email                 String?               @unique
+  passwordHash          String?
+  sessions              AuthSession[]
   displayName           String
   status                UserStatus            @default(ACTIVE)
   createdAt             DateTime              @default(now()) @db.Timestamptz(3)
@@ -118,9 +154,25 @@ model User {
   auditEvents           AuditEvent[]          @relation("AuditUserActor")
   requestedQuickControls QuickControlRequest[] @relation("QuickControlRequester")
   approvedQuickControls QuickControlRequest[] @relation("QuickControlApprover")
+  customerEnquiryMessages CustomerEnquiryMessage[]
+  authoredRequirements CustomerRequirement[]
+  createdQuotations Quotation[]
 
   @@index([status])
   @@map("users")
+}
+
+model AuthSession {
+  id        String   @id @default(uuid()) @db.Uuid
+  tokenHash String   @unique
+  userId    String   @db.Uuid
+  expiresAt DateTime @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("auth_sessions")
 }
 
 model Role {
@@ -190,6 +242,7 @@ model EmployeeProfile {
   kind           EmployeeKind
   status         EmployeeStatus      @default(ACTIVE)
   userId         String?             @unique @db.Uuid
+  agentRole      String?             @unique
   departmentId   String?             @db.Uuid
   user           User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
   department     Department?         @relation(fields: [departmentId], references: [id], onDelete: SetNull)
@@ -202,6 +255,117 @@ model EmployeeProfile {
   @@index([departmentId, status])
   @@index([kind, status])
   @@map("employee_profiles")
+}
+
+model CustomerEnquiry {
+  id               String                @id @default(uuid()) @db.Uuid
+  name             String
+  contactEmail     String?
+  contactPhone     String?
+  companyName      String?
+  projectType      String
+  requirements     String                @db.Text
+  requestedFeatures Json                 @default("[]") @db.JsonB
+  status           CustomerEnquiryStatus @default(NEW)
+  source           String                @default("WEBSITE")
+  messages         CustomerEnquiryMessage[]
+  requirementRevisions CustomerRequirement[]
+  quotations       Quotation[]
+  createdAt        DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime              @updatedAt @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@index([contactEmail])
+  @@index([contactPhone])
+  @@map("customer_enquiries")
+}
+
+model CustomerRequirement {
+  id                       String                    @id @default(uuid()) @db.Uuid
+  enquiryId                String                    @db.Uuid
+  revision                 Int
+  status                   RequirementDocumentStatus @default(CURRENT)
+  projectOverview          String                    @db.Text
+  businessGoals            String[]                  @default([])
+  functionalRequirements   String[]                  @default([])
+  nonFunctionalRequirements String[]                 @default([])
+  integrations             String[]                  @default([])
+  constraints              String?                   @db.Text
+  assumptions              String?                   @db.Text
+  acceptanceCriteria       String[]                  @default([])
+  requestedAiProviders     String[]                  @default([])
+  hostingPreferences       String[]                  @default([])
+  dataClassification       String?
+  createdByUserId          String                    @db.Uuid
+  enquiry                  CustomerEnquiry           @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  createdBy                User                      @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+  createdAt                DateTime                  @default(now()) @db.Timestamptz(3)
+
+  @@unique([enquiryId, revision])
+  @@index([enquiryId, status, createdAt])
+  @@index([createdByUserId, createdAt])
+  @@map("customer_requirements")
+}
+
+model Quotation {
+  id              String         @id @default(uuid()) @db.Uuid
+  enquiryId       String         @db.Uuid
+  revision        Int
+  status          QuotationStatus @default(DRAFT)
+  title           String
+  currency        String         @db.VarChar(3)
+  subtotal        Decimal        @db.Decimal(14, 2)
+  discountAmount  Decimal        @default(0) @db.Decimal(14, 2)
+  taxRateBps      Int            @default(0)
+  taxAmount       Decimal        @default(0) @db.Decimal(14, 2)
+  totalAmount     Decimal        @db.Decimal(14, 2)
+  scopeSummary    String         @db.Text
+  assumptions     String?        @db.Text
+  exclusions      String?        @db.Text
+  paymentTerms    String?        @db.Text
+  deliveryDays    Int?
+  validUntil      DateTime?      @db.Timestamptz(3)
+  createdByUserId String         @db.Uuid
+  enquiry         CustomerEnquiry @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  createdBy       User           @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+  items           QuotationItem[]
+  createdAt       DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime       @updatedAt @db.Timestamptz(3)
+
+  @@unique([enquiryId, revision])
+  @@index([enquiryId, status, createdAt])
+  @@index([createdByUserId, createdAt])
+  @@map("quotations")
+}
+
+model QuotationItem {
+  id           String    @id @default(uuid()) @db.Uuid
+  quotationId  String    @db.Uuid
+  position     Int
+  description  String    @db.VarChar(500)
+  quantity     Int
+  unitPrice    Decimal   @db.Decimal(14, 2)
+  lineTotal    Decimal   @db.Decimal(14, 2)
+  quotation    Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+
+  @@unique([quotationId, position])
+  @@index([quotationId])
+  @@map("quotation_items")
+}
+
+model CustomerEnquiryMessage {
+  id           String                            @id @default(uuid()) @db.Uuid
+  enquiryId    String                            @db.Uuid
+  authorUserId String                            @db.Uuid
+  body         String                            @db.Text
+  visibility   CustomerEnquiryMessageVisibility @default(INTERNAL)
+  enquiry      CustomerEnquiry                  @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  author       User                              @relation(fields: [authorUserId], references: [id], onDelete: Restrict)
+  createdAt    DateTime                          @default(now()) @db.Timestamptz(3)
+
+  @@index([enquiryId, createdAt])
+  @@index([authorUserId, createdAt])
+  @@map("customer_enquiry_messages")
 }
 
 model Client {

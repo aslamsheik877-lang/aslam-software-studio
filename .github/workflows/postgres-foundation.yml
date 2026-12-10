@@ -1,0 +1,142 @@
+name: Foundation validation (PostgreSQL + Valkey + BullMQ)
+
+on:
+  push:
+    branches:
+      - feat/local-foundation
+      - feat/customer-enquiry-intake
+      - feat/enquiry-management-workspace
+      - feat/customer-enquiry-employee-workspace
+      - feat/customer-requirements-quotations
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 31
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: aslam_test
+          POSTGRES_PASSWORD: aslam_test_only
+          POSTGRES_DB: aslam_studio_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aslam_test -d aslam_studio_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      valkey:
+        image: valkey/valkey:9.2.1-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://aslam_test:aslam_test_only@localhost:5432/aslam_studio_test
+      REDIS_URL: redis://127.0.0.1:6379
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install workspace dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Validate Prisma schema
+        run: npm run db:validate --workspace @aslam-studio/database
+
+      - name: Generate Prisma client
+        run: npm run db:generate --workspace @aslam-studio/database
+
+      - name: Create and apply initial migration on disposable PostgreSQL
+        run: npm run db:migrate:dev --workspace @aslam-studio/database -- --name init
+
+      - name: Check migration status
+        run: npm run db:migrate:status --workspace @aslam-studio/database
+
+      - name: Type-check database package
+        run: npm run typecheck --workspace @aslam-studio/database
+
+      - name: Build database package
+        run: npm run build --workspace @aslam-studio/database
+
+      - name: Type-check authenticated API
+        run: npm run typecheck --workspace @aslam-studio/api
+
+      - name: Build authenticated API
+        run: npm run build --workspace @aslam-studio/api
+
+      - name: Run API security and customer enquiry tests
+        run: npm run test --workspace @aslam-studio/api
+
+      - name: Type-check Valkey package
+        run: npm run typecheck --workspace @aslam-studio/valkey
+
+      - name: Build Valkey package
+        run: npm run build --workspace @aslam-studio/valkey
+
+      - name: Run live Valkey integration test
+        run: npm run test --workspace @aslam-studio/valkey
+
+      - name: Type-check BullMQ package
+        run: npm run typecheck --workspace @aslam-studio/queue
+
+      - name: Build BullMQ package
+        run: npm run build --workspace @aslam-studio/queue
+
+      - name: Run live BullMQ and Valkey integration tests
+        timeout-minutes: 6
+        run: npm run test --workspace @aslam-studio/queue
+
+      - name: Type-check task workflow package
+        run: npm run typecheck --workspace @aslam-studio/task-workflow
+
+      - name: Build task workflow package
+        run: npm run build --workspace @aslam-studio/task-workflow
+
+      - name: Run transactional outbox integration tests
+        timeout-minutes: 6
+        run: npm run test --workspace @aslam-studio/task-workflow
+
+      - name: Type-check coding agents package
+        run: npm run typecheck --workspace @aslam-studio/agents
+
+      - name: Build coding agents package
+        run: npm run build --workspace @aslam-studio/agents
+
+      - name: Run coding agents permission and orchestration tests
+        timeout-minutes: 3
+        run: npm run test --workspace @aslam-studio/agents
+
+      - name: Type-check worker application
+        run: npm run typecheck --workspace @aslam-studio/worker
+
+      - name: Build worker application
+        run: npm run build --workspace @aslam-studio/worker
+
+      - name: Commit generated migration to the feature branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add packages/database/prisma/migrations
+          if ! git diff --cached --quiet; then
+            git commit -m "db: add initial PostgreSQL migration"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo "Migration files are already committed."
+          fi

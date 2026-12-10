@@ -1,70 +1,62 @@
 import { createDatabaseClient } from "@aslam-studio/database";
+import {
+  createStudioTaskQueue,
+  createStudioTaskWorker
+} from "@aslam-studio/queue";
+import {
+  createStudioTaskProcessor,
+  dispatchPendingStudioTaskEvents
+} from "@aslam-studio/task-workflow";
 
-const databaseUrl = process.env.DATABASE_URL ?? "";
-const intervalMs = Number(process.env.WORKER_INTERVAL_MS ?? 2_000);
+function requiredEnvironment(name: "DATABASE_URL" | "REDIS_URL"): string {
+  const value = process.env[name];
+  if (!value || value.trim().length === 0) throw new Error(`${name} is required.`);
+  return value;
+}
 
-async function processOutbox(): Promise<void> {
-  const client = createDatabaseClient(databaseUrl);
-  await client.$connect();
+async function main(): Promise<void> {
+  const database = createDatabaseClient(requiredEnvironment("DATABASE_URL"));
+  const redisUrl = requiredEnvironment("REDIS_URL");
+  const queue = createStudioTaskQueue(redisUrl);
+  await database.$connect();
 
-  const events = await client.outboxEvent.findMany({
-    where: { status: { in: ["PENDING", "FAILED"] }, availableAt: { lte: new Date() } },
-    orderBy: { createdAt: "asc" },
-    take: 10
+  const worker = createStudioTaskWorker(redisUrl, createStudioTaskProcessor(database), {
+    concurrency: 2
   });
 
-  for (const event of events) {
-    if (event.eventType === "task.created" || event.aggregateType !== "Task") {
-      await client.outboxEvent.update({ where: { id: event.id }, data: { status: "PUBLISHED", publishedAt: new Date() } });
-      continue;
-    }
-
-    await client.outboxEvent.update({ where: { id: event.id }, data: { status: "PROCESSING", attempts: { increment: 1 } } });
-
+  let dispatchRunning = false;
+  const dispatchTimer = setInterval(async () => {
+    if (dispatchRunning) return;
+    dispatchRunning = true;
     try {
-      const task = await client.task.findUnique({ where: { id: event.aggregateId } });
-      if (!task) throw new Error("Task no longer exists");
-      if (task.status === "WAITING_APPROVAL") {
-        await client.outboxEvent.update({ where: { id: event.id }, data: { status: "FAILED", lastError: "Waiting for approval" } });
-        continue;
-      }
-
-      await client.task.update({ where: { id: task.id }, data: { status: "IN_PROGRESS" } });
-      await client.taskStatusHistory.create({ data: { taskId: task.id, fromStatus: task.status, toStatus: "IN_PROGRESS", note: "Worker started bounded workflow" } });
-
-      const attemptCount = await client.taskAttempt.count({ where: { taskId: task.id } });
-      const attempt = await client.taskAttempt.create({
-        data: { taskId: task.id, attemptNumber: attemptCount + 1, status: "RUNNING", workerId: "local-worker" }
-      });
-
-      await client.task.update({ where: { id: task.id }, data: { status: "SUCCEEDED" } });
-      await client.taskStatusHistory.create({ data: { taskId: task.id, fromStatus: "IN_PROGRESS", toStatus: "SUCCEEDED", note: "Local bounded workflow completed" } });
-      await client.taskAttempt.update({ where: { id: attempt.id }, data: { status: "SUCCEEDED", finishedAt: new Date() } });
-
-      await client.workflowRun.create({
-        data: { taskId: task.id, workflowKey: "local-bounded-task", status: "SUCCEEDED", input: { eventType: event.eventType }, output: { completed: true }, startedAt: new Date(), completedAt: new Date() }
-      });
-      await client.outboxEvent.update({ where: { id: event.id }, data: { status: "PUBLISHED", publishedAt: new Date(), lastError: null } });
-      console.log(`[${new Date().toISOString()}] completed task ${task.id}`);
+      await dispatchPendingStudioTaskEvents(database, queue, 25);
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unknown worker error";
-      await client.outboxEvent.update({ where: { id: event.id }, data: { status: "FAILED", lastError: message, availableAt: new Date(Date.now() + 30_000) } });
-      console.error(`failed event ${event.id}: ${message}`);
+      process.stderr.write(`Outbox dispatch failed: ${error instanceof Error ? error.message : "unknown error"}\n`);
+    } finally {
+      dispatchRunning = false;
     }
-  }
+  }, 2_000);
 
-  await client.$disconnect();
+  worker.on("error", (error) => {
+    process.stderr.write(`Task worker error: ${error.message}\n`);
+  });
+  process.stdout.write("ASLAM SOFTWARE STUDIO task worker started.\n");
+
+  let stopping = false;
+  const shutdown = async (signal: string): Promise<void> => {
+    if (stopping) return;
+    stopping = true;
+    process.stdout.write(`Received ${signal}; shutting down task worker.\n`);
+    clearInterval(dispatchTimer);
+    await worker.close();
+    await queue.close();
+    await database.$disconnect();
+  };
+  process.once("SIGINT", () => void shutdown("SIGINT").then(() => { process.exitCode = 0; }));
+  process.once("SIGTERM", () => void shutdown("SIGTERM").then(() => { process.exitCode = 0; }));
 }
 
-async function run(): Promise<void> {
-  while (true) {
-    try {
-      await processOutbox();
-    } catch (error) {
-      console.error("worker cycle failed", error instanceof Error ? error.message : error);
-    }
-    await new Promise((resolve) => setTimeout(resolve, intervalMs));
-  }
-}
-
-run();
+main().catch((error: unknown) => {
+  process.stderr.write(`Unable to start task worker: ${error instanceof Error ? error.stack ?? error.message : "unknown error"}\n`);
+  process.exitCode = 1;
+});
