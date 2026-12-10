@@ -8,10 +8,11 @@ on:
       - feat/enquiry-management-workspace
       - feat/customer-enquiry-employee-workspace
       - feat/customer-requirements-quotations
+      - fix/postgres-migration-ci
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   foundation:
@@ -63,11 +64,15 @@ jobs:
       - name: Generate Prisma client
         run: npm run db:generate --workspace @aslam-studio/database
 
-      - name: Create and apply initial migration on disposable PostgreSQL
-        run: npm run db:migrate:dev --workspace @aslam-studio/database -- --name init
+      - name: Apply committed migrations to disposable PostgreSQL
+        run: npm run db:migrate:deploy --workspace @aslam-studio/database
 
       - name: Check migration status
         run: npm run db:migrate:status --workspace @aslam-studio/database
+
+      - name: Verify migrated database matches Prisma schema
+        working-directory: packages/database
+        run: npx prisma migrate diff --config prisma7.config.ts --from-config-datasource --to-schema prisma/schema.prisma --exit-code
 
       - name: Type-check database package
         run: npm run typecheck --workspace @aslam-studio/database
@@ -128,15 +133,3 @@ jobs:
 
       - name: Build worker application
         run: npm run build --workspace @aslam-studio/worker
-
-      - name: Commit generated migration to the feature branch
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add packages/database/prisma/migrations
-          if ! git diff --cached --quiet; then
-            git commit -m "db: add initial PostgreSQL migration"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          else
-            echo "Migration files are already committed."
-          fi
