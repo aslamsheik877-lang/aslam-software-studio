@@ -24,8 +24,9 @@ test("retries a transient worker failure and persists each attempt", async () =>
   const queue = createStudioTaskQueue(redisUrl, { queueName, attempts: 3, backoffDelayMs: 100 });
   const events = createStudioTaskQueueEvents(redisUrl, queueName);
   const processor = createStudioTaskProcessor(database);
+  let executionCount = 0;
   const worker = createStudioTaskWorker(redisUrl, async (job) => {
-    if (job.attemptsMade === 0) {
+    if (executionCount++ === 0) {
       const originalTaskType = job.data.taskType;
       job.data.taskType = "foundation.transient_failure";
       try {

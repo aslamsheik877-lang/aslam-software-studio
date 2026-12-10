@@ -1,7 +1,7 @@
 # Prisma Migrations
 
-Generated migration directories and migration_lock.toml belong in this folder and must be committed with the schema change that created them.
+Prisma migration directories and `migration_lock.toml` are committed with the schema changes that created them.
 
-Do not hand-write or edit an applied migration. Generate migrations with Prisma ORM 7 against an empty local development database, review the generated SQL, then validate by applying it to a clean database.
+Do not edit a migration after it has been applied to a persistent database. This repository's current pre-release migration history is being validated on disposable PostgreSQL in CI; the DemoWorkspace foreign-key ordering correction is isolated in the dedicated database-repair branch.
 
-The initial migration is intentionally not included yet: Prisma CLI installation, schema validation and an actual PostgreSQL migration run are still pending. Do not mark the database stage complete until those checks pass.
+CI must apply the committed migration history with `prisma migrate deploy`, verify migration status, and compare the resulting database schema with `schema.prisma`. Do not generate or commit migrations automatically from CI.
