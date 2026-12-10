@@ -3,5 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "ASLAM SOFTWARE STUDIO backend API"
+  "description": "ASLAM SOFTWARE STUDIO backend API",
+  "scripts": {
+    "dev": "node --env-file=../../.env --watch dist/index.js",
+    "start": "node --env-file=../../.env dist/index.js",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@aslam-studio/database": "0.1.0"
+  }
 }

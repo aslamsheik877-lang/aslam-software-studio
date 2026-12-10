@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ASLAM Software Studio</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">OPERATIONS</p>
+          <h1>ASLAM Software Studio</h1>
+        </div>
+        <button id="refresh" type="button">Refresh</button>
+      </header>
+
+      <section class="metrics" aria-label="System metrics">
+        <article><span>API</span><strong id="api-status">Checking</strong></article>
+        <article><span>Database</span><strong id="database-status">Checking</strong></article>
+        <article><span>Worker</span><strong>Foundation ready</strong></article>
+      </section>
+
+      <section class="workspace">
+        <article>
+          <h2>Create task</h2>
+          <form id="task-form" class="task-form">
+            <label>
+              Title
+              <input id="task-title" name="title" required maxlength="160" placeholder="Synthetic workflow task" />
+            </label>
+            <label>
+              Description
+              <textarea id="task-description" name="description" rows="3" placeholder="Optional details"></textarea>
+            </label>
+            <button type="submit">Create task</button>
+          </form>
+
+          <h2 class="section-heading">Tasks</h2>
+          <div id="task-list" class="task-list" aria-live="polite">Loading tasks...</div>
+        </article>
+        <aside>
+          <h2>Approvals</h2>
+          <div id="approval-list" class="approval-list" aria-live="polite">Loading approvals...</div>
+          <h2 class="section-heading">Release status</h2>
+          <p>Local foundation is connected. Paid services and external integrations remain disabled.</p>
+        </aside>
+      </section>
+    </main>
+    <script src="./config.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
