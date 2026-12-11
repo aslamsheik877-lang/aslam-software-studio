@@ -1,0 +1,67 @@
+# FREE PLAN - daily lead finder
+#
+# Kahan rakhein: repo mein .github/workflows/leads.yml
+# Kya karta hai: roz ek baar lead dhoondhta hai, CSV update karta hai,
+#                Telegram par report bhejta hai.
+#
+# Secrets chahiye (Settings > Secrets and variables > Actions):
+#   TELEGRAM_BOT_TOKEN
+#   TELEGRAM_CHAT_ID
+
+name: Daily lead finder
+
+on:
+  schedule:
+    # 05:00 UTC = 08:00 Saudi time
+    - cron: "0 5 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  find-leads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Repo lo
+        uses: actions/checkout@v4
+
+      - name: Python setup
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Lead dhoondo
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          LEADS_CSV: leads.csv
+        run: python scripts/leads.py
+
+      - name: CSV save karo
+        run: |
+          if [ -f leads.csv ]; then
+            git config user.name "aslam-lead-bot"
+            git config user.email "bot@users.noreply.github.com"
+            git add leads.csv
+            if git diff --cached --quiet; then
+              echo "Naya lead nahi. Kuch commit nahi."
+            else
+              git commit -m "leads: daily update"
+              git push
+            fi
+          else
+            echo "leads.csv nahi bani."
+          fi
+
+      - name: Fail par khabar
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          curl -s -m 20 "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            -d "chat_id=${TELEGRAM_CHAT_ID}" \
+            -d "text=Lead finder fail ho gaya. GitHub Actions kholo."
