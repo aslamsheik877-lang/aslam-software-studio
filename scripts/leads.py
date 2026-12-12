@@ -29,12 +29,22 @@ CSV_HEADER = [
     "email", "score", "status", "notes",
 ]
 
+# Kam ke keywords. Ek bhi mile to lead aage jata hai.
 KEYWORDS = [
     "ecommerce", "e-commerce", "online store", "webshop", "shopify",
     "woocommerce", "store website", "storefront", "checkout", "payment gateway",
     "shopping cart", "marketplace", "booking system", "point of sale", "pos system",
-    "inventory", "erp", "crm", "admin dashboard", "web app", "website",
+    "inventory system", "erp", "crm", "admin dashboard", "web app", "website",
     "wordpress", "next.js", "nextjs", "laravel", "django", "mobile app",
+]
+
+# Isme se ek shabd zaroori hai. Warna catering/event jaisa kaam aa jata hai.
+TECH_TERMS = [
+    "website", "web app", "webapp", "developer", "develop", "programmer",
+    "coding", "code", "software", "app", "api", "frontend", "backend",
+    "wordpress", "shopify", "woocommerce", "magento", "laravel", "django",
+    "react", "next.js", "nextjs", "node", "php", "python", "html", "css",
+    "ecommerce", "e-commerce", "checkout", "store", "database", "plugin",
 ]
 
 STRONG_CATEGORIES = (
@@ -72,6 +82,11 @@ def clean(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+def has_word(text: str, word: str) -> bool:
+    """Poora shabd dhoondo, adhoora nahi. 'app' shabd 'happy' mein na aaye."""
+    return re.search(rf"\b{re.escape(word)}\b", text) is not None
+
+
 def from_freelancer() -> list[dict]:
     """Freelancer.com ka public RSS. Yahan asli customer project post karte hain."""
     leads: list[dict] = []
@@ -105,6 +120,10 @@ def score_lead(lead: dict) -> tuple[int, str]:
         return 0, "skipped: unpaid/intern"
     if any(word in text for word in JOB_MARKERS):
         return 0, "skipped: job post"
+
+    # Tech ka kaam hona chahiye. Sirf 'inventory' se catering kaam aa jata hai.
+    if not any(has_word(text, word) for word in TECH_TERMS):
+        return 0, "skipped: not a software job"
 
     hits = [word for word in KEYWORDS if word in text]
     if not hits:
