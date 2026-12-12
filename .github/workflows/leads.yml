@@ -1,12 +1,13 @@
-# FREE PLAN - daily lead finder
+# FREE PLAN - daily lead finder + sales assistant
 #
 # Kahan rakhein: repo mein .github/workflows/leads.yml
 # Kya karta hai: roz ek baar lead dhoondhta hai, CSV update karta hai,
-#                Telegram par report bhejta hai.
+#                Gemini se offer likhta hai, Telegram par report bhejta hai.
 #
 # Secrets chahiye (Settings > Secrets and variables > Actions):
 #   TELEGRAM_BOT_TOKEN
 #   TELEGRAM_CHAT_ID
+#   GEMINI_API_KEY
 
 name: Daily lead finder
 
@@ -39,6 +40,14 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           LEADS_CSV: leads.csv
         run: python scripts/leads.py
+
+      - name: Sales assistant (Gemini)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          LEADS_CSV: leads.csv
+        run: python scripts/sales_agent.py
 
       - name: CSV save karo
         run: |
