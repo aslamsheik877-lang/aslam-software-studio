@@ -2,7 +2,7 @@
 """
 ASLAM SOFTWARE STUDIO - free lead finder.
 
-Free sources se naye project padhta hai, keyword se filter karta hai,
+Free source se naye project padhta hai, title se filter karta hai,
 leads.csv mein jodta hai, aur Telegram par report bhejta hai.
 Koi paid tool nahi. Sirf Python ki built-in library.
 
@@ -29,22 +29,23 @@ CSV_HEADER = [
     "email", "score", "status", "notes",
 ]
 
-# Kam ke keywords. Ek bhi mile to lead aage jata hai.
+# Kam ke keywords. Title mein ek bhi mile to lead aage jata hai.
 KEYWORDS = [
     "ecommerce", "e-commerce", "online store", "webshop", "shopify",
-    "woocommerce", "store website", "storefront", "checkout", "payment gateway",
-    "shopping cart", "marketplace", "booking system", "point of sale", "pos system",
-    "inventory system", "erp", "crm", "admin dashboard", "web app", "website",
-    "wordpress", "next.js", "nextjs", "laravel", "django", "mobile app",
+    "woocommerce", "magento", "store website", "storefront", "checkout",
+    "payment gateway", "shopping cart", "marketplace", "booking system",
+    "point of sale", "pos system", "inventory system", "erp", "crm",
+    "admin dashboard", "web app", "website", "wordpress", "next.js",
+    "nextjs", "laravel", "django", "mobile app", "php", "developer",
 ]
 
-# Isme se ek shabd zaroori hai. Warna catering/event jaisa kaam aa jata hai.
+# Title mein isme se ek shabd zaroori hai. Warna catering jaisa kaam aa jata hai.
 TECH_TERMS = [
-    "website", "web app", "webapp", "developer", "develop", "programmer",
-    "coding", "code", "software", "app", "api", "frontend", "backend",
-    "wordpress", "shopify", "woocommerce", "magento", "laravel", "django",
-    "react", "next.js", "nextjs", "node", "php", "python", "html", "css",
-    "ecommerce", "e-commerce", "checkout", "store", "database", "plugin",
+    "website", "web", "app", "developer", "develop", "programmer", "coding",
+    "code", "software", "api", "frontend", "backend", "wordpress", "shopify",
+    "woocommerce", "magento", "laravel", "django", "react", "next.js",
+    "nextjs", "node", "php", "python", "html", "css", "ecommerce",
+    "e-commerce", "checkout", "database", "plugin", "html5", "java",
 ]
 
 STRONG_CATEGORIES = (
@@ -84,7 +85,7 @@ def clean(text: str) -> str:
 
 def has_word(text: str, word: str) -> bool:
     """Poora shabd dhoondo, adhoora nahi. 'app' shabd 'happy' mein na aaye."""
-    return re.search(rf"\b{re.escape(word)}\b", text) is not None
+    return re.search(rf"(?<![a-z0-9]){re.escape(word)}(?![a-z0-9])", text) is not None
 
 
 def from_freelancer() -> list[dict]:
@@ -114,30 +115,32 @@ def from_freelancer() -> list[dict]:
 
 def score_lead(lead: dict) -> tuple[int, str]:
     """0 = bekaar. 1-5 = jitna zyada utna achha."""
-    text = f"{lead['title']} {lead['company']} {lead['body']}".lower()
+    title = lead["title"].lower()
+    body = lead["body"].lower()
+    url = lead["url"].lower()
 
-    if any(word in text for word in SKIP_WORDS):
+    if any(word in title for word in SKIP_WORDS):
         return 0, "skipped: unpaid/intern"
-    if any(word in text for word in JOB_MARKERS):
+    if any(word in title for word in JOB_MARKERS):
         return 0, "skipped: job post"
 
-    # Tech ka kaam hona chahiye. Sirf 'inventory' se catering kaam aa jata hai.
-    if not any(has_word(text, word) for word in TECH_TERMS):
+    # Faisla title se hota hai. Freelancer ka description boilerplate hota hai.
+    if not any(has_word(title, word) for word in TECH_TERMS):
         return 0, "skipped: not a software job"
 
-    hits = [word for word in KEYWORDS if word in text]
+    hits = [word for word in KEYWORDS if word in title]
     if not hits:
         return 0, "no match"
 
     score = 1
-    if any(f"/projects/{category}" in lead["url"].lower() for category in STRONG_CATEGORIES):
+    if any(f"/projects/{category}" in url for category in STRONG_CATEGORIES):
         score += 2
-    if any(region in text for region in PREFERRED_REGIONS):
+    if any(word in title for word in ("ecommerce", "e-commerce", "online store",
+                                      "shopify", "woocommerce", "magento", "store website")):
         score += 1
-    if any(word in text for word in ("ecommerce", "e-commerce", "online store",
-                                     "shopify", "woocommerce", "store website")):
+    if any(region in body for region in PREFERRED_REGIONS):
         score += 1
-    if re.search(r"(?:\$|usd|sar|aed|rs\.?)\s?\d", text):
+    if re.search(r"(?:\$|usd|sar|aed|rs\.?)\s?\d", body):
         score += 1
 
     return min(5, score), ",".join(hits[:4])
