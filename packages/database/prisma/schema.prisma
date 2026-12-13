@@ -252,6 +252,7 @@ model EmployeeProfile {
   assignedTasks  Task[]              @relation("TaskAssignee")
   taskHistory    TaskStatusHistory[] @relation("TaskHistoryEmployeeActor")
   auditEvents    AuditEvent[]        @relation("AuditEmployeeActor")
+  mcpClients     McpClient[]
   createdAt      DateTime            @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime            @updatedAt @db.Timestamptz(3)
 
@@ -687,4 +688,78 @@ model CustomerDeliveryDecision {
 
   @@index([packageId, createdAt])
   @@map("customer_delivery_decisions")
+}
+
+// --- MCP agent platform (Step 5/8): clients, grants, tool calls. Tokens are hashed only. ---
+enum McpToolEffect {
+  READ_ONLY
+  WRITE
+}
+
+enum McpToolCallStatus {
+  SUCCEEDED
+  FAILED
+  REJECTED
+}
+
+model McpClient {
+  id           String         @id @default(uuid()) @db.Uuid
+  slug         String         @unique
+  name         String
+  tokenHash    String         @unique
+  employeeId   String?        @db.Uuid
+  employee     EmployeeProfile? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  status       String         @default("ACTIVE")
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @db.Timestamptz(3)
+  grants       McpToolGrant[]
+  toolCalls    McpToolCall[]
+  @@index([employeeId, status])
+  @@map("mcp_clients")
+}
+model McpToolGrant {
+  id           String    @id @default(uuid()) @db.Uuid
+  clientId     String    @db.Uuid
+  client       McpClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  toolName     String
+  requiresApproval Boolean @default(false)
+  enabled        Boolean   @default(true)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
+  @@unique([clientId, toolName])
+  @@map("mcp_tool_grants")
+}
+model McpToolCall {
+  id              String            @id @default(uuid()) @db.Uuid
+  clientId        String?           @db.Uuid
+  client          McpClient?        @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  toolName        String
+  effect          McpToolEffect
+  status          McpToolCallStatus
+  requiresApproval Boolean          @default(false)
+  approvedByUserId String?          @db.Uuid
+  idempotencyKey  String?           @unique
+  requestId       String?
+  argsSummary     Json?             @db.JsonB
+  resultSummary   Json?             @db.JsonB
+  errorCode       String?
+  durationMs      Int?
+  createdAt       DateTime          @default(now()) @db.Timestamptz(3)
+  @@index([toolName, createdAt])
+  @@index([clientId, createdAt])
+  @@map("mcp_tool_calls")
+}
+model McpWriteApproval {
+  id              String    @id @default(uuid()) @db.Uuid
+  clientId        String    @db.Uuid
+  toolName        String
+  argsHash        String
+  idempotencyKey  String    @unique
+  requestedByUserId String? @db.Uuid
+  decidedByUserId String?   @db.Uuid
+  status          String    @default("PENDING")
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  decidedAt       DateTime?
+  @@index([status, createdAt])
+  @@map("mcp_write_approvals")
 }

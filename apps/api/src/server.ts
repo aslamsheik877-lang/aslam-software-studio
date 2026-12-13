@@ -4,6 +4,7 @@ import { createDatabaseClient, type DatabaseClient } from "@aslam-studio/databas
 import { authenticate } from "./auth.js";
 import { send } from "./http.js";
 import { preAuthRoutes, routes, type HandlerContext } from "./routes/index.js";
+import { createMcpHttpHandler } from "@aslam-studio/mcp";
 
 // Order note: /public/delivery/:token was originally handled AFTER authentication
 // (it sits near the end of the old server.ts), so an unauthenticated request
@@ -19,6 +20,12 @@ export function createApiServer(database: DatabaseClient) {
     response.setHeader("x-request-id", requestId);
     const url = new URL(request.url ?? "/", "http://localhost");
     try {
+      // MCP route runs BEFORE cookie auth: bearer-token auth only. See packages/mcp.
+      if (url.pathname === "/mcp") {
+        const handler = createMcpHttpHandler({ database });
+        await handler(request as never, response as never);
+        return;
+      }
       const baseCtx: Omit<HandlerContext, "auth"> = { database, request, response, url, requestId };
       // Pre-auth phase: health, login, logout, public enquiry (old order).
       for (const route of preAuthRoutes) {

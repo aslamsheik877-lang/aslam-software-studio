@@ -13,7 +13,8 @@
   },
   "dependencies": {
     "@aslam-studio/database": "0.1.0",
-    "@aslam-studio/task-workflow": "0.1.0"
+    "@aslam-studio/task-workflow": "0.1.0",
+    "@aslam-studio/mcp": "0.1.0"
   },
   "devDependencies": {
     "@types/node": "^24.10.0",

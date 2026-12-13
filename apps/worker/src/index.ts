@@ -1,4 +1,6 @@
 import { createDatabaseClient } from "@aslam-studio/database";
+import { listCompanyTasksViaMcp } from "@aslam-studio/mcp";
+import { authorizeAgentToolCall, getCodingAgent } from "@aslam-studio/agents";
 import {
   createStudioTaskQueue,
   createStudioTaskWorker
@@ -37,6 +39,18 @@ async function main(): Promise<void> {
       dispatchRunning = false;
     }
   }, 2_000);
+
+  // Step 6 E2E (opt-in): if MCP_URL + MCP_TOKEN are set, list tasks through MCP once at startup.
+  // authorizeAgentToolCall is checked first; failure is logged, never fatal to the worker.
+  const mcpUrl = process.env.MCP_URL; const mcpToken = process.env.MCP_TOKEN;
+  if (mcpUrl && mcpToken) {
+    const allowed = authorizeAgentToolCall(getCodingAgent("PROJECT_ARCHITECT"), "repository.read", "packages/mcp/src/tools.ts", ["packages/mcp/src/tools.ts"]);
+    if (allowed) {
+      void listCompanyTasksViaMcp(mcpUrl, mcpToken, { limit: 5 })
+        .then(() => process.stdout.write("MCP E2E list-company-tasks: ok\n"))
+        .catch((e: unknown) => process.stderr.write(`MCP E2E failed: ${e instanceof Error ? e.message : "unknown"}\n`));
+    } else process.stderr.write("MCP E2E blocked by authorizeAgentToolCall.\n");
+  }
 
   worker.on("error", (error) => {
     process.stderr.write(`Task worker error: ${error.message}\n`);

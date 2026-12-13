@@ -13,6 +13,9 @@ export default function Dashboard() {
   const [confirmControl, setConfirmControl] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState("");
   const [selected, setSelected] = useState<Task | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [filterStatus, setFilterStatus] = useState("ALL");
+  const [filterText, setFilterText] = useState("");
 
   async function load() {
     try {
@@ -22,6 +25,7 @@ export default function Dashboard() {
       setPendingApproval(((t.tasks as Task[]) ?? []).filter((x) => x.status === "WAITING_APPROVAL").length);
       setErr("");
     } catch (e) { setErr(e instanceof Error ? e.message : "Could not load dashboard. Check API login/status."); }
+    finally { setLoading(false); }
   }
   useEffect(() => { void load(); }, []);
 
@@ -43,7 +47,8 @@ export default function Dashboard() {
     setConfirmControl(null);
   }
 
-  const byStatus = (s: string) => tasks.filter((t) => t.status === s);
+  const visibleTasks = tasks.filter((t) => (filterStatus === "ALL" || t.status === filterStatus) && t.title.toLowerCase().includes(filterText.toLowerCase()));
+  const byStatus = (s: string) => visibleTasks.filter((t) => t.status === s);
   const deptGroups = new Map<string, Employee[]>();
   for (const e of employees) { const d = e.department?.name ?? "Company"; deptGroups.set(d, [...(deptGroups.get(d) ?? []), e]); }
 
@@ -51,6 +56,11 @@ export default function Dashboard() {
     <main id="main">
       <h1>ASLAM SOFTWARE STUDIO</h1>
       <p>CEO overview. All actions need permission and are written to the audit log.</p>
+      <nav aria-label="Dashboard pages" style={{ display: "flex", gap: ".75rem", marginBottom: "1rem" }}>
+        <a href="/audit">Audit log</a>
+        <a href="/approvals">MCP approvals</a>
+      </nav>
+      {loading && <p className="status-msg" role="status">Loading dashboard…</p>}
       {msg && <p className="status-msg" role="status" aria-live="polite">{msg}</p>}
       {err && <p className="status-msg" role="alert">{err}</p>}
 
@@ -94,6 +104,17 @@ export default function Dashboard() {
       <section aria-labelledby="board-h">
         <h2 id="board-h">Task board</h2>
         <p>Use the buttons on a card to change status. Cards are buttons — keyboard works.</p>
+        <div style={{ display: "flex", gap: ".75rem", flexWrap: "wrap", marginBottom: ".75rem" }}>
+          <div><label htmlFor="filter-status">Filter by status</label>
+            <select id="filter-status" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
+              <option value="ALL">All statuses</option>
+              {TASK_COLUMNS.map((c) => <option key={c.status} value={c.status}>{c.label}</option>)}
+            </select></div>
+          <div style={{ flex: "1 1 200px" }}><label htmlFor="filter-text">Search title</label>
+            <input id="filter-text" value={filterText} onChange={(e) => setFilterText(e.target.value)} /></div>
+          <button type="button" className="secondary" onClick={() => { setFilterStatus("ALL"); setFilterText(""); }}>Clear filters</button>
+        </div>
+        {!loading && visibleTasks.length === 0 && <p>No tasks match. Clear filters or create a task.</p>}
         <div className="board">
           {TASK_COLUMNS.map((col) => (
             <div className="col" key={col.status} aria-label={`${col.label} (${byStatus(col.status).length})`}>

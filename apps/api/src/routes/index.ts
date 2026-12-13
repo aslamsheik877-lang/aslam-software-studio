@@ -8,6 +8,7 @@ import { handleDemoCollection, handleDemoSingle } from "./demos.js";
 import { handleIdentities, handleCreateUser } from "./identity.js";
 import { handleTaskCreate, handleTaskList, handleTaskDetail, handleTaskStatus, handleTaskApprovalRequest, handleTaskApprovalDecision } from "./tasks.js";
 import { handleDashboardOverview, handleEmployees, handleQuickControlCreate, handleQuickControlList, handleDeliveryCreate, handleDeliveryPublic, handleDeliveryMark } from "./dashboard.js";
+import { handleAuditList, handleMcpApprovals } from "./mcp.js";
 
 export type { HandlerContext } from "./health.js";
 export type RouteHandler = (ctx: HandlerContext) => Promise<boolean>;
@@ -46,4 +47,6 @@ export const routes: Array<{ method: string; pattern: string; permission: string
   { method: "GET", pattern: "/quick-controls", permission: "quick-control:read", handler: handleQuickControlList },
   { method: "GET|POST", pattern: "/admin/customer-enquiries/:id/delivery-packages", permission: "delivery:read|manage", handler: handleDeliveryCreate },
   { method: "POST", pattern: "/admin/delivery-packages/:id/mark-delivered", permission: "delivery:manage", handler: handleDeliveryMark },
+  { method: "GET", pattern: "/audit", permission: "audit:read", handler: handleAuditList },
+  { method: "GET|POST", pattern: "/mcp-approvals", permission: "mcp:approve", handler: handleMcpApprovals },
 ];
