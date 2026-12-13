@@ -39,7 +39,7 @@ Every handler call writes 1 `AuditEvent` + 1 `McpToolCall` in one transaction: `
 or `REJECTED` with an error code. The audit write never changes the tool result and never logs a token.
 
 ## Tests (real output)
-`npm run test --workspace @aslam-studio/mcp` -> 25/25 pass:
+`npm run test --workspace @aslam-studio/mcp` -> 26/26 pass with `DATABASE_URL` set (CI):
 - H1-H12: the suite the owner accepted as the proposed replacement for the missing Section H.
 - H13-H20: rate window refill, concurrency cap and release, advertised vs strict schema, agent gate
   for all 7 profiles, fail-closed unknown role, over-long token, missing grant.
@@ -49,8 +49,16 @@ or `REJECTED` with an error code. The audit write never changes the tool result 
   cap, strict-argument rejection with a REJECTED audit row, write blocked before approval, write
   allowed once after approval, dedupe on the same idempotency key, and the agent gate DENY path.
   The database is an in-memory fake, so no PostgreSQL is needed. This is a real protocol test, not a mock.
+- 1 live PostgreSQL test (`test/live-db.test.ts`, skipped when `DATABASE_URL` is unset): creates a client
+  and grants in the real database, calls read tools, checks the `mcp_tool_calls` and `audit_events`
+  rows, proves the write is blocked before approval, then approved once, and that the same idempotency
+  key does not create a second task.
 
-Not tested live here (no infrastructure): PostgreSQL-backed tool queries, BullMQ worker, OpenRouter.
+Verified locally against a temporary PostgreSQL 19 instance started from the `embedded-postgres`
+dev tool in /tmp (not added to this repository): all migrations applied, the exact CI drift command
+printed "No difference detected", `db:health` passed, and the live test passed (26/26).
+
+Not tested live here (no infrastructure): BullMQ worker (needs Valkey), OpenRouter model calls.
 
 ## Create an MCP client (secure, token shown once)
 Preferred: run the helper with the real database URL in your own shell (never paste the token in chat):
@@ -82,3 +90,9 @@ applies the committed migrations to a disposable PostgreSQL 18.7, then runs
 `prisma migrate diff --exit-code` to prove the database matches `schema.prisma`. The MCP migration
 `20261210000000_mcp_platform` was checked locally against `prisma migrate diff --from-empty` output:
 18 of 18 statements match exactly (types, tables, indexes, foreign keys, timestamps).
+
+Pre-existing drift fixed: `20261209000000_customer_delivery_approval` gave
+`customer_delivery_packages.updatedAt` a database default that `schema.prisma` does not declare, so
+`prisma migrate diff --exit-code` failed for every branch. A new migration
+`20261211000000_customer_delivery_updated_at_default` drops that default. This was found by running
+the exact CI command against a real PostgreSQL, not by guessing.
