@@ -65,7 +65,7 @@ jobs:
           node-version: 24
 
       - name: Install workspace dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Validate Prisma schema
         run: npm run db:validate --workspace @aslam-studio/database
@@ -136,6 +136,24 @@ jobs:
       - name: Run coding agents permission and orchestration tests
         timeout-minutes: 3
         run: npm run test --workspace @aslam-studio/agents
+
+      - name: Type-check OpenRouter provider
+        run: npm run typecheck --workspace @aslam-studio/provider-openrouter
+
+      - name: Run OpenRouter provider tests (fake HTTP, no network)
+        run: npm run test --workspace @aslam-studio/provider-openrouter
+
+      - name: Check database health (drift, migrations, indexes)
+        run: npm run db:health --workspace @aslam-studio/database
+
+      - name: Type-check web dashboard
+        run: npm run typecheck --workspace @aslam-studio/web
+
+      - name: Build web dashboard
+        run: npm run build --workspace @aslam-studio/web
+
+      - name: Run web dashboard tests
+        run: npm run test --workspace @aslam-studio/web
 
       - name: Type-check worker application
         run: npm run typecheck --workspace @aslam-studio/worker
