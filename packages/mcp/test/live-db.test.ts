@@ -20,6 +20,7 @@ test("live DB: read tools, audit rows and approval-gated write against PostgreSQ
   const token = randomBytes(32).toString("base64url");
   const idempotencyKey = `mcp-live-${randomBytes(6).toString("hex")}`;
   let clientId = "";
+  const startedAt = new Date();
   try {
     await db.$connect();
     const client = await db.mcpClient.create({ data: { slug, name: "Live test client", tokenHash: createHash("sha256").update(token).digest("hex") } });
@@ -76,7 +77,7 @@ test("live DB: read tools, audit rows and approval-gated write against PostgreSQ
     if (clientId) {
       await db.mcpWriteApproval.deleteMany({ where: { clientId } }).catch(() => undefined);
       await db.mcpToolCall.deleteMany({ where: { clientId } }).catch(() => undefined);
-      await db.auditEvent.deleteMany({ where: { entityType: "mcp_tool_call", entityId: { in: ["company-status", "create-task"] } } }).catch(() => undefined);
+      await db.auditEvent.deleteMany({ where: { entityType: "mcp_tool_call", createdAt: { gte: startedAt } } }).catch(() => undefined);
       await db.mcpClient.delete({ where: { id: clientId } }).catch(() => undefined);
     }
     await db.task.deleteMany({ where: { idempotencyKey } }).catch(() => undefined);

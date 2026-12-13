@@ -92,7 +92,7 @@ jobs:
         run: npm run build --workspace @aslam-studio/database
 
       - name: Build API workspace dependencies
-        run: npm run build --workspace @aslam-studio/agents --workspace @aslam-studio/task-workflow --workspace @aslam-studio/mcp
+        run: npm run build --workspace @aslam-studio/database --workspace @aslam-studio/queue --workspace @aslam-studio/valkey --workspace @aslam-studio/task-workflow --workspace @aslam-studio/agents --workspace @aslam-studio/mcp
 
       - name: Type-check authenticated API
         run: npm run typecheck --workspace @aslam-studio/api
