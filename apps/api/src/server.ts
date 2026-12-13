@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { randomUUID } from "node:crypto";
 import { createDatabaseClient, type DatabaseClient } from "@aslam-studio/database";
+import { createStudioTaskWithOutbox, requestStudioTaskApproval, decideStudioTaskApproval } from "@aslam-studio/task-workflow";
 import { createSessionToken, digestSessionToken, hashPassword, parseCookies, verifyPassword } from "./security.js";
 import { validateCustomerEnquiry } from "./customer-enquiries.js";
 
@@ -13,6 +14,14 @@ const CUSTOMER_ENQUIRY_STATUSES = new Set([
   "NEW", "QUALIFYING", "DEMO_IN_PROGRESS", "DEMO_READY", "QUOTED",
   "AWAITING_ADVANCE", "APPROVED", "DECLINED", "CONVERTED", "CLOSED"
 ]);
+const TASK_STATUSES = new Set(["BACKLOG", "READY", "QUEUED", "IN_PROGRESS", "BLOCKED", "WAITING_APPROVAL", "SUCCEEDED", "FAILED", "CANCELLED"]);
+const TASK_PRIORITIES = new Set(["LOW", "NORMAL", "HIGH", "URGENT"]);
+const TASK_TRANSITIONS: Record<string, string[]> = {
+  BACKLOG: ["READY", "CANCELLED"], READY: ["QUEUED", "BLOCKED", "CANCELLED", "WAITING_APPROVAL"],
+  QUEUED: ["IN_PROGRESS", "BLOCKED", "CANCELLED"], IN_PROGRESS: ["BLOCKED", "WAITING_APPROVAL", "SUCCEEDED", "FAILED", "CANCELLED"],
+  BLOCKED: ["READY", "CANCELLED"], WAITING_APPROVAL: ["READY", "BLOCKED"], FAILED: ["READY", "CANCELLED"], SUCCEEDED: [], CANCELLED: []
+};
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 type AuthContext = {
   userId: string;
@@ -811,6 +820,183 @@ export function createApiServer(database: DatabaseClient) {
         });
         send(response, 201, { user: { id: created.id, email: created.email, displayName: created.displayName } });
         return;
+      }
+
+      // --- Tasks (Phase 2): create, status, approval. Role-based via permissions. ---
+      if (request.method === "POST" && url.pathname === "/tasks") {
+        if (!requirePermission(auth, "task:create")) { send(response, 403, { error: "Insufficient permission." }); return; }
+        const body = await readJson(request);
+        const title = boundedText(body.title, 3, 200);
+        const description = optionalBoundedText(body.description, 5000);
+        const idempotencyKey = typeof body.idempotencyKey === "string" ? body.idempotencyKey.trim() : "";
+        const taskType = typeof body.taskType === "string" ? body.taskType.trim() : "foundation.echo";
+        const priority = typeof body.priority === "string" ? body.priority : "NORMAL";
+        const payload = (body.payload && typeof body.payload === "object" && !Array.isArray(body.payload)) ? body.payload as Record<string, unknown> : null;
+        if (!title || description === undefined || !/^[a-zA-Z0-9_-]{8,128}$/.test(idempotencyKey) || !TASK_PRIORITIES.has(priority) || !payload) {
+          send(response, 400, { error: "Valid title (3-200), idempotencyKey (8-128), priority and payload object are required." }); return;
+        }
+        try {
+          const result = await createStudioTaskWithOutbox(database, { idempotencyKey, title, ...(description ? { description } : {}), priority: priority as never, taskType: taskType || "foundation.echo", payload });
+          await database.auditEvent.create({ data: { actorType: "USER", actorUserId: auth.userId, action: result.created ? "task.created" : "task.create_deduplicated", entityType: "task", entityId: result.taskId, requestId } }).catch(() => undefined);
+          const task = await database.task.findUnique({ where: { id: result.taskId } }).catch(() => null);
+          send(response, result.created ? 201 : 200, { task: task ?? { id: result.taskId }, created: result.created, outboxEventId: result.outboxEventId });
+        } catch (e) { send(response, 400, { error: e instanceof Error ? e.message : "Task create failed." }); }
+        return;
+      }
+      if (request.method === "GET" && url.pathname === "/tasks") {
+        if (!requirePermission(auth, "task:read")) { send(response, 403, { error: "Insufficient permission." }); return; }
+        const status = url.searchParams.get("status");
+        if (status && !TASK_STATUSES.has(status)) { send(response, 400, { error: "Invalid task status." }); return; }
+        const limit = Number(url.searchParams.get("limit") ?? "50");
+        if (!Number.isInteger(limit) || limit < 1 || limit > 100) { send(response, 400, { error: "Limit must be 1-100." }); return; }
+        const tasks = await database.task.findMany({ ...(status ? { where: { status: status as never } } : {}), orderBy: { createdAt: "desc" }, take: limit });
+        send(response, 200, { tasks }); return;
+      }
+      const taskRoute = url.pathname.match(/^\/tasks\/([0-9a-f-]{36})$/i);
+      if (taskRoute && request.method === "GET") {
+        if (!requirePermission(auth, "task:read")) { send(response, 403, { error: "Insufficient permission." }); return; }
+        if (!UUID_RE.test(taskRoute[1]!)) { send(response, 400, { error: "Invalid task ID." }); return; }
+        const task = await database.task.findUnique({ where: { id: taskRoute[1]! }, include: { statusHistory: { orderBy: { createdAt: "asc" } }, approvals: { orderBy: { requestedAt: "desc" } } } });
+        if (!task) { send(response, 404, { error: "Task not found." }); return; }
+        send(response, 200, { task }); return;
+      }
+      const taskStatusRoute = url.pathname.match(/^\/tasks\/([0-9a-f-]{36})\/status$/i);
+      if (taskStatusRoute && request.method === "PATCH") {
+        if (!requirePermission(auth, "task:update")) { send(response, 403, { error: "Insufficient permission." }); return; }
+        if (!UUID_RE.test(taskStatusRoute[1]!)) { send(response, 400, { error: "Invalid task ID." }); return; }
+        const body = await readJson(request);
+        const next = typeof body.status === "string" ? body.status : "";
+        if (!TASK_STATUSES.has(next)) { send(response, 400, { error: "Invalid task status." }); return; }
+        const current = await database.task.findUnique({ where: { id: taskStatusRoute[1]! }, select: { id: true, status: true } });
+        if (!current) { send(response, 404, { error: "Task not found." }); return; }
+        if (!TASK_TRANSITIONS[current.status]?.includes(next)) { send(response, 409, { error: "Task status transition is not allowed." }); return; }
+        const updated = await database.$transaction(async (tx) => {
+          const saved = await tx.task.update({ where: { id: current.id }, data: { status: next as never } });
+          await tx.taskStatusHistory.create({ data: { taskId: current.id, fromStatus: current.status, toStatus: next as never, changedByUserId: auth.userId } });
+          return saved;
+        });
+        send(response, 200, { task: updated }); return;
+      }
+      if (request.method === "POST" && url.pathname === "/tasks/approvals") {
+        if (!requirePermission(auth, "task:approve")) { send(response, 403, { error: "Insufficient permission." }); return; }
+        const body = await readJson(request);
+        const taskId = typeof body.taskId === "string" ? body.taskId : "";
+        const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+        if (!UUID_RE.test(taskId) || !reason || reason.length > 2000) { send(response, 400, { error: "Valid taskId and reason (1-2000) are required." }); return; }
+        try { const r = await requestStudioTaskApproval(database, { taskId, requestedByUserId: auth.userId, reason }); send(response, 201, { approvalId: r.approvalId }); }
+        catch (e) { send(response, 409, { error: e instanceof Error ? e.message : "Approval request failed." }); }
+        return;
+      }
+      const approvalDecision = url.pathname.match(/^\/tasks\/approvals\/([0-9a-f-]{36})\/decision$/i);
+      if (approvalDecision && request.method === "POST") {
+        if (!requirePermission(auth, "task:approve")) { send(response, 403, { error: "Insufficient permission." }); return; }
+        if (!UUID_RE.test(approvalDecision[1]!)) { send(response, 400, { error: "Invalid approval ID." }); return; }
+        const body = await readJson(request);
+        const decision = body.decision === "APPROVED" || body.decision === "REJECTED" ? body.decision : null;
+        if (!decision) { send(response, 400, { error: "decision must be APPROVED or REJECTED." }); return; }
+        try { const r = await decideStudioTaskApproval(database, { approvalId: approvalDecision[1]!, decidedByUserId: auth.userId, decision, ...(typeof body.decisionNote === "string" ? { decisionNote: body.decisionNote.slice(0, 2000) } : {}) }); send(response, 200, r); }
+        catch (e) { send(response, 409, { error: e instanceof Error ? e.message : "Approval decision failed." }); }
+        return;
+      }
+
+      // --- Dashboard / Quick Controls / customer delivery (Phase 7 + 11) ---
+      if (request.method === "GET" && url.pathname === "/dashboard/overview") {
+        if (!requirePermission(auth, "dashboard:read")) { send(response, 403, { error: "Insufficient permission." }); return; }
+        const [total, pendingApprovals, inProgress, byDept] = await Promise.all([
+          database.task.count(), database.approval.count({ where: { status: "PENDING" } }), database.task.count({ where: { status: "IN_PROGRESS" } }),
+          database.employeeProfile.groupBy({ by: ["departmentId"], where: { kind: "AI" }, _count: { _all: true } }).catch(() => [] as Array<{ departmentId: string | null; _count: { _all: number } }>),
+        ]);
+        send(response, 200, { totalTasks: total, pendingApprovals, inProgress, employeesByDepartment: byDept }); return;
+      }
+      if (request.method === "GET" && url.pathname === "/employees") {
+        if (!requirePermission(auth, "employee:read")) { send(response, 403, { error: "Insufficient permission." }); return; }
+        const employees = await database.employeeProfile.findMany({ where: { kind: "AI" }, orderBy: [{ departmentId: "asc" }, { employeeCode: "asc" }], include: { department: true } });
+        // inventory.csv has 25 AI employees; DB may hold fewer until seeded — return both counts honestly.
+        send(response, 200, { employees, count: employees.length }); return;
+      }
+      const QC_TYPES = new Set(["START_WORK_COMPANY", "CEO_AWAY_MODE", "REQUEST_OVERTIME", "PAUSE_NON_URGENT_TASKS"]);
+      if (request.method === "POST" && url.pathname === "/quick-controls") {
+        if (!requirePermission(auth, "quick-control:execute")) { send(response, 403, { error: "Insufficient permission." }); return; }
+        const body = await readJson(request);
+        const control = typeof body.control === "string" ? body.control : "";
+        if (!QC_TYPES.has(control) || body.confirmed !== true) { send(response, 400, { error: "Valid control and confirmed=true are required." }); return; }
+        const created = await database.$transaction(async (tx) => {
+          const rec = await tx.quickControlRequest.create({ data: { control: control as never, requestedByUserId: auth.userId, approvedByUserId: auth.userId, status: "APPROVED", decidedAt: new Date(), executedAt: new Date(), requestPayload: { confirmed: true, source: "dashboard" } as never } });
+          await tx.auditEvent.create({ data: { actorType: "USER", actorUserId: auth.userId, action: "quick_control.executed", entityType: "quick_control_request", entityId: rec.id, requestId, metadata: { control } } });
+          return rec;
+        });
+        send(response, 201, { quickControl: created }); return;
+      }
+      if (request.method === "GET" && url.pathname === "/quick-controls") {
+        if (!requirePermission(auth, "quick-control:read")) { send(response, 403, { error: "Insufficient permission." }); return; }
+        const items = await database.quickControlRequest.findMany({ orderBy: { requestedAt: "desc" }, take: 50 });
+        send(response, 200, { quickControls: items }); return;
+      }
+
+      // --- Customer delivery (Phase 11): token review link, no auto-send ---
+      const deliveryCreate = url.pathname.match(/^\/admin\/customer-enquiries\/([0-9a-f-]{36})\/delivery-packages$/i);
+      if (deliveryCreate && (request.method === "POST" || request.method === "GET")) {
+        if (!UUID_RE.test(deliveryCreate[1]!)) { send(response, 400, { error: "Invalid enquiry ID." }); return; }
+        const perm = request.method === "GET" ? "delivery:read" : "delivery:manage";
+        if (!requirePermission(auth, perm)) { send(response, 403, { error: "Insufficient permission." }); return; }
+        const enquiryId = deliveryCreate[1]!;
+        const enquiry = await database.customerEnquiry.findUnique({ where: { id: enquiryId }, select: { id: true } });
+        if (!enquiry) { send(response, 404, { error: "Customer enquiry not found." }); return; }
+        if (request.method === "GET") {
+          const packages = await database.customerDeliveryPackage.findMany({ where: { enquiryId }, orderBy: { createdAt: "desc" }, include: { decisions: { orderBy: { createdAt: "asc" } } } });
+          send(response, 200, { packages }); return;
+        }
+        const body = await readJson(request);
+        const title = boundedText(body.title, 3, 200);
+        const evidence = Array.isArray(body.evidence) ? body.evidence.slice(0, 50) : [];
+        if (!title || evidence.some((e: unknown) => !e || typeof e !== "object")) { send(response, 400, { error: "Valid title and evidence list are required." }); return; }
+        const reviewToken = createSessionToken();
+        const reviewExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+        const pkg = await database.$transaction(async (tx) => {
+          const created = await tx.customerDeliveryPackage.create({ data: { enquiryId, createdByUserId: auth.userId, title, evidence: evidence as never, reviewTokenHash: digestSessionToken(reviewToken), reviewExpiresAt, ...(typeof body.demoWorkspaceId === "string" && UUID_RE.test(body.demoWorkspaceId) ? { demoWorkspaceId: body.demoWorkspaceId } : {}), ...(typeof body.quotationId === "string" && UUID_RE.test(body.quotationId) ? { quotationId: body.quotationId } : {}) }, include: { decisions: true } });
+          await tx.auditEvent.create({ data: { actorType: "USER", actorUserId: auth.userId, action: "customer_delivery.package_created", entityType: "customer_delivery_package", entityId: created.id, requestId, metadata: { enquiryId, expiresAt: reviewExpiresAt.toISOString() } } });
+          return created;
+        });
+        // Token is returned ONCE here; only its hash is stored. Staff share it manually — no auto-send.
+        send(response, 201, { package: pkg, reviewToken, reviewExpiresAt: reviewExpiresAt.toISOString() }); return;
+      }
+      const deliveryPublic = url.pathname.match(/^\/public\/delivery\/([A-Za-z0-9_-]{20,128})$/);
+      if (deliveryPublic && (request.method === "GET" || request.method === "POST")) {
+        const token = deliveryPublic[1]!;
+        const pkg = await database.customerDeliveryPackage.findUnique({ where: { reviewTokenHash: digestSessionToken(token) }, include: { decisions: { orderBy: { createdAt: "asc" } } } });
+        if (!pkg) { send(response, 404, { error: "Review link not found." }); return; }
+        if (pkg.reviewExpiresAt <= new Date() && !["APPROVED", "DELIVERED"].includes(pkg.status)) { send(response, 410, { error: "Review link has expired." }); return; }
+        if (request.method === "GET") {
+          const { reviewTokenHash, ...safe } = pkg;
+          send(response, 200, { package: safe }); return;
+        }
+        const body = await readJson(request);
+        const decision = body.decision;
+        if (!["APPROVED", "CHANGES_REQUESTED", "REJECTED"].includes(String(decision))) { send(response, 400, { error: "Invalid decision." }); return; }
+        if (pkg.status !== "PENDING_CUSTOMER_REVIEW" && pkg.status !== "DRAFT") { send(response, 409, { error: "This package can no longer be decided." }); return; }
+        const nextStatus = decision === "APPROVED" ? "APPROVED" : decision === "CHANGES_REQUESTED" ? "CHANGES_REQUESTED" : "REJECTED";
+        const note = typeof body.note === "string" ? body.note.slice(0, 5000) : null;
+        const updated = await database.$transaction(async (tx) => {
+          const saved = await tx.customerDeliveryPackage.update({ where: { id: pkg.id }, data: { status: nextStatus as never, ...(decision === "APPROVED" ? { approvedAt: new Date() } : {}) } });
+          await tx.customerDeliveryDecision.create({ data: { packageId: pkg.id, decision: decision as never, note, decidedBy: typeof body.decidedBy === "string" ? body.decidedBy.slice(0, 200) : null } });
+          await tx.auditEvent.create({ data: { actorType: "SYSTEM", action: "customer_delivery.customer_decision", entityType: "customer_delivery_package", entityId: pkg.id, requestId, metadata: { decision: String(decision) } } });
+          return saved;
+        });
+        send(response, 200, { package: updated }); return;
+      }
+      const deliveryMark = url.pathname.match(/^\/admin\/delivery-packages\/([0-9a-f-]{36})\/mark-delivered$/i);
+      if (deliveryMark && request.method === "POST") {
+        if (!requirePermission(auth, "delivery:manage")) { send(response, 403, { error: "Insufficient permission." }); return; }
+        if (!UUID_RE.test(deliveryMark[1]!)) { send(response, 400, { error: "Invalid package ID." }); return; }
+        const pkg = await database.customerDeliveryPackage.findUnique({ where: { id: deliveryMark[1]! } });
+        if (!pkg) { send(response, 404, { error: "Delivery package not found." }); return; }
+        if (pkg.status !== "APPROVED") { send(response, 409, { error: "Only customer-approved packages can be delivered. Nothing auto-sends." }); return; }
+        const updated = await database.$transaction(async (tx) => {
+          const saved = await tx.customerDeliveryPackage.update({ where: { id: pkg.id }, data: { status: "DELIVERED", deliveredAt: new Date() } });
+          await tx.auditEvent.create({ data: { actorType: "USER", actorUserId: auth.userId, action: "customer_delivery.marked_delivered", entityType: "customer_delivery_package", entityId: pkg.id, requestId } });
+          return saved;
+        });
+        send(response, 200, { package: updated }); return;
       }
 
       send(response, 404, { error: "Route not found." });
