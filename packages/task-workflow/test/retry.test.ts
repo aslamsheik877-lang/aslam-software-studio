@@ -10,8 +10,22 @@ import {
 import {
   createStudioTaskProcessor,
   createStudioTaskWithOutbox,
-  dispatchPendingStudioTaskEvents
+  createTaskTypeRegistry,
+  dispatchPendingStudioTaskEvents,
+  foundationEchoHandler
 } from "../src/index.js";
+
+// First execution uses a registered handler that fails transiently, so the
+// retry path is exercised without relying on an unregistered task type.
+const retryRegistry = createTaskTypeRegistry([
+  { taskType: "foundation.echo", handler: foundationEchoHandler },
+  {
+    taskType: "foundation.transient_failure",
+    handler: async () => {
+      throw new Error("Synthetic transient failure.");
+    }
+  }
+]);
 
 test("retries a transient worker failure and persists each attempt", async () => {
   const databaseUrl = process.env.DATABASE_URL;
@@ -23,7 +37,7 @@ test("retries a transient worker failure and persists each attempt", async () =>
   const queueName = `aslam-retry-test-${randomUUID().replaceAll("-", "")}`;
   const queue = createStudioTaskQueue(redisUrl, { queueName, attempts: 3, backoffDelayMs: 100 });
   const events = createStudioTaskQueueEvents(redisUrl, queueName);
-  const processor = createStudioTaskProcessor(database);
+  const processor = createStudioTaskProcessor(database, { taskTypeRegistry: retryRegistry });
   let executionCount = 0;
   const worker = createStudioTaskWorker(redisUrl, async (job) => {
     if (executionCount++ === 0) {

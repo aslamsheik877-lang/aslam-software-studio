@@ -5,6 +5,7 @@ import {
 } from "@aslam-studio/queue";
 import {
   createStudioTaskProcessor,
+  defaultTaskTypeRegistry,
   dispatchPendingStudioTaskEvents
 } from "@aslam-studio/task-workflow";
 
@@ -20,7 +21,7 @@ async function main(): Promise<void> {
   const queue = createStudioTaskQueue(redisUrl);
   await database.$connect();
 
-  const worker = createStudioTaskWorker(redisUrl, createStudioTaskProcessor(database), {
+  const worker = createStudioTaskWorker(redisUrl, createStudioTaskProcessor(database, { taskTypeRegistry: defaultTaskTypeRegistry }), {
     concurrency: 2
   });
 
@@ -40,7 +41,7 @@ async function main(): Promise<void> {
   worker.on("error", (error) => {
     process.stderr.write(`Task worker error: ${error.message}\n`);
   });
-  process.stdout.write("ASLAM SOFTWARE STUDIO task worker started.\n");
+  process.stdout.write(`ASLAM SOFTWARE STUDIO task worker started. Task types: ${[...defaultTaskTypeRegistry.keys()].join(", ")}\n`);
 
   let stopping = false;
   const shutdown = async (signal: string): Promise<void> => {
