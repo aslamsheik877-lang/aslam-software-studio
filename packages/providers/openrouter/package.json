@@ -1,0 +1,18 @@
+{
+  "name": "@aslam-studio/provider-openrouter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenRouter OpenAI-compatible model provider adapter (provider-neutral interface from PR #9 Ollama work)",
+  "exports": { ".": "./dist/src/index.js" },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test dist/test/*.test.js",
+    "smoke": "npm run build && node scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "typescript": "^5.9.3"
+  }
+}
