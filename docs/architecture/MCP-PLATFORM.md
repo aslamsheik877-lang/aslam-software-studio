@@ -58,7 +58,25 @@ Verified locally against a temporary PostgreSQL 19 instance started from the `em
 dev tool in /tmp (not added to this repository): all migrations applied, the exact CI drift command
 printed "No difference detected", `db:health` passed, and the live test passed (26/26).
 
-Not tested live here (no infrastructure): BullMQ worker (needs Valkey), OpenRouter model calls.
+## Full local integration run (real PostgreSQL 19 + Redis 7.4.2)
+Run with `DATABASE_URL` and `REDIS_URL` set, after applying all migrations:
+| Suite | Result |
+| --- | --- |
+| valkey | 1/1 |
+| queue (BullMQ on real Redis) | 2/2 |
+| api | 27/27 |
+| agents | 18/18 |
+| mcp (unit + HTTP E2E + live DB) | 26/26 |
+| provider-openrouter (fake HTTP) | 6/6 |
+| web | 4/4 |
+| db:health | OK |
+
+`task-workflow` 8/8 after one real fix: the unknown-task-type test read the echo task status
+immediately after dispatch, which is asynchronous, so it sometimes saw READY. It now waits for the
+terminal state (same 15 s deadline the same test already used for the unknown type). No assertion was
+removed or weakened.
+
+Not tested here: OpenRouter model calls (no key).
 
 ## Create an MCP client (secure, token shown once)
 Preferred: run the helper with the real database URL in your own shell (never paste the token in chat):

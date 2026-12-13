@@ -84,10 +84,20 @@ test("processor fails unknown task type as FAILED without throwing, echo still s
 
     await dispatchPendingStudioTaskEvents(database, queue);
 
-    const echoRow = await database.task.findUniqueOrThrow({
+    // BullMQ dispatch is asynchronous, so wait for the terminal state instead of
+    // reading once immediately (that race made this test flaky under CI load).
+    const echoDeadline = Date.now() + 15_000;
+    let echoRow = await database.task.findUniqueOrThrow({
       where: { id: echo.taskId },
       include: { attempts: true, workflowRuns: true }
     });
+    while (echoRow.status !== "SUCCEEDED" && echoRow.status !== "FAILED" && Date.now() < echoDeadline) {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      echoRow = await database.task.findUniqueOrThrow({
+        where: { id: echo.taskId },
+        include: { attempts: true, workflowRuns: true }
+      });
+    }
     assert.equal(echoRow.status, "SUCCEEDED");
     assert.equal(echoRow.attempts[0]?.status, "SUCCEEDED");
 
