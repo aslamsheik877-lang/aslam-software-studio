@@ -39,7 +39,7 @@ const profiles: readonly CodingAgentProfile[] = [
     existingDesignation: "Lead Software Engineer",
     specialty: "Architecture, decomposition and technical acceptance criteria",
     permissions: ["task:read", "task:plan", "repo:read"],
-    toolAllowlist: ["repository.read", "task.plan"],
+    toolAllowlist: ["repository.read", "task.plan", "provider.generate"],
     writablePathPrefixes: []
   },
   {
@@ -49,7 +49,7 @@ const profiles: readonly CodingAgentProfile[] = [
     existingDesignation: "Frontend Developer",
     specialty: "Web UI and accessible frontend implementation",
     permissions: ["task:read", "repo:read", "repo:write:scoped"],
-    toolAllowlist: ["repository.read", "repository.write.scoped", "test.run"],
+    toolAllowlist: ["repository.read", "repository.write.scoped", "test.run", "provider.generate"],
     writablePathPrefixes: ["apps/web/", "packages/shared/"]
   },
   {
@@ -59,7 +59,7 @@ const profiles: readonly CodingAgentProfile[] = [
     existingDesignation: "Backend Developer",
     specialty: "API and backend service implementation",
     permissions: ["task:read", "repo:read", "repo:write:scoped"],
-    toolAllowlist: ["repository.read", "repository.write.scoped", "test.run"],
+    toolAllowlist: ["repository.read", "repository.write.scoped", "test.run", "provider.generate"],
     writablePathPrefixes: ["apps/api/", "packages/shared/"]
   },
   {
@@ -69,7 +69,7 @@ const profiles: readonly CodingAgentProfile[] = [
     existingDesignation: "Mobile App Developer",
     specialty: "Mobile application implementation",
     permissions: ["task:read", "repo:read", "repo:write:scoped"],
-    toolAllowlist: ["repository.read", "repository.write.scoped", "test.run", "mobile.build"],
+    toolAllowlist: ["repository.read", "repository.write.scoped", "test.run", "mobile.build", "provider.generate"],
     writablePathPrefixes: ["apps/mobile/", "packages/shared/"]
   },
   {
@@ -79,7 +79,7 @@ const profiles: readonly CodingAgentProfile[] = [
     existingDesignation: "Software Tester",
     specialty: "Independent test design, execution and acceptance review",
     permissions: ["task:read", "repo:read", "test:write", "test:review"],
-    toolAllowlist: ["repository.read", "test.run", "test.write.scoped"],
+    toolAllowlist: ["repository.read", "test.run", "test.write.scoped", "provider.generate"],
     writablePathPrefixes: ["tests/"]
   },
   {
@@ -89,7 +89,7 @@ const profiles: readonly CodingAgentProfile[] = [
     existingDesignation: "Database & SQL Engineer",
     specialty: "Scoped defect diagnosis and database/SQL remediation",
     permissions: ["task:read", "repo:read", "repo:write:scoped"],
-    toolAllowlist: ["repository.read", "repository.write.scoped", "test.run"],
+    toolAllowlist: ["repository.read", "repository.write.scoped", "test.run", "provider.generate"],
     writablePathPrefixes: ["packages/", "apps/"]
   },
   {
@@ -99,7 +99,7 @@ const profiles: readonly CodingAgentProfile[] = [
     existingDesignation: "Excel & Automation Specialist",
     specialty: "Build automation and release preparation; no publishing authority",
     permissions: ["task:read", "repo:read", "build:run", "release:prepare"],
-    toolAllowlist: ["repository.read", "build.run", "release.prepare"],
+    toolAllowlist: ["repository.read", "build.run", "release.prepare", "provider.generate"],
     writablePathPrefixes: []
   }
 ];
@@ -199,6 +199,9 @@ export function authorizeAgentToolCall(
     return profile.role === "BUILD_RELEASE_ENGINEER" && path === undefined;
   }
   if (toolId === "mobile.build") return profile.role === "MOBILE_DEVELOPER" && path === undefined;
+  // Provider generation (Step 4): any coding-agent role may generate, but only
+  // through the adapter gates (allowlist, budget, timeout). No path involved.
+  if (toolId === "provider.generate") return path === undefined;
   if (toolId === "test.run") {
     return typeof path === "string" &&
       canAgentReadPath(profile, path) &&
