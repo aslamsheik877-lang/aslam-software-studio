@@ -4,11 +4,15 @@
   "private": true,
   "type": "module",
   "description": "Read-only (and approval-gated write) MCP server for ASLAM SOFTWARE STUDIO",
-  "exports": { ".": "./dist/src/index.js", "./client": "./dist/src/client.js" },
+  "exports": {
+    ".": "./dist/src/index.js",
+    "./client": "./dist/src/client.js"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && node --test dist/test/mcp.test.js"
+    "test": "npm run build && node --test dist/test/*.test.js",
+    "mcp:create-client": "node scripts/create-client.mjs"
   },
   "dependencies": {
     "@aslam-studio/agents": "0.1.0",
@@ -18,5 +22,8 @@
     "@modelcontextprotocol/server": "2.5.0",
     "zod": "4.6.7"
   },
-  "devDependencies": { "@types/node": "^24.10.0", "typescript": "^5.9.3" }
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "typescript": "^5.9.3"
+  }
 }

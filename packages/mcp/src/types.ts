@@ -23,10 +23,17 @@ export type McpToolDefinition = {
   handler: (principal: McpPrincipal, args: Record<string, unknown>, ctx: { requestId: string; signal?: AbortSignal }) => Promise<unknown>;
 };
 
+export type McpRateLimiter = {
+  tryAcquire: (clientId: string) => boolean;
+  tryEnter: () => boolean;
+  leave: () => void;
+};
+
 export type McpDeps = {
   database: DatabaseClient;
   rateLimitPerMinute?: number;
   maxConcurrent?: number;
   timeoutMs?: number;
+  limiter?: McpRateLimiter;
   now?: () => Date;
 };

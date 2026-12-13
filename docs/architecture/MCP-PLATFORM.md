@@ -1,37 +1,84 @@
-# MCP agent platform (Steps 5-9)
+# MCP agent platform (Steps 5-10)
 
 ## What was built
-- `packages/mcp/` — MCP server + client on SDK v2 (pinned: server 2.5.0, client 2.5.0, node 2.1.2, zod 4.6.7).
+- `packages/mcp/` — MCP server + client on SDK v2 (pinned: `@modelcontextprotocol/server@2.5.0`,
+  `@modelcontextprotocol/client@2.5.0`, `@modelcontextprotocol/node@2.1.2`, `zod@4.6.7`).
 - Read tools: company-status, list-company-tasks, get-task-details, get-employee-status, get-demo-status.
-- Write tools (Step 8): create-task, update-task-status — only with a DB grant where requiresApproval=true,
-  an APPROVED McpWriteApproval row, and an idempotency key. Default OFF.
-- Auth chain: Bearer token -> McpClient (hash in DB) -> AI EmployeeProfile -> Role -> Permission.
-  Grants live in DB (mcp_tool_grants), never from the request or model output.
-- Every tool call writes 1 AuditEvent + 1 McpToolCall row. Rate limit 60/min/client, body <= 1 MB, timeout 10 s.
-- /mcp is mounted in apps/api BEFORE cookie middleware (plain node:http + toNodeHandler).
-- Worker E2E (Step 6): if MCP_URL + MCP_TOKEN are set, the worker calls list-company-tasks once at
-  startup after authorizeAgentToolCall passes. Opt-in; no env = no change.
-- Dashboard (Step 6/7): login gate on existing /auth/login, task filters, audit page (/audit),
-  MCP approvals page (/approvals). Loading, empty and error states on every list; all controls are
-  real buttons/inputs reachable by keyboard; disabled buttons carry a reason in nearby text.
+- Write tools: create-task, update-task-status. OFF by default. They need a DB grant with
+  `requiresApproval=true`, an APPROVED `McpWriteApproval` row whose `argsHash` matches, and an
+  idempotency key. Same key = one execution (the second call returns `deduplicated: true`).
+- Auth chain: Bearer token -> `McpClient` (only the SHA-256 hash is stored) -> optional AI
+  `EmployeeProfile` -> that user's Role -> Permission. Grants come from `mcp_tool_grants` only,
+  never from the request body or model output.
+- `/mcp` is mounted in `apps/api` BEFORE cookie auth (plain `node:http` + `toNodeHandler`).
+  One runtime and one limiter per API process; the limiter is created in `createApiServer`, not per request.
 
-## Create an MCP client (owner/CEO, direct SQL — token shown once, only hash stored)
-Generate a long random token locally (never commit it). Then, with psql:
-  INSERT INTO mcp_clients (id, slug, name, "tokenHash", status, "updatedAt")
-  VALUES (gen_random_uuid(), 'coo-worker', 'COO worker', '<sha256-hex-of-token>', 'ACTIVE', now());
-  INSERT INTO mcp_tool_grants ("id","clientId","toolName","requiresApproval","enabled","updatedAt")
-  SELECT gen_random_uuid(), id, t.tool, false, true, now() FROM mcp_clients c,
-    (VALUES ('company-status'),('list-company-tasks'),('get-task-details'),('get-employee-status'),('get-demo-status')) AS t(tool)
-  WHERE c.slug='coo-worker';
-For write tools add a grant with requiresApproval=true, then approve the pending request in /approvals
-(or POST /mcp-approvals/:id/approve with a mcp:approve session). Same idempotency key = 1 execution.
+## Limits (enforced in code, tested)
+| Limit | Default | Where | Behaviour over limit |
+| --- | --- | --- | --- |
+| Requests per client per minute | 60 | `McpLimiter.tryAcquire`, HTTP entry | HTTP `429` + `retry-after: 60` |
+| Tool calls in flight (process) | 5 | `McpLimiter.tryEnter/leave`, tool handler | tool error `CONCURRENCY_LIMIT`, audited |
+| Tool runtime | 10 s | `AbortController` in the tool handler | tool error `TOOL_ERROR`, audited |
+| Request body | 1 MB | `toNodeHandler({ maxRequestBodySize })` | `413` |
+| Tool result | 1 MB | tool handler | `RESULT_TOO_LARGE`, audited |
+| Arguments | strict zod `strictObject` | tool handler | `INVALID_ARGUMENTS`, audited |
 
-## SDK choice (owner instruction)
-v2 preferred and installed. Verified first: server 2.5.0 (node>=20, zod ^4.2.0 dep),
-client 2.5.0 (node>=20), node 2.1.2 (node>=20), zod 4.6.7. Local Node v24.22.1 passes.
-This repo has no @modelcontextprotocol/express because apps/api is plain node:http.
+Argument schemas are advertised as loose objects on purpose: the SDK would reject an extra field
+before our handler runs, and then the rejection could not be audited. The handler re-validates with
+the strict schema, so extra arguments are rejected AND written to the audit log.
 
-## Section H note
-docs/architecture/COMPATIBILITY-AUDIT.md contains NO "Section H" and no list of 12 tests
-(verified by reading the file). The 12 checks in packages/mcp/test/mcp.test.ts (H1-H12) mirror the
-Step 5 work order text. If the owner provides the real Section H list, swap them in — do not invent.
+## AI employee authorization gate
+A client linked to an AI employee is limited by that employee's coding-agent profile:
+- read tools need the `mcp.read` tool id and the profile permission `task:read`;
+- write tools need `mcp.write`, which **no** profile has — an AI employee cannot write through MCP;
+- an unknown `agentRole` fails closed (`AGENT_NOT_AUTHORIZED`);
+- passing a path to an MCP tool id is always denied.
+
+## Audit
+Every handler call writes 1 `AuditEvent` + 1 `McpToolCall` in one transaction: `SUCCEEDED`, `FAILED`
+or `REJECTED` with an error code. The audit write never changes the tool result and never logs a token.
+
+## Tests (real output)
+`npm run test --workspace @aslam-studio/mcp` -> 25/25 pass:
+- H1-H12: the suite the owner accepted as the proposed replacement for the missing Section H.
+- H13-H20: rate window refill, concurrency cap and release, advertised vs strict schema, agent gate
+  for all 7 profiles, fail-closed unknown role, over-long token, missing grant.
+- 5 HTTP end-to-end tests (`test/e2e.test.ts`): start a real `node:http` server with
+  `createMcpRuntime`, connect the real MCP client over loopback, and prove tools/list, tools/call,
+  audit rows, `401` for a bad token, `429` after the rate limit, one rejected call at the concurrency
+  cap, strict-argument rejection with a REJECTED audit row, write blocked before approval, write
+  allowed once after approval, dedupe on the same idempotency key, and the agent gate DENY path.
+  The database is an in-memory fake, so no PostgreSQL is needed. This is a real protocol test, not a mock.
+
+Not tested live here (no infrastructure): PostgreSQL-backed tool queries, BullMQ worker, OpenRouter.
+
+## Create an MCP client (secure, token shown once)
+Preferred: run the helper with the real database URL in your own shell (never paste the token in chat):
+
+```bash
+DATABASE_URL='postgresql://...' node packages/mcp/scripts/create-client.mjs coo-worker "COO worker"
+```
+
+It prints the token once and stores only its hash. Default grants are the 5 read tools. To add a write
+tool, pass it explicitly, for example `...,create-task`. Then store the token in your host secret
+manager as `MCP_TOKEN` and set `MCP_URL`.
+
+Manual SQL alternative is in git history; the script is preferred because it generates a 256-bit token.
+
+## Owner GitHub actions (cannot be done from this sandbox)
+1. Settings -> General -> Danger Zone -> Change visibility -> **Private**. The API reports
+   `private: false` for this repository right now.
+2. Settings -> Code security: turn on **Secret scanning** and **Push protection**.
+   Note: on a private repository these features are part of GitHub Secret Protection, a paid product.
+   If your plan shows a paid upgrade, do **not** enable it — the hard rule is no paid activation.
+   In that case keep the repository private and rely on the local secret-pattern check in CI.
+3. Branch protection on `main`: require the `foundation` check and require a pull request.
+4. Repository secrets (only if you want live model or MCP tests): `OPENROUTER_API_KEY`.
+
+## CI configuration
+`.github/workflows/postgres-foundation.yml` now runs on pushes and pull requests for
+`feat/mcp-agent-platform`, and includes the MCP typecheck, build and test steps. The workflow also
+applies the committed migrations to a disposable PostgreSQL 18.7, then runs
+`prisma migrate diff --exit-code` to prove the database matches `schema.prisma`. The MCP migration
+`20261210000000_mcp_platform` was checked locally against `prisma migrate diff --from-empty` output:
+18 of 18 statements match exactly (types, tables, indexes, foreign keys, timestamps).

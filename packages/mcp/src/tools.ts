@@ -6,42 +6,56 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export const uuidSchema = z.string().regex(UUID_RE, "Must be a UUID.");
 export const taskStatusSchema = z.enum(["BACKLOG","READY","QUEUED","IN_PROGRESS","BLOCKED","WAITING_APPROVAL","SUCCEEDED","FAILED","CANCELLED"]);
 
-export const schemas = {
-  companyStatus: z.strictObject({}),
-  listCompanyTasks: z.strictObject({
+/**
+ * Raw argument shapes. Strict schemas enforce the rules; the same shape is
+ * advertised to clients as a loose object, so an unknown argument reaches our
+ * handler and is rejected AND audited there (the SDK would reject it earlier,
+ * before any audit row could be written).
+ */
+export const shapes: Record<string, Record<string, z.ZodTypeAny>> = {
+  "company-status": {},
+  "list-company-tasks": {
     status: taskStatusSchema.optional(),
     assignedToEmployeeId: uuidSchema.optional(),
     limit: z.number().int().min(1).max(100).default(25)
-  }),
-  getTaskDetails: z.strictObject({ taskId: uuidSchema }),
-  getEmployeeStatus: z.strictObject({ employeeId: uuidSchema }),
-  getDemoStatus: z.strictObject({ enquiryId: uuidSchema }),
-  createTask: z.strictObject({
+  },
+  "get-task-details": { taskId: uuidSchema },
+  "get-employee-status": { employeeId: uuidSchema },
+  "get-demo-status": { enquiryId: uuidSchema },
+  "create-task": {
     title: z.string().min(3).max(200),
     description: z.string().max(5000).optional(),
     priority: z.enum(["LOW","NORMAL","HIGH","URGENT"]).default("NORMAL"),
     idempotencyKey: z.string().min(8).max(128)
-  }),
-  updateTaskStatus: z.strictObject({
+  },
+  "update-task-status": {
     taskId: uuidSchema,
     status: taskStatusSchema,
     idempotencyKey: z.string().min(8).max(128)
-  })
+  }
+};
+
+export const schemas = {
+  companyStatus: z.strictObject(shapes["company-status"]!),
+  listCompanyTasks: z.strictObject(shapes["list-company-tasks"]!),
+  getTaskDetails: z.strictObject(shapes["get-task-details"]!),
+  getEmployeeStatus: z.strictObject(shapes["get-employee-status"]!),
+  getDemoStatus: z.strictObject(shapes["get-demo-status"]!),
+  createTask: z.strictObject(shapes["create-task"]!),
+  updateTaskStatus: z.strictObject(shapes["update-task-status"]!)
 } as const;
 
 export function inputSchemaFor(name: string): z.ZodTypeAny {
-  const map: Record<string, z.ZodTypeAny> = {
-    "company-status": schemas.companyStatus,
-    "list-company-tasks": schemas.listCompanyTasks,
-    "get-task-details": schemas.getTaskDetails,
-    "get-employee-status": schemas.getEmployeeStatus,
-    "get-demo-status": schemas.getDemoStatus,
-    "create-task": schemas.createTask,
-    "update-task-status": schemas.updateTaskStatus
-  };
-  const s = map[name];
+  const s = shapes[name];
   if (!s) throw new Error(`Unknown MCP tool schema: ${name}`);
-  return s;
+  return z.strictObject(s);
+}
+
+/** Advertised to clients: same fields, extra fields allowed through so the handler can audit the rejection. */
+export function advertisedSchemaFor(name: string): z.ZodTypeAny {
+  const s = shapes[name];
+  if (!s) throw new Error(`Unknown MCP tool schema: ${name}`);
+  return z.looseObject(s);
 }
 
 function slimTask(t: { id: string; title: string; status: string; priority: string; assignedToEmployeeId: string | null; createdAt: Date; updatedAt: Date; projectId: string | null }) {
@@ -126,7 +140,7 @@ export function createReadTools(db: DatabaseClient): McpToolDefinition[] {
   ];
 }
 
-/** Write tools: created but only called when grant.requiresApproval=true AND an approved McpWriteApproval exists. */
+/** Write tools: only called when grant.requiresApproval=true AND an approved McpWriteApproval exists. */
 export function createWriteTools(db: DatabaseClient): McpToolDefinition[] {
   return [
     {

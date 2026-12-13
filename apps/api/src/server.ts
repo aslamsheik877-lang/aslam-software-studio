@@ -4,7 +4,7 @@ import { createDatabaseClient, type DatabaseClient } from "@aslam-studio/databas
 import { authenticate } from "./auth.js";
 import { send } from "./http.js";
 import { preAuthRoutes, routes, type HandlerContext } from "./routes/index.js";
-import { createMcpHttpHandler } from "@aslam-studio/mcp";
+import { createMcpRuntime } from "@aslam-studio/mcp";
 
 // Order note: /public/delivery/:token was originally handled AFTER authentication
 // (it sits near the end of the old server.ts), so an unauthenticated request
@@ -15,6 +15,8 @@ import { createMcpHttpHandler } from "@aslam-studio/mcp";
 // To keep behaviour identical we run deliveryPublic in the authenticated phase.
 
 export function createApiServer(database: DatabaseClient) {
+  // One runtime per process: the rate limiter and in-flight counter must be shared.
+  const mcp = createMcpRuntime({ database });
   return createServer(async (request, response) => {
     const requestId = randomUUID();
     response.setHeader("x-request-id", requestId);
@@ -22,8 +24,7 @@ export function createApiServer(database: DatabaseClient) {
     try {
       // MCP route runs BEFORE cookie auth: bearer-token auth only. See packages/mcp.
       if (url.pathname === "/mcp") {
-        const handler = createMcpHttpHandler({ database });
-        await handler(request as never, response as never);
+        await mcp.handler(request, response);
         return;
       }
       const baseCtx: Omit<HandlerContext, "auth"> = { database, request, response, url, requestId };

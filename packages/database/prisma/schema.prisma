@@ -759,7 +759,7 @@ model McpWriteApproval {
   decidedByUserId String?   @db.Uuid
   status          String    @default("PENDING")
   createdAt       DateTime  @default(now()) @db.Timestamptz(3)
-  decidedAt       DateTime?
+  decidedAt       DateTime?      @db.Timestamptz(3)
   @@index([status, createdAt])
   @@map("mcp_write_approvals")
 }

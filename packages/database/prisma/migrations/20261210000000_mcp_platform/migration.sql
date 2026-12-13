@@ -2,7 +2,7 @@
 CREATE TYPE "McpToolEffect" AS ENUM ('READ_ONLY', 'WRITE');
 CREATE TYPE "McpToolCallStatus" AS ENUM ('SUCCEEDED', 'FAILED', 'REJECTED');
 CREATE TABLE "mcp_clients" (
-  "id" UUID NOT NULL DEFAULT gen_random_uuid(),
+  "id" UUID NOT NULL,
   "slug" TEXT NOT NULL,
   "name" TEXT NOT NULL,
   "tokenHash" TEXT NOT NULL,
@@ -13,7 +13,7 @@ CREATE TABLE "mcp_clients" (
   CONSTRAINT "mcp_clients_pkey" PRIMARY KEY ("id")
 );
 CREATE TABLE "mcp_tool_grants" (
-  "id" UUID NOT NULL DEFAULT gen_random_uuid(),
+  "id" UUID NOT NULL,
   "clientId" UUID NOT NULL,
   "toolName" TEXT NOT NULL,
   "requiresApproval" BOOLEAN NOT NULL DEFAULT false,
@@ -23,7 +23,7 @@ CREATE TABLE "mcp_tool_grants" (
   CONSTRAINT "mcp_tool_grants_pkey" PRIMARY KEY ("id")
 );
 CREATE TABLE "mcp_tool_calls" (
-  "id" UUID NOT NULL DEFAULT gen_random_uuid(),
+  "id" UUID NOT NULL,
   "clientId" UUID,
   "toolName" TEXT NOT NULL,
   "effect" "McpToolEffect" NOT NULL,
@@ -40,7 +40,7 @@ CREATE TABLE "mcp_tool_calls" (
   CONSTRAINT "mcp_tool_calls_pkey" PRIMARY KEY ("id")
 );
 CREATE TABLE "mcp_write_approvals" (
-  "id" UUID NOT NULL DEFAULT gen_random_uuid(),
+  "id" UUID NOT NULL,
   "clientId" UUID NOT NULL,
   "toolName" TEXT NOT NULL,
   "argsHash" TEXT NOT NULL,

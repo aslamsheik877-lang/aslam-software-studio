@@ -10,10 +10,12 @@ on:
       - feat/customer-requirements-quotations
       - feat/free-demo-builder
       - fix/db-migration-order-ci
+      - feat/mcp-agent-platform
   pull_request:
     branches:
       - main
       - fix/db-migration-order-ci
+      - feat/mcp-agent-platform
   workflow_dispatch:
 
 permissions:
@@ -136,6 +138,16 @@ jobs:
       - name: Run coding agents permission and orchestration tests
         timeout-minutes: 3
         run: npm run test --workspace @aslam-studio/agents
+
+      - name: Type-check MCP server package
+        run: npm run typecheck --workspace @aslam-studio/mcp
+
+      - name: Build MCP server package
+        run: npm run build --workspace @aslam-studio/mcp
+
+      - name: Run MCP server unit and HTTP end-to-end tests
+        timeout-minutes: 5
+        run: npm run test --workspace @aslam-studio/mcp
 
       - name: Type-check OpenRouter provider
         run: npm run typecheck --workspace @aslam-studio/provider-openrouter
