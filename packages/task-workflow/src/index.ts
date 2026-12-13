@@ -1,6 +1,23 @@
 import type { DatabaseClient } from "@aslam-studio/database";
 import type { Queue } from "bullmq";
 import type { StudioTaskData } from "@aslam-studio/queue";
+import {
+  UnsupportedTaskTypeError,
+  defaultTaskTypeRegistry,
+  getTaskHandler,
+  type StudioTaskHandler
+} from "./task-types.js";
+
+export {
+  UnsupportedTaskTypeError,
+  createTaskTypeRegistry,
+  defaultTaskTypeRegistry,
+  foundationEchoHandler,
+  getTaskHandler,
+  type StudioTaskHandler,
+  type StudioTaskHandlerContext,
+  type StudioTaskTypeDefinition
+} from "./task-types.js";
 
 export interface CreateStudioTaskInput {
   idempotencyKey: string;
@@ -190,11 +207,15 @@ export async function dispatchPendingStudioTaskEvents(
 
 export interface StudioTaskExecutionResult {
   taskId: string;
-  status: "SUCCEEDED" | "WAITING_APPROVAL" | "BLOCKED" | "CANCELLED";
+  status: "SUCCEEDED" | "FAILED" | "WAITING_APPROVAL" | "BLOCKED" | "CANCELLED";
   output?: Record<string, unknown>;
 }
 
-export function createStudioTaskProcessor(database: DatabaseClient) {
+export function createStudioTaskProcessor(
+  database: DatabaseClient,
+  options: { taskTypeRegistry?: ReadonlyMap<string, StudioTaskHandler> } = {}
+) {
+  const registry = options.taskTypeRegistry ?? defaultTaskTypeRegistry;
   return async (job: import("bullmq").Job<StudioTaskData>): Promise<StudioTaskExecutionResult> => {
     const startedAt = new Date();
     const start = await database.$transaction(async (tx) => {
@@ -259,16 +280,15 @@ export function createStudioTaskProcessor(database: DatabaseClient) {
     }
 
     try {
-      if (job.data.taskType !== "foundation.echo") {
-        throw new Error(`Unsupported prototype task type: ${job.data.taskType}`);
-      }
-      const output: Record<string, unknown> = {
-        accepted: true,
+      const handler = getTaskHandler(registry, job.data.taskType);
+      const output = await handler({
         taskId: start.taskId,
         title: start.title,
-        echo: job.data.payload,
-        executedBy: "foundation-worker"
-      };
+        attemptId: start.attemptId,
+        workflowRunId: start.workflowRunId,
+        taskType: job.data.taskType,
+        payload: job.data.payload
+      });
       const completedAt = new Date();
       await database.$transaction(async (tx) => {
         await tx.taskAttempt.update({
@@ -287,21 +307,27 @@ export function createStudioTaskProcessor(database: DatabaseClient) {
       return { taskId: start.taskId, status: "SUCCEEDED", output };
     } catch (error) {
       const completedAt = new Date();
-      const message = error instanceof Error ? error.message.slice(0, 1000) : "Unknown task execution error.";
+      const unsupported = error instanceof UnsupportedTaskTypeError;
+      const message = (error instanceof Error ? error.message : "Unknown task execution error.").slice(0, 1000);
       await database.$transaction(async (tx) => {
         await tx.taskAttempt.update({
           where: { id: start.attemptId },
-          data: { status: "FAILED", finishedAt: completedAt, errorCode: "TASK_EXECUTION_FAILED", errorMessage: message }
+          data: { status: "FAILED", finishedAt: completedAt, errorCode: unsupported ? "UNSUPPORTED_TASK_TYPE" : "TASK_EXECUTION_FAILED", errorMessage: message }
         });
         await tx.workflowRun.update({
           where: { id: start.workflowRunId },
-          data: { status: "FAILED", output: { error: message } as never, completedAt }
+          data: { status: "FAILED", output: { error: message, ...(unsupported ? { errorCode: "UNSUPPORTED_TASK_TYPE" } : {}) } as never, completedAt }
         });
         await tx.task.update({ where: { id: start.taskId }, data: { status: "FAILED" } });
         await tx.taskStatusHistory.create({
           data: { taskId: start.taskId, fromStatus: "IN_PROGRESS", toStatus: "FAILED", note: message }
         });
       });
+      // Unknown task types are a permanent failure, not a transient one: return a
+      // normal result so BullMQ does not retry and the worker stays alive.
+      if (unsupported) {
+        return { taskId: start.taskId, status: "FAILED" as const, output: { errorCode: "UNSUPPORTED_TASK_TYPE", error: message } };
+      }
       throw error;
     }
   };
