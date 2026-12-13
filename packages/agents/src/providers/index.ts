@@ -14,7 +14,8 @@ import type { ProviderAdapter, ProviderFetch } from "./types.js";
 import {
   createOpenRouterAdapter,
   parseAllowedModels,
-  DEFAULT_OPENROUTER_BASE_URL
+  DEFAULT_OPENROUTER_BASE_URL,
+  DEFAULT_OPENROUTER_FREE_MODEL
 } from "./openrouter.js";
 
 export * from "./types.js";
@@ -23,6 +24,7 @@ export {
   parseAllowedModels,
   validateOpenRouterUrl,
   DEFAULT_OPENROUTER_BASE_URL,
+  DEFAULT_OPENROUTER_FREE_MODEL,
   DEFAULT_APPROVED_MODELS,
   DEFAULT_TIMEOUT_MS,
   PROVIDER_TOOL_ID,
@@ -33,6 +35,8 @@ export interface CreateProviderFromEnvOptions {
   agentProfile?: CodingAgentProfile | undefined;
   taskAllowedPaths?: readonly string[] | undefined;
   fetcher?: ProviderFetch | undefined;
+  /** Required before a paid model may be used. Free models need no approval. */
+  ownerApprovedPaidModel?: boolean | undefined;
 }
 
 export function createProviderFromEnv(
@@ -40,10 +44,23 @@ export function createProviderFromEnv(
   options: CreateProviderFromEnvOptions = {}
 ): ProviderAdapter {
   const num = (value: string | undefined) => (value ? Number(value) : undefined);
+  const premium = env.OPENROUTER_PREMIUM === "true";
+  if (premium) {
+    if (options.ownerApprovedPaidModel !== true) {
+      throw new Error("Paid OpenRouter models require explicit owner approval (ownerApprovedPaidModel).");
+    }
+    if (!env.OPENROUTER_PREMIUM_MODEL?.trim()) {
+      throw new Error("OPENROUTER_PREMIUM_MODEL is required when OPENROUTER_PREMIUM=true.");
+    }
+  }
+  const model =
+    env.OPENROUTER_MODEL?.trim() ||
+    (premium ? env.OPENROUTER_PREMIUM_MODEL! : env.OPENROUTER_DEFAULT_MODEL?.trim() || DEFAULT_OPENROUTER_FREE_MODEL);
   return createOpenRouterAdapter(
     {
       apiKey: env.OPENROUTER_API_KEY ?? "",
-      model: env.OPENROUTER_MODEL ?? "",
+      model,
+      premium,
       baseUrl: env.OPENROUTER_BASE_URL || DEFAULT_OPENROUTER_BASE_URL,
       allowedModels: parseAllowedModels(env.OPENROUTER_ALLOWED_MODELS),
       timeoutMs: num(env.OPENROUTER_TIMEOUT_MS),

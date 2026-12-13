@@ -10,6 +10,8 @@ import {
   defaultTaskTypeRegistry,
   dispatchPendingStudioTaskEvents
 } from "@aslam-studio/task-workflow";
+import { processPendingNotificationEvents } from "@aslam-studio/notifications";
+import { createNotificationSenders, createPrismaNotificationStore } from "./notification-outbox.js";
 
 function requiredEnvironment(name: "DATABASE_URL" | "REDIS_URL"): string {
   const value = process.env[name];
@@ -40,6 +42,26 @@ async function main(): Promise<void> {
     }
   }, 2_000);
 
+  // Notification outbox: email and WhatsApp only. Providers are chosen from env;
+  // routes never call them directly. With no keys this loop is a no-op.
+  const notificationSenders = createNotificationSenders(process.env);
+  const notificationStore = createPrismaNotificationStore(database);
+  let notificationRunning = false;
+  const notificationTimer = setInterval(async () => {
+    if (notificationRunning) return;
+    notificationRunning = true;
+    try {
+      const result = await processPendingNotificationEvents(notificationStore, notificationSenders);
+      if (result.sent > 0 || result.failed > 0) {
+        process.stdout.write(`Notifications: sent=${result.sent} failed=${result.failed}\n`);
+      }
+    } catch (error) {
+      process.stderr.write(`Notification outbox failed: ${error instanceof Error ? error.message : "unknown error"}\n`);
+    } finally {
+      notificationRunning = false;
+    }
+  }, 2_000);
+
   // Step 6 E2E (opt-in): if MCP_URL + MCP_TOKEN are set, list tasks through MCP once at startup.
   // authorizeAgentToolCall is checked first; failure is logged, never fatal to the worker.
   const mcpUrl = process.env.MCP_URL; const mcpToken = process.env.MCP_TOKEN;
@@ -63,6 +85,7 @@ async function main(): Promise<void> {
     stopping = true;
     process.stdout.write(`Received ${signal}; shutting down task worker.\n`);
     clearInterval(dispatchTimer);
+    clearInterval(notificationTimer);
     await worker.close();
     await queue.close();
     await database.$disconnect();

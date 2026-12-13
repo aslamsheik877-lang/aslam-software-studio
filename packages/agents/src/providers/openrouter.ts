@@ -31,7 +31,10 @@ import type {
 } from "./types.js";
 
 export const DEFAULT_OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
+/** Free model: zero cost, no owner approval needed. Default for all agents. */
+export const DEFAULT_OPENROUTER_FREE_MODEL = "meta-llama/llama-3.1-8b-instruct:free";
 export const DEFAULT_APPROVED_MODELS = [
+  DEFAULT_OPENROUTER_FREE_MODEL,
   "google/gemini-2.0-flash",
   "anthropic/claude-3.5-sonnet"
 ] as const;
@@ -48,6 +51,8 @@ export interface OpenRouterAdapterConfig {
   inputUsdPer1M?: number | undefined;
   outputUsdPer1M?: number | undefined;
   maxCostUsdPerCall?: number | undefined;
+  /** Paid model: requires an explicit owner approval and a per-call cost cap. */
+  premium?: boolean | undefined;
   /** Agent profile bound to this adapter; every call is authorized first. */
   agentProfile?: CodingAgentProfile | undefined;
   /** Path scope for authorizeAgentToolCall (empty = tool-only check). */
@@ -133,6 +138,9 @@ export function createOpenRouterAdapter(
     throw new Error(`Model "${model}" is not in the approved allowlist: ${allowed.join(", ")}`);
   }
   const baseUrl = validateOpenRouterUrl(config.baseUrl ?? DEFAULT_OPENROUTER_BASE_URL);
+  if (config.premium && config.maxCostUsdPerCall === undefined) {
+    throw new Error("A paid OpenRouter model requires OPENROUTER_MAX_COST_USD_PER_CALL.");
+  }
   const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const maxTokens = config.maxTokens ?? 1024;
   if (!Number.isInteger(timeoutMs) || timeoutMs < 1_000 || timeoutMs > 300_000) {

@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { randomUUID } from "node:crypto";
 import type { DatabaseClient } from "@aslam-studio/database";
 import { validateCustomerEnquiry } from "../customer-enquiries.js";
+import { verifyTurnstile } from "../lib/turnstile.js";
 
 import { send, readJson, boundedText, optionalBoundedText, stringList, moneyCents, moneyString, clientIp, allowLogin, allowCustomerEnquiry, UUID_RE, CUSTOMER_ENQUIRY_STATUSES } from "../http.js";
 import { requirePermission, SESSION_COOKIE, SESSION_TTL_MS, type AuthContext } from "../auth.js";
@@ -28,6 +29,19 @@ export async function handlePublicCustomerEnquiry(ctx: HandlerContext): Promise<
     if (typeof body.website === "string" && body.website.trim().length > 0) {
       send(response, 202, { status: "received" });
       return true;
+    }
+    // Spam protection: only enforced when TURNSTILE_SECRET_KEY is configured.
+    // Fail closed on a missing/invalid token, a provider error, or a host mismatch.
+    const turnstileSecret = process.env.TURNSTILE_SECRET_KEY;
+    if (turnstileSecret) {
+      const verification = await verifyTurnstile(body.turnstileToken, clientIp(request), {
+        secretKey: turnstileSecret,
+        expectedHostname: process.env.TURNSTILE_EXPECTED_HOSTNAME
+      });
+      if (!verification.ok) {
+        send(response, 400, { error: "Verification failed" });
+        return true;
+      }
     }
     const validation = validateCustomerEnquiry(body);
     if (!validation.ok) {
@@ -61,6 +75,23 @@ export async function handlePublicCustomerEnquiry(ctx: HandlerContext): Promise<
           payload: { enquiryId: created.id }
         }
       });
+      // Transactional acknowledgement through the outbox. The worker sends it;
+      // this route never calls the email provider directly.
+      if (validation.value.contactEmail) {
+        await tx.outboxEvent.create({
+          data: {
+            eventKey: randomUUID(),
+            eventType: "EMAIL_SEND_REQUESTED",
+            aggregateType: "customer_enquiry",
+            aggregateId: created.id,
+            payload: {
+              to: validation.value.contactEmail,
+              template: "enquiry_received",
+              data: { name: validation.value.name, enquiryId: created.id }
+            }
+          }
+        });
+      }
       return created;
     });
     send(response, 201, { enquiry: { id: enquiry.id, status: enquiry.status, createdAt: enquiry.createdAt } });

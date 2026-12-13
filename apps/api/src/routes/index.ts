@@ -9,6 +9,7 @@ import { handleIdentities, handleCreateUser } from "./identity.js";
 import { handleTaskCreate, handleTaskList, handleTaskDetail, handleTaskStatus, handleTaskApprovalRequest, handleTaskApprovalDecision } from "./tasks.js";
 import { handleDashboardOverview, handleEmployees, handleQuickControlCreate, handleQuickControlList, handleDeliveryCreate, handleDeliveryPublic, handleDeliveryMark } from "./dashboard.js";
 import { handleAuditList, handleMcpApprovals } from "./mcp.js";
+import { handleWhatsAppWebhook } from "../whatsapp-webhook.js";
 
 export type { HandlerContext } from "./health.js";
 export type RouteHandler = (ctx: HandlerContext) => Promise<boolean>;
@@ -20,6 +21,7 @@ export const preAuthRoutes: Array<{ method: string; pattern: string; permission:
   { method: "POST", pattern: "/auth/login", permission: "public", handler: handleLogin },
   { method: "POST", pattern: "/auth/logout", permission: "public", handler: handleLogout },
   { method: "POST", pattern: "/public/customer-enquiries", permission: "public", handler: handlePublicCustomerEnquiry },
+  { method: "GET|POST", pattern: "/public/whatsapp/webhook", permission: "public (HMAC)", handler: handleWhatsAppWebhook },
   { method: "GET|POST", pattern: "/public/delivery/:token", permission: "public (token)", handler: handleDeliveryPublic },
 ];
 
