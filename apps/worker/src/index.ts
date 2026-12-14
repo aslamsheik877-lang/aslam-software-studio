@@ -10,8 +10,11 @@ import {
   defaultTaskTypeRegistry,
   dispatchPendingStudioTaskEvents
 } from "@aslam-studio/task-workflow";
-import { processPendingNotificationEvents } from "@aslam-studio/notifications";
-import { createNotificationSenders, createPrismaNotificationStore } from "./notification-outbox.js";
+import {
+  createNotificationSenders,
+  createPrismaNotificationStore,
+  processPendingNotificationEvents
+} from "@aslam-studio/notifications";
 
 function requiredEnvironment(name: "DATABASE_URL" | "REDIS_URL"): string {
   const value = process.env[name];

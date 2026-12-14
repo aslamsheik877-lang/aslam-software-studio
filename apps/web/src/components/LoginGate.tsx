@@ -23,5 +23,6 @@ export default function LoginGate({ children }: { children: React.ReactNode }) {
       <input id="login-pw" type="password" autoComplete="current-password" required value={pw} onChange={(e) => setPw(e.target.value)} />
       <button type="submit" disabled={busy || !email || !pw} style={{ marginTop: ".75rem" }}>{busy ? "Signing in…" : "Sign in"}</button>
       <p>Buttons stay disabled until both fields are filled. Reason is shown by this text.</p>
+      <p><a href="/enquiry">Send a project enquiry</a></p>
     </form></main>);
 }

@@ -5,6 +5,7 @@ import { authenticate } from "./auth.js";
 import { send } from "./http.js";
 import { preAuthRoutes, routes, type HandlerContext } from "./routes/index.js";
 import { createMcpRuntime } from "@aslam-studio/mcp";
+import { ensureFirstAdmin } from "./first-admin.js";
 
 // Order note: /public/delivery/:token was originally handled AFTER authentication
 // (it sits near the end of the old server.ts), so an unauthenticated request
@@ -62,6 +63,22 @@ export async function startApi(): Promise<void> {
   if (!connectionString) throw new Error("DATABASE_URL is required.");
   const database = createDatabaseClient(connectionString);
   await database.$connect();
+
+  // Render Free has no shell, so the first CEO account can come from env.
+  // This is a no-op when the variables are absent or a user already exists.
+  try {
+    const bootstrap = await ensureFirstAdmin(database, process.env);
+    if (bootstrap.status === "created") {
+      console.log(JSON.stringify({ event: "first_admin.created", email: bootstrap.email }));
+    } else if (bootstrap.status === "invalid") {
+      process.stderr.write(`First admin bootstrap skipped: ${bootstrap.reason}\n`);
+    }
+  } catch (error) {
+    process.stderr.write(
+      `First admin bootstrap failed: ${error instanceof Error ? error.message : "unknown error"}\n`
+    );
+  }
+
   const port = Number(process.env.PORT ?? "3000");
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("PORT must be a valid TCP port.");
   const server = createApiServer(database);

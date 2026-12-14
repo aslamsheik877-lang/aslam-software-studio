@@ -14,6 +14,12 @@
   "scripts": {
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "build": "npm run build --workspaces --if-present"
+    "build": "npm run build --workspaces --if-present",
+    "prisma:generate": "npm run db:generate --workspace @aslam-studio/database",
+    "build:packages": "npm run prisma:generate && npm run build --workspace @aslam-studio/valkey && npm run build --workspace @aslam-studio/agents && npm run build --workspace @aslam-studio/notifications && npm run build --workspace @aslam-studio/database && npm run build --workspace @aslam-studio/queue && npm run build --workspace @aslam-studio/task-workflow && npm run build --workspace @aslam-studio/mcp",
+    "build:api": "npm run build:packages && npm run build --workspace @aslam-studio/api",
+    "build:worker": "npm run build:packages && npm run build --workspace @aslam-studio/worker",
+    "build:web": "npm run build --workspace @aslam-studio/web",
+    "db:migrate:deploy": "npm run db:migrate:deploy --workspace @aslam-studio/database"
   }
 }

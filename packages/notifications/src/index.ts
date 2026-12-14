@@ -20,6 +20,8 @@ export {
   type PendingNotificationEvent,
   type ProcessResult
 } from "./outbox.js";
+export { createNotificationSenders } from "./senders.js";
+export { createPrismaNotificationStore } from "./prisma-store.js";
 export {
   isNotificationTemplate,
   renderEmail,

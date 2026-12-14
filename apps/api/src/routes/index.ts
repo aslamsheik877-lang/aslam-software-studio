@@ -10,6 +10,7 @@ import { handleTaskCreate, handleTaskList, handleTaskDetail, handleTaskStatus, h
 import { handleDashboardOverview, handleEmployees, handleQuickControlCreate, handleQuickControlList, handleDeliveryCreate, handleDeliveryPublic, handleDeliveryMark } from "./dashboard.js";
 import { handleAuditList, handleMcpApprovals } from "./mcp.js";
 import { handleWhatsAppWebhook } from "../whatsapp-webhook.js";
+import { handleSchedulerRun } from "./internal.js";
 
 export type { HandlerContext } from "./health.js";
 export type RouteHandler = (ctx: HandlerContext) => Promise<boolean>;
@@ -18,6 +19,7 @@ export type RouteHandler = (ctx: HandlerContext) => Promise<boolean>;
 // Pre-auth handlers run first; the caller authenticates only if none matched.
 export const preAuthRoutes: Array<{ method: string; pattern: string; permission: string; handler: RouteHandler }> = [
   { method: "GET", pattern: "/health", permission: "public", handler: handleHealth },
+  { method: "POST", pattern: "/internal/scheduler/run", permission: "public (scheduler token)", handler: handleSchedulerRun },
   { method: "POST", pattern: "/auth/login", permission: "public", handler: handleLogin },
   { method: "POST", pattern: "/auth/logout", permission: "public", handler: handleLogout },
   { method: "POST", pattern: "/public/customer-enquiries", permission: "public", handler: handlePublicCustomerEnquiry },

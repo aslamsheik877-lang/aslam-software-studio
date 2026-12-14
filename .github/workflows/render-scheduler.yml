@@ -1,0 +1,49 @@
+# Free scheduled work for the Render deployment.
+#
+# Render has no free background worker. This cron wakes the free API service and
+# asks it to drain the email/WhatsApp outbox and run queued tasks once.
+#
+# Every 30 minutes keeps the free web hour budget low: a free Render web service
+# spins down after 15 minutes idle, so the API is awake for about half the month.
+# Lower the interval for faster sends, but that uses more of the 750 free hours.
+#
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
+#   SCHEDULER_URL   = https://<api-host>/internal/scheduler/run
+#   SCHEDULER_TOKEN = same value as the API service SCHEDULER_TOKEN
+#
+# The job does nothing until both secrets exist.
+
+name: Render scheduler tick
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-scheduler
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Run one scheduler pass
+        env:
+          SCHEDULER_URL: ${{ secrets.SCHEDULER_URL }}
+          SCHEDULER_TOKEN: ${{ secrets.SCHEDULER_TOKEN }}
+        run: |
+          if [ -z "$SCHEDULER_URL" ] || [ -z "$SCHEDULER_TOKEN" ]; then
+            echo "SCHEDULER_URL or SCHEDULER_TOKEN is not set. Nothing to do."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error \
+            --max-time 180 \
+            --retry 3 --retry-delay 20 --retry-all-errors \
+            -X POST "$SCHEDULER_URL" \
+            -H "authorization: Bearer $SCHEDULER_TOKEN" \
+            -H "content-type: application/json"
