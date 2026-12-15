@@ -1,5 +1,6 @@
 // apps/api/src/ai-reply.ts
-// AI auto-reply on new customer enquiry. Env-gated: skips if OPENAI_API_KEY is missing.
+// AI auto-reply on new customer enquiry. Env-gated: skips if OPENROUTER_API_KEY is missing.
+// Uses OpenRouter (OpenAI-compatible). Defaults to a free model so it works without credits.
 
 export interface EnquiryForAiReply {
   id: string;
@@ -18,11 +19,44 @@ function normalizePhone(value: string | null | undefined): string | null {
   return digits.length >= 7 ? digits : null;
 }
 
+const FREE_FALLBACK_MODEL = "meta-llama/llama-3.2-3b-instruct:free";
+
+async function callOpenRouter(model: string, apiKey: string, systemPrompt: string, userPrompt: string): Promise<{ ok: boolean; status: number; text: string | null; body: string }> {
+  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${apiKey}`,
+      "content-type": "application/json",
+      "HTTP-Referer": "https://aslam-software-studio-production.up.railway.app",
+      "X-Title": "ASLAM Software Studio"
+    },
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt }
+      ],
+      temperature: 0.6,
+      max_tokens: 320
+    })
+  });
+  const body = await res.text().catch(() => "");
+  if (!res.ok) return { ok: false, status: res.status, text: null, body };
+  let text: string | null = null;
+  try {
+    const data = JSON.parse(body) as { choices?: Array<{ message?: { content?: string } }> };
+    text = data.choices?.[0]?.message?.content?.trim() || null;
+  } catch {
+    text = null;
+  }
+  return { ok: true, status: res.status, text: text && text.length > 0 ? text : null, body };
+}
+
 export async function generateAiReply(enquiry: EnquiryForAiReply): Promise<string | null> {
-  const apiKey = process.env.OPENAI_API_KEY?.trim();
+  const apiKey = process.env.OPENROUTER_API_KEY?.trim();
   if (!apiKey) return null;
 
-  const model = (process.env.OPENAI_MODEL || "gpt-4o-mini").trim();
+  const model = (process.env.OPENROUTER_MODEL || process.env.OPENAI_MODEL || "openai/gpt-4o-mini").trim();
   const features = enquiry.requestedFeatures.length
     ? enquiry.requestedFeatures.join(", ")
     : "none specified";
@@ -43,32 +77,24 @@ export async function generateAiReply(enquiry: EnquiryForAiReply): Promise<strin
     `Requested features: ${features}`;
 
   try {
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${apiKey}`,
-        "content-type": "application/json"
-      },
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt }
-        ],
-        temperature: 0.6,
-        max_tokens: 320
-      })
-    });
-    if (!res.ok) {
-      const body = await res.text().catch(() => "");
-      console.error(`[ai-reply] openai failed ${res.status}: ${body.slice(0, 300)}`);
-      return null;
+    let result = await callOpenRouter(model, apiKey, systemPrompt, userPrompt);
+    if (!result.ok) {
+      console.error(`[ai-reply] openrouter failed ${result.status}: ${result.body.slice(0, 300)}`);
+      // Fall back to a free model on payment/rate errors.
+      if ([402, 429, 403].includes(result.status) && model !== FREE_FALLBACK_MODEL) {
+        console.log(`[ai-reply] retrying with free model ${FREE_FALLBACK_MODEL}`);
+        result = await callOpenRouter(FREE_FALLBACK_MODEL, apiKey, systemPrompt, userPrompt);
+        if (!result.ok) {
+          console.error(`[ai-reply] openrouter (free) failed ${result.status}: ${result.body.slice(0, 300)}`);
+          return null;
+        }
+      } else {
+        return null;
+      }
     }
-    const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-    const text = data.choices?.[0]?.message?.content?.trim();
-    return text && text.length > 0 ? text : null;
+    return result.text;
   } catch (error) {
-    console.error("[ai-reply] openai error:", error instanceof Error ? error.message : error);
+    console.error("[ai-reply] openrouter error:", error instanceof Error ? error.message : error);
     return null;
   }
 }
