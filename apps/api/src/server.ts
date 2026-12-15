@@ -7,6 +7,7 @@ import { createDatabaseClient, type DatabaseClient } from "@aslam-studio/databas
 import { createSessionToken, digestSessionToken, hashPassword, parseCookies, verifyPassword } from "./security.js";
 import { validateCustomerEnquiry } from "./customer-enquiries.js";
 import { sendQuotationSentNotification } from "./notifications.js";
+import { sendAiAutoReply } from "./ai-reply.js";
 
 const SESSION_COOKIE = "aslam_session";
 const WEB_DIR = process.env.WEB_DIR?.trim() || join(dirname(fileURLToPath(import.meta.url)), "../../../web");
@@ -291,6 +292,33 @@ export function createApiServer(database: DatabaseClient) {
           return created;
         });
         send(response, 201, { enquiry: { id: enquiry.id, status: enquiry.status, createdAt: enquiry.createdAt } });
+        // AI auto-reply on new website enquiry (background; never blocks response).
+        void (async () => {
+          try {
+            const full = await database.customerEnquiry.findUnique({
+              where: { id: enquiry.id },
+              select: {
+                id: true, name: true, companyName: true, contactEmail: true,
+                contactPhone: true, projectType: true, requirements: true,
+                requestedFeatures: true
+              }
+            });
+            if (full) {
+              await sendAiAutoReply({
+                id: full.id,
+                name: full.name,
+                companyName: full.companyName,
+                contactEmail: full.contactEmail,
+                contactPhone: full.contactPhone,
+                projectType: full.projectType,
+                requirements: full.requirements,
+                requestedFeatures: Array.isArray(full.requestedFeatures) ? (full.requestedFeatures as string[]) : []
+              });
+            }
+          } catch (error) {
+            console.error("[ai-reply] failed:", error instanceof Error ? error.message : error);
+          }
+        })();
         return;
       }
 
