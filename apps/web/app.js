@@ -557,7 +557,7 @@
       quotationSelect.disabled = true;
       try {
         await api(`/admin/quotations/${q.id}/status`, { method: "PATCH", body: { status: next } });
-        toast(`${q.title}: ${label(next)}`);
+        toast(next === "SENT" ? `${q.title}: Sent. Customer ko email + WhatsApp bheja ja raha hai.` : `${q.title}: ${label(next)}`);
         await Promise.all([loadQuotations(), loadActivity()]);
         render();
       } catch (error) {
