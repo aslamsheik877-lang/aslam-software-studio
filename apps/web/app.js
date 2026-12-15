@@ -190,6 +190,38 @@
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   }
 
+  function skeleton() {
+    view.innerHTML = `
+      <div class="grid sk-stats">
+        ${'<div class="skeleton sk-stat"></div>'.repeat(4)}
+      </div>
+      <div class="grid two-col">
+        <div class="panel">
+          <div class="skeleton sk-line"></div>
+          ${'<div class="skeleton sk-row"></div>'.repeat(3)}
+        </div>
+        <div class="panel">
+          <div class="skeleton sk-line"></div>
+          ${'<div class="skeleton sk-row" style="height:44px"></div>'.repeat(4)}
+        </div>
+      </div>`;
+  }
+
+  function emptyState(title, hint, icon = "doc") {
+    const path = icon === "chat"
+      ? "M4 5h16v10H7l-3 3V5Zm3 4h10v2H7V9Z"
+      : icon === "quote"
+        ? "M6 3h12v18l-3-2-3 2-3-2-3 2V3Zm3 5h6v2H9V8Zm0 4h6v2H9v-2Z"
+        : icon === "people"
+          ? "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 20c0-3.3 3.1-6 7-6s7 2.7 7 6H2Z"
+          : "M6 3h9l4 4v14H6V3Zm2 7h8v2H8v-2Zm0 4h8v2H8v-2Z";
+    return `<div class="empty">
+      <div class="empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg></div>
+      <strong>${esc(title)}</strong>
+      ${hint ? `<p>${esc(hint)}</p>` : ""}
+    </div>`;
+  }
+
   function renderOverview() {
     const newCount = state.enquiries.filter((e) => e.status === "NEW").length;
     const openQuotes = state.quotations.filter((q) => ["DRAFT", "INTERNAL_REVIEW", "APPROVED", "SENT"].includes(q.status));
@@ -244,7 +276,7 @@
                   </div>
                   <span class="status ${statusClass(e.status)}">${label(e.status)}</span>
                 </div>
-              </div>`).join("") : `<div class="empty">Abhi koi enquiry nahi hai.</div>`}
+              </div>`).join("") : emptyState("Abhi koi enquiry nahi hai", "Pehli enquiry add karo ya wait karo.", "chat")}
           </div>
         </div>
 
@@ -264,7 +296,7 @@
               <div class="act">
                 <div class="marker"></div>
                 <div class="txt">${esc(activityText(a))}${a.actorUser && a.actorUser.displayName ? ` <b>· ${esc(a.actorUser.displayName)}</b>` : ""}<span class="time">${timeAgo(a.createdAt)}</span></div>
-              </div>`).join("") : `<div class="empty">Abhi koi activity nahi hai.</div>`}
+              </div>`).join("") : emptyState("Abhi koi activity nahi hai", "Kaam shuru hote hi yahan dikhega.")}
           </div>
         </div>
       </div>`;
@@ -289,7 +321,7 @@
           <span>${list.length} shown</span>
         </div>
         <div class="list">
-          ${list.length ? list.map(enquiryCard).join("") : `<div class="empty">Koi enquiry nahi mili.<br />Filter badlo ya nayi enquiry banao.</div>`}
+          ${list.length ? list.map(enquiryCard).join("") : emptyState("Koi enquiry nahi mili", "Filter badlo ya nayi enquiry banao.", "chat")}
         </div>
       </div>`;
   }
@@ -367,7 +399,7 @@
                   <td class="amount">${money(q)}</td>
                   <td><span class="status ${statusClass(q.status)}">${label(q.status)}</span></td>
                   <td>${quotationNextSelect(q)}</td>
-                </tr>`).join("") : `<tr><td colspan="5"><div class="empty">No quotation found.</div></td></tr>`}
+                </tr>`).join("") : `<tr><td colspan="5">${emptyState("Koi quotation nahi mili", "Enquiry se naya quotation banao.", "quote")}</td></tr>`}
             </tbody>
           </table>
         </div>
@@ -402,7 +434,7 @@
                   <td><span class="status ${statusClass(u.status)}">${label(u.status)}</span></td>
                   <td>${can("identity:manage") && !isSelf ? `<button class="ghost small" data-toggle-user="${u.id}">${active ? "Disable" : "Enable"}</button>` : ""}</td>
                 </tr>`;
-              }).join("") : `<tr><td colspan="5"><div class="empty">No user found.</div></td></tr>`}
+              }).join("") : `<tr><td colspan="5">${emptyState("Koi user nahi mila", "Search badlo ya naya user add karo.", "people")}</td></tr>`}
             </tbody>
           </table>
         </div>
@@ -436,7 +468,7 @@
     $("#newEnquiryBtn").hidden = !can("customer-enquiry:manage");
 
     if (ui.loading) {
-      view.innerHTML = `<div class="panel"><div class="empty">Loading…</div></div>`;
+      skeleton();
       return;
     }
 
