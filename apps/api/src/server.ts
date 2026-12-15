@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { createDatabaseClient, type DatabaseClient } from "@aslam-studio/database";
 import { createSessionToken, digestSessionToken, hashPassword, parseCookies, verifyPassword } from "./security.js";
 import { validateCustomerEnquiry } from "./customer-enquiries.js";
+import { sendQuotationSentNotification } from "./notifications.js";
 
 const SESSION_COOKIE = "aslam_session";
 const WEB_DIR = process.env.WEB_DIR?.trim() || join(dirname(fileURLToPath(import.meta.url)), "../../../web");
@@ -796,6 +797,23 @@ export function createApiServer(database: DatabaseClient) {
           return saved;
         });
         send(response, 200, { quotation: updated });
+        // When a quotation moves to SENT, notify the customer (email + WhatsApp)
+        // in the background. Never block or fail the status change on errors.
+        if (nextStatus === "SENT") {
+          void (async () => {
+            try {
+              const enquiry = await database.customerEnquiry.findUnique({
+                where: { id: current.enquiryId },
+                select: { name: true, companyName: true, contactEmail: true, contactPhone: true }
+              });
+              if (enquiry) {
+                await sendQuotationSentNotification({ quotation: updated as never, enquiry });
+              }
+            } catch (error) {
+              console.error("[notify] quotation sent notification failed:", error instanceof Error ? error.message : error);
+            }
+          })();
+        }
         return;
       }
 
