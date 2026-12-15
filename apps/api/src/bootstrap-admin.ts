@@ -11,7 +11,13 @@ async function main(): Promise<void> {
   const database = createDatabaseClient(DATABASE_URL);
   try {
     const existing = await database.user.findUnique({ where: { email } });
-    if (existing) throw new Error("An account with this email already exists; bootstrap will not modify it.");
+    if (existing) {
+      if (process.env.BOOTSTRAP_ADMIN_SKIP_EXISTING === "1") {
+        process.stdout.write("Admin account already exists; skipping bootstrap.\n");
+        return;
+      }
+      throw new Error("An account with this email already exists; bootstrap will not modify it.");
+    }
     const role = await database.role.findUnique({ where: { key: "CEO" } });
     if (!role) throw new Error("CEO role is missing; apply database migrations first.");
     const passwordHash = await hashPassword(BOOTSTRAP_ADMIN_PASSWORD);

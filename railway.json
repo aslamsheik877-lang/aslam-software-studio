@@ -5,7 +5,7 @@
     "buildCommand": "npm ci --include=dev && npm run db:generate --workspace @aslam-studio/database && npm run build --workspace @aslam-studio/database && npm run build --workspace @aslam-studio/api"
   },
   "deploy": {
-    "startCommand": "npm run db:migrate:deploy --workspace @aslam-studio/database && node apps/api/dist/src/server.js",
+    "startCommand": "npm run db:migrate:deploy --workspace @aslam-studio/database && BOOTSTRAP_ADMIN_SKIP_EXISTING=1 node apps/api/dist/src/bootstrap-admin.js && node apps/api/dist/src/server.js",
     "healthcheckPath": "/health",
     "healthcheckTimeout": 120,
     "restartPolicyType": "ON_FAILURE",
