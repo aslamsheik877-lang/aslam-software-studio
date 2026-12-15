@@ -44,6 +44,11 @@ function clientIp(request: IncomingMessage): string {
   return request.socket.remoteAddress ?? "unknown";
 }
 
+function sessionCookieHeader(value: string, maxAgeSeconds: number): string {
+  const crossSite = Boolean(process.env.WEB_ORIGIN?.trim());
+  return `${SESSION_COOKIE}=${encodeURIComponent(value)}; HttpOnly; SameSite=${crossSite ? "None" : "Strict"}${crossSite ? "; Secure" : ""}; Path=/; Max-Age=${maxAgeSeconds}`;
+}
+
 function allowCustomerEnquiry(ip: string): boolean {
   const now = Date.now();
   const current = enquiryAttempts.get(ip);
@@ -148,6 +153,21 @@ export function createApiServer(database: DatabaseClient) {
     response.setHeader("x-request-id", requestId);
     const url = new URL(request.url ?? "/", "http://localhost");
     try {
+      const allowedOrigin = process.env.WEB_ORIGIN?.trim();
+      const requestOrigin = request.headers.origin;
+      if (allowedOrigin && requestOrigin && requestOrigin === allowedOrigin) {
+        response.setHeader("access-control-allow-origin", requestOrigin);
+        response.setHeader("vary", "Origin");
+        response.setHeader("access-control-allow-credentials", "true");
+        response.setHeader("access-control-allow-headers", "content-type");
+        response.setHeader("access-control-allow-methods", "GET, POST, PATCH, OPTIONS");
+      }
+      if (request.method === "OPTIONS") {
+        response.writeHead(204);
+        response.end();
+        return;
+      }
+
       if (request.method === "GET" && url.pathname === "/health") {
         await database.$queryRaw`SELECT 1`;
         send(response, 200, { status: "ok", service: "aslam-api", requestId });
@@ -177,7 +197,7 @@ export function createApiServer(database: DatabaseClient) {
         await database.authSession.create({ data: { tokenHash: digestSessionToken(token), userId: user.id, expiresAt } });
         await database.auditEvent.create({ data: { actorType: "USER", actorUserId: user.id, action: "auth.login", entityType: "user", entityId: user.id, requestId } });
         send(response, 200, { user: { id: user.id, email: user.email, displayName: user.displayName }, expiresAt: expiresAt.toISOString() }, {
-          "set-cookie": `${SESSION_COOKIE}=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800`
+          "set-cookie": sessionCookieHeader(token, 28800)
         });
         return;
       }
@@ -191,7 +211,7 @@ export function createApiServer(database: DatabaseClient) {
             await database.auditEvent.create({ data: { actorType: "USER", actorUserId: session.userId, action: "auth.logout", entityType: "user", entityId: session.userId, requestId } });
           }
         }
-        send(response, 200, { status: "logged_out" }, { "set-cookie": `${SESSION_COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0` });
+        send(response, 200, { status: "logged_out" }, { "set-cookie": sessionCookieHeader("", 0) });
         return;
       }
 
@@ -279,10 +299,100 @@ export function createApiServer(database: DatabaseClient) {
             id: true, name: true, contactEmail: true, contactPhone: true,
             companyName: true, projectType: true, requirements: true,
             requestedFeatures: true, status: true, createdAt: true, updatedAt: true,
-            _count: { select: { messages: true } }
+            _count: { select: { messages: true } },
+            messages: {
+              where: { visibility: "INTERNAL" },
+              orderBy: { createdAt: "desc" },
+              take: 20,
+              select: { id: true, body: true, createdAt: true, author: { select: { displayName: true } } }
+            }
           }
         });
         send(response, 200, { enquiries });
+        return;
+      }
+
+      if (request.method === "POST" && url.pathname === "/admin/customer-enquiries") {
+        if (!requirePermission(auth, "customer-enquiry:manage")) {
+          send(response, 403, { error: "Insufficient permission." });
+          return;
+        }
+        const body = await readJson(request);
+        const validation = validateCustomerEnquiry(body);
+        if (!validation.ok) {
+          send(response, 400, { error: validation.error });
+          return;
+        }
+        const created = await database.$transaction(async (tx) => {
+          const record = await tx.customerEnquiry.create({
+            data: { ...validation.value, source: "ADMIN" },
+            select: { id: true, status: true, createdAt: true }
+          });
+          await tx.auditEvent.create({
+            data: {
+              actorType: "USER", actorUserId: auth.userId,
+              action: "customer_enquiry.created",
+              entityType: "customer_enquiry", entityId: record.id, requestId,
+              metadata: { name: validation.value.name }
+            }
+          });
+          await tx.outboxEvent.create({
+            data: {
+              eventKey: randomUUID(), eventType: "customer.enquiry.received",
+              aggregateType: "customer_enquiry", aggregateId: record.id,
+              payload: { enquiryId: record.id }
+            }
+          });
+          return record;
+        });
+        send(response, 201, { enquiry: created });
+        return;
+      }
+
+      if (request.method === "GET" && url.pathname === "/admin/quotations") {
+        if (!requirePermission(auth, "quotation:read")) {
+          send(response, 403, { error: "Insufficient permission." });
+          return;
+        }
+        const limit = Number(url.searchParams.get("limit") ?? "100");
+        if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+          send(response, 400, { error: "Limit must be an integer between 1 and 100." });
+          return;
+        }
+        const quotations = await database.quotation.findMany({
+          orderBy: { createdAt: "desc" },
+          take: limit,
+          select: {
+            id: true, enquiryId: true, revision: true, status: true, title: true,
+            currency: true, totalAmount: true, validUntil: true, createdAt: true, updatedAt: true,
+            enquiry: { select: { id: true, name: true, companyName: true } }
+          }
+        });
+        send(response, 200, {
+          quotations: quotations.map((quotation) => ({ ...quotation, totalAmount: Number(quotation.totalAmount) }))
+        });
+        return;
+      }
+
+      if (request.method === "GET" && url.pathname === "/admin/activity") {
+        if (!["customer-enquiry:read", "quotation:read", "identity:read"].some((permission) => requirePermission(auth, permission))) {
+          send(response, 403, { error: "Insufficient permission." });
+          return;
+        }
+        const limit = Number(url.searchParams.get("limit") ?? "25");
+        if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+          send(response, 400, { error: "Limit must be an integer between 1 and 100." });
+          return;
+        }
+        const events = await database.auditEvent.findMany({
+          orderBy: { createdAt: "desc" },
+          take: limit,
+          select: {
+            id: true, action: true, entityType: true, entityId: true, metadata: true, createdAt: true,
+            actorUser: { select: { displayName: true } }
+          }
+        });
+        send(response, 200, { events });
         return;
       }
 
@@ -781,6 +891,83 @@ export function createApiServer(database: DatabaseClient) {
           select: { id: true, employeeCode: true, displayName: true, jobTitle: true, status: true, agentRole: true }
         });
         send(response, 200, { identities });
+        return;
+      }
+
+      if (request.method === "GET" && url.pathname === "/admin/users") {
+        if (!requirePermission(auth, "identity:read")) {
+          send(response, 403, { error: "Insufficient permission." });
+          return;
+        }
+        const [users, roles] = await Promise.all([
+          database.user.findMany({
+            orderBy: { createdAt: "asc" },
+            select: {
+              id: true, email: true, displayName: true, status: true, createdAt: true,
+              roles: { select: { role: { select: { key: true, name: true } } } }
+            }
+          }),
+          database.role.findMany({ orderBy: { key: "asc" }, select: { key: true, name: true } })
+        ]);
+        send(response, 200, {
+          users: users.map((user) => ({
+            id: user.id, email: user.email, displayName: user.displayName, status: user.status,
+            createdAt: user.createdAt, roles: user.roles.map((entry) => entry.role.key)
+          })),
+          roles
+        });
+        return;
+      }
+
+      const userStatusRoute = url.pathname.match(/^\/admin\/users\/([0-9a-f-]{36})\/status$/i);
+      if (request.method === "PATCH" && userStatusRoute) {
+        if (!requirePermission(auth, "identity:manage")) {
+          send(response, 403, { error: "Insufficient permission." });
+          return;
+        }
+        const userId = userStatusRoute[1]!;
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
+          send(response, 400, { error: "Invalid user ID." });
+          return;
+        }
+        const body = await readJson(request);
+        const nextStatus = typeof body.status === "string" ? body.status : "";
+        if (!["ACTIVE", "DISABLED", "SUSPENDED"].includes(nextStatus)) {
+          send(response, 400, { error: "Invalid user status." });
+          return;
+        }
+        if (userId === auth.userId && nextStatus !== "ACTIVE") {
+          send(response, 400, { error: "You cannot disable your own account." });
+          return;
+        }
+        const current = await database.user.findUnique({ where: { id: userId }, select: { id: true, status: true } });
+        if (!current) {
+          send(response, 404, { error: "User not found." });
+          return;
+        }
+        const updated = await database.$transaction(async (tx) => {
+          const saved = await tx.user.update({
+            where: { id: userId },
+            data: { status: nextStatus as never },
+            select: { id: true, email: true, displayName: true, status: true }
+          });
+          if (nextStatus !== "ACTIVE") {
+            await tx.authSession.updateMany({
+              where: { userId, revokedAt: null },
+              data: { revokedAt: new Date() }
+            });
+          }
+          await tx.auditEvent.create({
+            data: {
+              actorType: "USER", actorUserId: auth.userId,
+              action: "identity.user.status_changed",
+              entityType: "user", entityId: userId, requestId,
+              metadata: { from: current.status, to: nextStatus }
+            }
+          });
+          return saved;
+        });
+        send(response, 200, { user: updated });
         return;
       }
 

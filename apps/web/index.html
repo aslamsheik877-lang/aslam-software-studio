@@ -13,7 +13,31 @@
   <span class="blob b3"></span>
 </div>
 
-<div class="shell">
+<div class="login-screen" id="loginScreen" hidden>
+  <form class="login-card" id="loginForm" novalidate>
+    <div class="brand">
+      <div class="mark">AS</div>
+      <div class="brand-text">
+        <strong>ASLAM</strong>
+        <span>Software Studio</span>
+      </div>
+    </div>
+    <h1>Sign in</h1>
+    <p class="muted">Studio dashboard kholne ke liye apne account se login karo.</p>
+    <div class="field">
+      <label for="loginEmail">Email</label>
+      <input id="loginEmail" type="email" autocomplete="username" placeholder="you@aslamstudio.in" />
+    </div>
+    <div class="field">
+      <label for="loginPassword">Password</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" placeholder="••••••••••••" />
+    </div>
+    <p class="login-error" id="loginError" hidden></p>
+    <button class="primary login-btn" type="submit" id="loginSubmit">Sign in</button>
+  </form>
+</div>
+
+<div class="shell" id="appShell" hidden>
   <aside class="sidebar">
     <div class="brand">
       <div class="mark">AS</div>
@@ -42,18 +66,13 @@
       </button>
     </nav>
 
-    <div class="side-card">
-      <div class="side-card-title">Data mode</div>
-      <p>Demo data. Server se connected nahi hai.</p>
-      <button class="ghost small" id="resetBtn">Reset demo data</button>
-    </div>
-
     <div class="side-foot">
-      <div class="avatar">AK</div>
-      <div>
-        <strong>Aslam Khan</strong>
-        <span>Founder &amp; CEO</span>
+      <div class="avatar" id="userAvatar">AS</div>
+      <div class="who-am-i">
+        <strong id="userName">—</strong>
+        <span id="userRole">—</span>
       </div>
+      <button class="ghost small" id="logoutBtn" type="button">Logout</button>
     </div>
   </aside>
 
@@ -90,6 +109,7 @@
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
+<script src="config.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

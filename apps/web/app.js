@@ -1,109 +1,46 @@
-/* ASLAM Studio — control room (demo data, saved in this browser) */
+/* ASLAM Studio — control room (live API) */
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "aslam-studio-dashboard-v1";
+  const API_BASE = (window.ASLAM_API_BASE || "").replace(/\/$/, "");
 
-  const ENQUIRY_STATUSES = ["NEW", "QUALIFYING", "DEMO_IN_PROGRESS", "DEMO_READY", "QUOTED", "AWAITING_ADVANCE", "APPROVED", "DECLINED"];
-  const QUOTATION_STATUSES = ["DRAFT", "INTERNAL_REVIEW", "APPROVED", "SENT", "ACCEPTED", "DECLINED", "EXPIRED"];
-  const ROLES = ["CEO", "COO", "SALES", "DEVELOPER", "QA", "SUPPORT"];
+  const ENQUIRY_STATUSES = [
+    "NEW", "QUALIFYING", "DEMO_IN_PROGRESS", "DEMO_READY", "QUOTED",
+    "AWAITING_ADVANCE", "APPROVED", "DECLINED", "CONVERTED", "CLOSED"
+  ];
+  const QUOTATION_FLOW = {
+    DRAFT: ["INTERNAL_REVIEW"],
+    INTERNAL_REVIEW: ["DRAFT", "APPROVED"],
+    APPROVED: ["SENT"],
+    SENT: ["ACCEPTED", "DECLINED", "EXPIRED"]
+  };
   const PROJECT_TYPES = ["Website", "Mobile app", "Web app", "E-commerce", "AI automation", "Other"];
 
-  const seed = () => ({
-    enquiries: [
-      {
-        id: "e1", name: "Rohit Mehra", company: "Mehra Textiles", email: "rohit@mehratextiles.in", phone: "+91 98200 11223",
-        projectType: "E-commerce", status: "NEW", createdAt: daysAgo(0),
-        requirements: "We sell sarees wholesale. We need an online store with stock, GST bill and delivery tracking.",
-        features: ["Product catalogue", "UPI payments", "GST invoice", "Delivery tracking"],
-        notes: []
-      },
-      {
-        id: "e2", name: "Fatima Sheikh", company: "GreenLeaf Clinic", email: "fatima@greenleafclinic.com", phone: "+91 99300 44556",
-        projectType: "Web app", status: "QUALIFYING", createdAt: daysAgo(1),
-        requirements: "Appointment booking for 3 clinics, doctor timings, SMS reminder to patients and a small billing screen.",
-        features: ["Booking calendar", "SMS reminders", "Patient records"],
-        notes: [{ body: "Budget 80k-1.2L. Wants it live in 6 weeks.", author: "Aslam Khan", at: daysAgo(1) }]
-      },
-      {
-        id: "e3", name: "Arjun Nair", company: "Nair Logistics", email: "arjun@nairlogistics.co.in", phone: null,
-        projectType: "Web app", status: "DEMO_IN_PROGRESS", createdAt: daysAgo(2),
-        requirements: "Track our 40 trucks, driver app, and a live map for the office team. Existing Excel sheets must be imported.",
-        features: ["Live map", "Driver app", "Excel import"],
-        notes: [{ body: "Demo build started. Map screen first, then Excel import.", author: "Aslam Khan", at: daysAgo(1) }]
-      },
-      {
-        id: "e4", name: "Priya Deshmukh", company: "Deshmukh Interiors", email: "priya@deshmukhinteriors.in", phone: "+91 97300 88990",
-        projectType: "Website", status: "QUOTED", createdAt: daysAgo(4),
-        requirements: "Portfolio website with 30 project photos, contact form and WhatsApp button. Should load fast on mobile.",
-        features: ["Gallery", "Contact form", "WhatsApp"],
-        notes: [{ body: "Quote sent. Follow up on Friday.", author: "Aslam Khan", at: daysAgo(2) }]
-      },
-      {
-        id: "e5", name: "Imran Qureshi", company: "Qureshi Motors", email: "imran@qureshimotors.in", phone: "+91 99870 12345",
-        projectType: "AI automation", status: "AWAITING_ADVANCE", createdAt: daysAgo(6),
-        requirements: "An AI helper on WhatsApp to answer spare part price questions and send the lead to our sales team.",
-        features: ["WhatsApp bot", "Price lookup", "Lead push"],
-        notes: [{ body: "Advance 40% asked. Waiting for payment.", author: "Aslam Khan", at: daysAgo(3) }]
-      },
-      {
-        id: "e6", name: "Sneha Kapoor", company: "Kapoor Academy", email: "sneha@kapooracademy.com", phone: null,
-        projectType: "Mobile app", status: "APPROVED", createdAt: daysAgo(9),
-        requirements: "Course app for 500 students: video lessons, notes download, test series and fee reminder.",
-        features: ["Video lessons", "Test series", "Fee reminder"],
-        notes: [{ body: "Advance received. Project started.", author: "Aslam Khan", at: daysAgo(5) }]
-      }
-    ],
-    quotations: [
-      { id: "q1", enquiryId: "e2", number: "QT-2026-014", amount: 95000, status: "DRAFT", createdAt: daysAgo(0) },
-      { id: "q2", enquiryId: "e3", number: "QT-2026-013", amount: 240000, status: "APPROVED", createdAt: daysAgo(2) },
-      { id: "q3", enquiryId: "e4", number: "QT-2026-012", amount: 48000, status: "SENT", createdAt: daysAgo(3) },
-      { id: "q4", enquiryId: "e5", number: "QT-2026-011", amount: 165000, status: "SENT", createdAt: daysAgo(5) },
-      { id: "q5", enquiryId: "e6", number: "QT-2026-009", amount: 320000, status: "ACCEPTED", createdAt: daysAgo(8) }
-    ],
-    users: [
-      { id: "u1", name: "Aslam Khan", email: "aslam@aslamstudio.in", role: "CEO", status: "ACTIVE" },
-      { id: "u2", name: "Nadia Ansari", email: "nadia@aslamstudio.in", role: "COO", status: "ACTIVE" },
-      { id: "u3", name: "Vikram Rao", email: "vikram@aslamstudio.in", role: "SALES", status: "ACTIVE" },
-      { id: "u4", name: "Sana Ali", email: "sana@aslamstudio.in", role: "DEVELOPER", status: "INACTIVE" }
-    ],
-    activity: [
-      { text: "Demo data loaded", at: daysAgo(0) }
-    ]
-  });
-
-  function daysAgo(n) {
-    const d = new Date();
-    d.setDate(d.getDate() - n);
-    return d.toISOString();
-  }
-
-  let state = load();
-  let ui = { tab: "overview", search: "", filter: "ALL" };
+  const state = {
+    user: null, permissions: [],
+    enquiries: [], quotations: [], users: [], roles: [], activity: []
+  };
+  const ui = { tab: "overview", search: "", filter: "ALL", loading: true };
 
   const $ = (sel) => document.querySelector(sel);
   const view = $("#view");
+  const loginScreen = $("#loginScreen");
+  const appShell = $("#appShell");
+  const modal = $("#modal");
+  const modalFields = $("#modalFields");
 
-  function load() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return seed();
-      const parsed = JSON.parse(raw);
-      if (!parsed || !Array.isArray(parsed.enquiries)) return seed();
-      return parsed;
-    } catch {
-      return seed();
-    }
-  }
-
-  function save() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* ignore */ }
-  }
+  /* ---------- helpers ---------- */
 
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const inr = (n) => "₹" + Number(n).toLocaleString("en-IN");
-  const label = (s) => s.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
-  const initials = (name) => name.split(/\s+/).slice(0, 2).map((p) => p[0] || "").join("").toUpperCase();
+  const label = (s) => String(s ?? "").replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+  const initials = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).map((p) => p[0] || "").join("").toUpperCase();
+  const can = (permission) => state.permissions.includes(permission);
+
+  function money(q) {
+    if (!q.currency || q.currency === "INR") return inr(q.amount);
+    return q.currency + " " + Number(q.amount).toLocaleString("en-IN");
+  }
 
   function timeAgo(iso) {
     const diff = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -122,10 +59,126 @@
     setTimeout(() => el.remove(), 3200);
   }
 
-  function logActivity(text) {
-    state.activity.unshift({ text, at: new Date().toISOString() });
-    state.activity = state.activity.slice(0, 40);
+  /* ---------- API ---------- */
+
+  async function api(path, options = {}) {
+    let response;
+    try {
+      response = await fetch(API_BASE + path, {
+        method: options.method || "GET",
+        credentials: "include",
+        headers: options.body ? { "content-type": "application/json" } : undefined,
+        body: options.body ? JSON.stringify(options.body) : undefined
+      });
+    } catch {
+      throw new Error("Server se connection nahi hua. API chal rahi hai ya nahi, check karo.");
+    }
+    let data = null;
+    try { data = await response.json(); } catch { /* empty body */ }
+    if (response.status === 401 && !options.noAuth) {
+      showLogin("Session khatam ho gaya. Dobara login karo.");
+      throw new Error("Login zaroori hai.");
+    }
+    if (!response.ok) throw new Error((data && data.error) || `Request failed (${response.status})`);
+    return data;
   }
+
+  function mapEnquiry(e) {
+    return {
+      id: e.id, name: e.name, company: e.companyName || "", email: e.contactEmail || "",
+      phone: e.contactPhone || "", projectType: e.projectType, requirements: e.requirements,
+      features: Array.isArray(e.requestedFeatures) ? e.requestedFeatures : [],
+      status: e.status, createdAt: e.createdAt,
+      notes: (e.messages || []).map((m) => ({ body: m.body, author: (m.author && m.author.displayName) || "—", at: m.createdAt }))
+    };
+  }
+
+  function mapQuotation(q) {
+    return {
+      id: q.id, enquiryId: q.enquiryId, title: q.title, revision: q.revision,
+      status: q.status, amount: Number(q.totalAmount), currency: q.currency,
+      createdAt: q.createdAt, customerName: q.enquiry ? q.enquiry.name : "—",
+      company: q.enquiry ? (q.enquiry.companyName || "") : ""
+    };
+  }
+
+  async function loadEnquiries() {
+    if (!can("customer-enquiry:read")) { state.enquiries = []; return; }
+    const data = await api("/admin/customer-enquiries?limit=100");
+    state.enquiries = (data.enquiries || []).map(mapEnquiry);
+  }
+
+  async function loadQuotations() {
+    if (!can("quotation:read")) { state.quotations = []; return; }
+    const data = await api("/admin/quotations?limit=100");
+    state.quotations = (data.quotations || []).map(mapQuotation);
+  }
+
+  async function loadUsers() {
+    if (!can("identity:read")) { state.users = []; state.roles = []; return; }
+    const data = await api("/admin/users");
+    state.users = data.users || [];
+    state.roles = data.roles || [];
+  }
+
+  async function loadActivity() {
+    try {
+      const data = await api("/admin/activity?limit=25");
+      state.activity = data.events || [];
+    } catch { state.activity = []; }
+  }
+
+  async function loadAll() {
+    await Promise.all([loadEnquiries(), loadQuotations(), loadUsers(), loadActivity()]);
+  }
+
+  /* ---------- session ---------- */
+
+  function applySession(user) {
+    state.user = user;
+    state.permissions = Array.isArray(user && user.permissions) ? user.permissions : [];
+    const name = (user && user.displayName) || "User";
+    $("#userName").textContent = name;
+    $("#userRole").textContent = (user && user.roles && user.roles.length) ? user.roles.map(label).join(", ") : "No role";
+    $("#userAvatar").textContent = initials(name);
+  }
+
+  function showLogin(message) {
+    appShell.hidden = true;
+    loginScreen.hidden = false;
+    const error = $("#loginError");
+    error.hidden = !message;
+    if (message) error.textContent = message;
+    $("#loginPassword").value = "";
+    setTimeout(() => $("#loginEmail").focus(), 30);
+  }
+
+  function showApp() {
+    loginScreen.hidden = true;
+    appShell.hidden = false;
+  }
+
+  /* ---------- activity ---------- */
+
+  function activityText(event) {
+    const m = event.metadata || {};
+    switch (event.action) {
+      case "auth.login": return "Login hua";
+      case "auth.logout": return "Logout hua";
+      case "customer_enquiry.created": return "Nayi enquiry aayi" + (m.name ? ` (${m.name})` : "");
+      case "customer_enquiry.status_changed": return `Enquiry status ${label(m.from)} → ${label(m.to)}`;
+      case "customer_enquiry.internal_note_added": return "Enquiry par internal note juda";
+      case "quotation.draft_created": return "Naya quotation draft bana" + (m.totalAmount ? ` (${inr(Number(m.totalAmount))})` : "");
+      case "quotation.status_changed": return `Quotation ${label(m.from)} → ${label(m.to)}`;
+      case "identity.user.created": return "Naya user bana" + (m.roleKey ? ` (${m.roleKey})` : "");
+      case "identity.user.status_changed": return `User status ${label(m.from)} → ${label(m.to)}`;
+      default: return event.action.replace(/[._]/g, " ");
+    }
+  }
+
+  /* ---------- views ---------- */
+
+  function statusClass(s) { return "s-" + s; }
 
   function enquiryById(id) { return state.enquiries.find((e) => e.id === id); }
 
@@ -133,19 +186,9 @@
     const q = ui.search.trim().toLowerCase();
     return state.enquiries
       .filter((e) => ui.filter === "ALL" || e.status === ui.filter)
-      .filter((e) => !q || [e.name, e.company, e.projectType, e.requirements].join(" ").toLowerCase().includes(q))
+      .filter((e) => !q || [e.name, e.company, e.projectType, e.requirements, e.email].join(" ").toLowerCase().includes(q))
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   }
-
-  function statusClass(s) { return "s-" + s; }
-
-  function statusSelect(value, options, onClass) {
-    return `<select class="${onClass}" data-status-select>
-      ${options.map((o) => `<option value="${o}"${o === value ? " selected" : ""}>${label(o)}</option>`).join("")}
-    </select>`;
-  }
-
-  /* ---------- views ---------- */
 
   function renderOverview() {
     const newCount = state.enquiries.filter((e) => e.status === "NEW").length;
@@ -163,7 +206,7 @@
         <div class="stat">
           <div class="label">New enquiries</div>
           <div class="value">${newCount}</div>
-          <div class="hint"><b>${state.enquiries.length}</b> total this month</div>
+          <div class="hint"><b>${state.enquiries.length}</b> total</div>
         </div>
         <div class="stat">
           <div class="label">Open quotations</div>
@@ -172,8 +215,8 @@
         </div>
         <div class="stat">
           <div class="label">Team members</div>
-          <div class="value">${activeUsers}</div>
-          <div class="hint">${state.users.length - activeUsers} inactive</div>
+          <div class="value">${can("identity:read") ? activeUsers : "—"}</div>
+          <div class="hint">${can("identity:read") ? `${state.users.length - activeUsers} inactive` : "No access"}</div>
         </div>
         <div class="stat">
           <div class="label">Won work</div>
@@ -189,19 +232,19 @@
             <button class="ghost small" data-tab="enquiries">See all</button>
           </div>
           <div class="list">
-            ${recent.map((e) => `
+            ${recent.length ? recent.map((e) => `
               <div class="item">
                 <div class="item-top">
                   <div class="who">
                     <div class="initials">${esc(initials(e.name))}</div>
                     <div>
                       <h3>${esc(e.name)}</h3>
-                      <div class="meta">${esc(e.company)}<span class="dot">•</span>${esc(e.projectType)}</div>
+                      <div class="meta">${esc(e.company || "—")}<span class="dot">•</span>${esc(e.projectType)}</div>
                     </div>
                   </div>
                   <span class="status ${statusClass(e.status)}">${label(e.status)}</span>
                 </div>
-              </div>`).join("")}
+              </div>`).join("") : `<div class="empty">Abhi koi enquiry nahi hai.</div>`}
           </div>
         </div>
 
@@ -217,11 +260,11 @@
           </div>
           <div class="panel-head" style="margin-top:20px"><h2>Activity</h2></div>
           <div class="activity">
-            ${state.activity.slice(0, 8).map((a) => `
+            ${state.activity.length ? state.activity.slice(0, 12).map((a) => `
               <div class="act">
                 <div class="marker"></div>
-                <div class="txt">${esc(a.text)}<span class="time">${timeAgo(a.at)}</span></div>
-              </div>`).join("")}
+                <div class="txt">${esc(activityText(a))}${a.actorUser && a.actorUser.displayName ? ` <b>· ${esc(a.actorUser.displayName)}</b>` : ""}<span class="time">${timeAgo(a.createdAt)}</span></div>
+              </div>`).join("") : `<div class="empty">Abhi koi activity nahi hai.</div>`}
           </div>
         </div>
       </div>`;
@@ -252,6 +295,7 @@
   }
 
   function enquiryCard(e) {
+    const manage = can("customer-enquiry:manage");
     return `
       <div class="item" data-enquiry="${e.id}">
         <div class="item-top">
@@ -266,30 +310,43 @@
         </div>
 
         <p class="req">${esc(e.requirements)}</p>
-        ${e.features && e.features.length ? `<div class="tags">${e.features.map((f) => `<span class="tag">${esc(f)}</span>`).join("")}</div>` : ""}
+        ${e.features.length ? `<div class="tags">${e.features.map((f) => `<span class="tag">${esc(f)}</span>`).join("")}</div>` : ""}
 
         <div class="item-actions">
-          ${statusSelect(e.status, ENQUIRY_STATUSES, "row-select")}
-          <button class="ghost small" data-note="${e.id}">Add note</button>
-          <button class="ghost small" data-quote="${e.id}">New quotation</button>
-          <span class="muted" style="margin-left:auto;font-size:12px">${e.projectType} · ${timeAgo(e.createdAt)}</span>
+          ${manage ? `
+            <select class="row-select" data-enquiry-status="${e.id}">
+              ${ENQUIRY_STATUSES.map((o) => `<option value="${o}"${o === e.status ? " selected" : ""}>${label(o)}</option>`).join("")}
+            </select>
+            <button class="ghost small" data-note="${e.id}">Add note</button>
+            ${can("quotation:manage") ? `<button class="ghost small" data-quote="${e.id}">New quotation</button>` : ""}
+          ` : `<span class="muted" style="font-size:12px">View only</span>`}
+          <span class="muted" style="margin-left:auto;font-size:12px">${esc(e.projectType)} · ${timeAgo(e.createdAt)}</span>
         </div>
 
-        ${e.notes && e.notes.length ? `
+        ${e.notes.length ? `
           <div class="notes">
             ${e.notes.map((n) => `<div class="note"><b>${esc(n.author)}</b> · <span class="time">${timeAgo(n.at)}</span><br />${esc(n.body)}</div>`).join("")}
           </div>` : ""}
       </div>`;
   }
 
+  function quotationNextSelect(q) {
+    const next = (QUOTATION_FLOW[q.status] || []).filter((s) =>
+      s === "APPROVED" ? can("quotation:approve") : can("quotation:manage")
+    );
+    if (!next.length) return `<span class="muted" style="font-size:12px">No next step</span>`;
+    return `<select class="row-select" data-quotation-status="${q.id}">
+      <option value="" selected>Move to…</option>
+      ${next.map((s) => `<option value="${s}">${label(s)}</option>`).join("")}
+    </select>`;
+  }
+
   function renderQuotations() {
-    const rows = state.quotations
-      .map((q) => ({ q, e: enquiryById(q.enquiryId) }))
-      .filter(({ q, e }) => {
-        const hay = [q.number, e ? e.name : "", e ? e.company : ""].join(" ").toLowerCase();
-        const search = ui.search.trim().toLowerCase();
-        return !search || hay.includes(search);
-      });
+    const search = ui.search.trim().toLowerCase();
+    const rows = state.quotations.filter((q) => {
+      const hay = [q.title, q.customerName, q.company].join(" ").toLowerCase();
+      return !search || hay.includes(search);
+    });
 
     view.innerHTML = `
       <div class="panel">
@@ -303,13 +360,13 @@
               <tr><th>Quote</th><th>Customer</th><th>Amount</th><th>Status</th><th>Change</th></tr>
             </thead>
             <tbody>
-              ${rows.length ? rows.map(({ q, e }) => `
+              ${rows.length ? rows.map((q) => `
                 <tr>
-                  <td><strong>${esc(q.number)}</strong><br /><span class="muted" style="font-size:12px">${timeAgo(q.createdAt)}</span></td>
-                  <td>${esc(e ? e.name : "—")}<br /><span class="muted" style="font-size:12px">${esc(e ? e.company : "")}</span></td>
-                  <td class="amount">${inr(q.amount)}</td>
+                  <td><strong>${esc(q.title)}</strong><br /><span class="muted" style="font-size:12px">v${esc(q.revision)} · ${timeAgo(q.createdAt)}</span></td>
+                  <td>${esc(q.customerName)}<br /><span class="muted" style="font-size:12px">${esc(q.company)}</span></td>
+                  <td class="amount">${money(q)}</td>
                   <td><span class="status ${statusClass(q.status)}">${label(q.status)}</span></td>
-                  <td>${statusSelect(q.status, QUOTATION_STATUSES, "row-select")}</td>
+                  <td>${quotationNextSelect(q)}</td>
                 </tr>`).join("") : `<tr><td colspan="5"><div class="empty">No quotation found.</div></td></tr>`}
             </tbody>
           </table>
@@ -319,26 +376,33 @@
 
   function renderUsers() {
     const search = ui.search.trim().toLowerCase();
-    const rows = state.users.filter((u) => !search || [u.name, u.email, u.role].join(" ").toLowerCase().includes(search));
+    const rows = state.users.filter((u) => {
+      const hay = [u.displayName, u.email, (u.roles || []).join(" ")].join(" ").toLowerCase();
+      return !search || hay.includes(search);
+    });
 
     view.innerHTML = `
       <div class="panel">
         <div class="panel-head">
           <h2>Team</h2>
-          <button class="primary" data-add-user>+ Add user</button>
+          ${can("identity:manage") ? `<button class="primary" data-add-user>+ Add user</button>` : ""}
         </div>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead>
             <tbody>
-              ${rows.length ? rows.map((u) => `
+              ${rows.length ? rows.map((u) => {
+                const isSelf = state.user && u.id === state.user.userId;
+                const active = u.status === "ACTIVE";
+                return `
                 <tr>
-                  <td>${esc(u.name)}</td>
-                  <td class="muted">${esc(u.email)}</td>
-                  <td><span class="tag">${esc(u.role)}</span></td>
+                  <td>${esc(u.displayName)}${isSelf ? ` <span class="muted" style="font-size:12px">(you)</span>` : ""}</td>
+                  <td class="muted">${esc(u.email || "—")}</td>
+                  <td>${(u.roles || []).map((r) => `<span class="tag">${esc(r)}</span>`).join(" ") || "—"}</td>
                   <td><span class="status ${statusClass(u.status)}">${label(u.status)}</span></td>
-                  <td><button class="ghost small" data-toggle-user="${u.id}">${u.status === "ACTIVE" ? "Disable" : "Enable"}</button></td>
-                </tr>`).join("") : `<tr><td colspan="5"><div class="empty">No user found.</div></td></tr>`}
+                  <td>${can("identity:manage") && !isSelf ? `<button class="ghost small" data-toggle-user="${u.id}">${active ? "Disable" : "Enable"}</button>` : ""}</td>
+                </tr>`;
+              }).join("") : `<tr><td colspan="5"><div class="empty">No user found.</div></td></tr>`}
             </tbody>
           </table>
         </div>
@@ -352,24 +416,38 @@
       quotations: ["Quotations", "Quotation banao aur status aage badhao."],
       users: ["Team", "Users aur unke roles."]
     };
+
+    const tabAllowed = {
+      overview: true,
+      enquiries: can("customer-enquiry:read"),
+      quotations: can("quotation:read"),
+      users: can("identity:read")
+    };
+    document.querySelectorAll(".nav-item").forEach((btn) => {
+      const tab = btn.dataset.tab;
+      btn.hidden = !tabAllowed[tab];
+      btn.classList.toggle("active", tab === ui.tab);
+    });
+    if (!tabAllowed[ui.tab]) ui.tab = "overview";
+
     $("#pageTitle").textContent = titles[ui.tab][0];
     $("#pageSub").textContent = titles[ui.tab][1];
     $("#navEnquiryCount").textContent = state.enquiries.filter((e) => e.status === "NEW").length;
+    $("#newEnquiryBtn").hidden = !can("customer-enquiry:manage");
 
-    document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.tab === ui.tab));
+    if (ui.loading) {
+      view.innerHTML = `<div class="panel"><div class="empty">Loading…</div></div>`;
+      return;
+    }
 
     if (ui.tab === "overview") renderOverview();
     else if (ui.tab === "enquiries") renderEnquiries();
     else if (ui.tab === "quotations") renderQuotations();
     else renderUsers();
-
-    save();
   }
 
   /* ---------- modal ---------- */
 
-  const modal = $("#modal");
-  const modalFields = $("#modalFields");
   let onSave = null;
 
   function openModal({ title, hint, fields, saveLabel, submit }) {
@@ -383,10 +461,10 @@
       }
       if (f.type === "select") {
         return `<div class="field"><label for="f-${f.name}">${esc(f.label)}</label>
-          <select id="f-${f.name}" name="${f.name}">${f.options.map((o) => `<option value="${esc(o)}"${o === f.value ? " selected" : ""}>${esc(label(o))}</option>`).join("")}</select></div>`;
+          <select id="f-${f.name}" name="${f.name}">${f.options.map((o) => `<option value="${esc(o)}"${o === f.value ? " selected" : ""}>${esc(f.optionLabel ? f.optionLabel(o) : label(o))}</option>`).join("")}</select></div>`;
       }
       return `<div class="field"><label for="f-${f.name}">${esc(f.label)}</label>
-        <input id="f-${f.name}" name="${f.name}" type="${f.type || "text"}" value="${esc(f.value || "")}" placeholder="${esc(f.placeholder || "")}" /></div>`;
+        <input id="f-${f.name}" name="${f.name}" type="${f.type || "text"}" value="${esc(f.value || "")}" placeholder="${esc(f.placeholder || "")}" autocomplete="off" /></div>`;
     }).join("");
     onSave = submit;
     modal.showModal();
@@ -394,83 +472,113 @@
     if (first) first.focus();
   }
 
-  $("#modalForm").addEventListener("submit", (event) => {
+  $("#modalForm").addEventListener("submit", async (event) => {
     const value = event.submitter ? event.submitter.value : "cancel";
     if (value !== "save") return;
+    event.preventDefault();
     const data = {};
     modalFields.querySelectorAll("input, textarea, select").forEach((el) => { data[el.name] = el.value; });
-    const result = onSave ? onSave(data) : null;
-    if (result === false) {
-      event.preventDefault();
-      modal.showModal();
+    const saveBtn = $("#modalSave");
+    saveBtn.disabled = true;
+    try {
+      const result = await onSave(data);
+      if (result !== false) modal.close();
+    } catch (error) {
+      toast(error.message || "Kuch galat hua.", true);
+    } finally {
+      saveBtn.disabled = false;
     }
   });
 
   /* ---------- actions ---------- */
 
-  document.addEventListener("change", (event) => {
-    const select = event.target.closest("[data-status-select]");
-    if (!select) return;
-
-    const card = select.closest("[data-enquiry]");
-    if (card) {
-      const e = enquiryById(card.dataset.enquiry);
+  document.addEventListener("change", async (event) => {
+    const enquirySelect = event.target.closest("[data-enquiry-status]");
+    if (enquirySelect) {
+      const e = enquiryById(enquirySelect.dataset.enquiryStatus);
       if (!e) return;
+      const next = enquirySelect.value;
       const from = e.status;
-      e.status = select.value;
-      logActivity(`<b>${esc(e.name)}</b> ka status ${label(from)} → ${label(select.value)}`);
-      toast(`${e.name}: ${label(select.value)}`);
-      render();
+      if (next === from) return;
+      enquirySelect.disabled = true;
+      try {
+        await api(`/admin/customer-enquiries/${e.id}/status`, { method: "PATCH", body: { status: next } });
+        e.status = next;
+        await loadActivity();
+        toast(`${e.name}: ${label(next)}`);
+        render();
+      } catch (error) {
+        enquirySelect.value = from;
+        toast(error.message, true);
+      } finally {
+        enquirySelect.disabled = false;
+      }
       return;
     }
 
-    const row = select.closest("tr");
-    if (row) {
-      const number = row.querySelector("strong")?.textContent || "";
-      const q = state.quotations.find((x) => x.number === number);
+    const quotationSelect = event.target.closest("[data-quotation-status]");
+    if (quotationSelect) {
+      const q = state.quotations.find((x) => x.id === quotationSelect.dataset.quotationStatus);
       if (!q) return;
-      const from = q.status;
-      q.status = select.value;
-      logActivity(`Quotation <b>${esc(q.number)}</b> ${label(from)} → ${label(select.value)}`);
-      toast(`${q.number}: ${label(select.value)}`);
-      render();
+      const next = quotationSelect.value;
+      if (!next) return;
+      quotationSelect.disabled = true;
+      try {
+        await api(`/admin/quotations/${q.id}/status`, { method: "PATCH", body: { status: next } });
+        toast(`${q.title}: ${label(next)}`);
+        await Promise.all([loadQuotations(), loadActivity()]);
+        render();
+      } catch (error) {
+        quotationSelect.value = "";
+        toast(error.message, true);
+      } finally {
+        quotationSelect.disabled = false;
+      }
     }
   });
 
   $("#newEnquiryBtn").addEventListener("click", () => {
     openModal({
       title: "New enquiry",
-      hint: "Customer ki detail bharo. Ye demo me sirf is browser me save hoti hai.",
+      hint: "Customer ki detail bharo. Server par save hogi.",
       saveLabel: "Create",
       fields: [
         { name: "name", label: "Customer name", placeholder: "Full name" },
         { name: "company", label: "Company" },
         { name: "email", label: "Email", type: "email" },
+        { name: "phone", label: "Phone", placeholder: "+91 …" },
         { name: "projectType", label: "Project type", type: "select", options: PROJECT_TYPES, value: "Website" },
         { name: "requirements", label: "Requirements (20+ characters)", type: "textarea", placeholder: "Kya banana hai?" }
       ],
-      submit: (data) => {
-        if (!data.name || data.name.trim().length < 2) { toast("Name likho.", true); return false; }
-        if (!data.email || !data.email.includes("@")) { toast("Valid email likho.", true); return false; }
-        if (!data.requirements || data.requirements.trim().length < 20) { toast("Requirements me kam se kam 20 characters likho.", true); return false; }
-        state.enquiries.unshift({
-          id: "e" + Date.now(), name: data.name.trim(), company: data.company.trim(),
-          email: data.email.trim(), phone: null, projectType: data.projectType,
-          requirements: data.requirements.trim(), features: [], status: "NEW",
-          createdAt: new Date().toISOString(), notes: []
+      submit: async (data) => {
+        const name = (data.name || "").trim();
+        const email = (data.email || "").trim();
+        const phone = (data.phone || "").trim();
+        const requirements = (data.requirements || "").trim();
+        if (name.length < 2) { toast("Name likho (2+ characters).", true); return false; }
+        if (!email && !phone) { toast("Email ya phone me se ek zaroori hai.", true); return false; }
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast("Valid email likho.", true); return false; }
+        if (requirements.length < 20) { toast("Requirements me kam se kam 20 characters likho.", true); return false; }
+        await api("/admin/customer-enquiries", {
+          method: "POST",
+          body: {
+            name, contactEmail: email || null, contactPhone: phone || null,
+            companyName: (data.company || "").trim() || null, projectType: data.projectType,
+            requirements, requestedFeatures: []
+          }
         });
-        logActivity(`Nayi enquiry: <b>${esc(data.name.trim())}</b>`);
         toast("Enquiry add hui.");
+        await Promise.all([loadEnquiries(), loadActivity()]);
         render();
         return true;
       }
     });
   });
 
-  view.addEventListener("click", (event) => {
+  view.addEventListener("click", async (event) => {
     const target = event.target.closest("button, [data-tab]");
 
-    if (target?.dataset.tab) { ui.tab = target.dataset.tab; render(); return; }
+    if (target && target.dataset.tab) { ui.tab = target.dataset.tab; render(); return; }
 
     const filter = event.target.closest("[data-filter]");
     if (filter) { ui.filter = filter.dataset.filter; render(); return; }
@@ -478,15 +586,19 @@
     const noteBtn = event.target.closest("[data-note]");
     if (noteBtn) {
       const e = enquiryById(noteBtn.dataset.note);
+      if (!e) return;
       openModal({
-        title: "Internal note", hint: `Customer: ${e ? e.name : ""}. Ye note customer ko nahi dikhta.`,
+        title: "Internal note", hint: `Customer: ${e.name}. Ye note customer ko nahi dikhta.`,
         saveLabel: "Add note",
         fields: [{ name: "body", label: "Note", type: "textarea", placeholder: "Kya baat hui?" }],
-        submit: (data) => {
-          if (!data.body || !data.body.trim()) { toast("Note khali hai.", true); return false; }
-          e.notes.unshift({ body: data.body.trim(), author: "Aslam Khan", at: new Date().toISOString() });
-          logActivity(`<b>${esc(e.name)}</b> par note juda`);
+        submit: async (data) => {
+          const body = (data.body || "").trim();
+          if (!body) { toast("Note khali hai.", true); return false; }
+          const created = await api(`/admin/customer-enquiries/${e.id}/messages`, { method: "POST", body: { body } });
+          const msg = created.message;
+          e.notes.unshift({ body: msg.body, author: (msg.author && msg.author.displayName) || (state.user && state.user.displayName) || "—", at: msg.createdAt });
           toast("Note add hua.");
+          await loadActivity();
           render();
           return true;
         }
@@ -497,24 +609,31 @@
     const quoteBtn = event.target.closest("[data-quote]");
     if (quoteBtn) {
       const e = enquiryById(quoteBtn.dataset.quote);
+      if (!e) return;
       openModal({
-        title: "New quotation", hint: `Customer: ${e ? e.name : ""}`,
+        title: "New quotation", hint: `Customer: ${e.name}. Naya quotation DRAFT me banega.`,
         saveLabel: "Create quote",
         fields: [
-          { name: "amount", label: "Amount (₹)", type: "number", placeholder: "50000" },
-          { name: "status", label: "Status", type: "select", options: QUOTATION_STATUSES, value: "DRAFT" }
+          { name: "title", label: "Title", placeholder: "Jaise: E-commerce store — Phase 1" },
+          { name: "scopeSummary", label: "Scope summary (10+ characters)", type: "textarea", placeholder: "Kya-kya include hai?" },
+          { name: "amount", label: "Amount (₹)", type: "number", placeholder: "50000" }
         ],
-        submit: (data) => {
+        submit: async (data) => {
+          const title = (data.title || "").trim();
+          const scopeSummary = (data.scopeSummary || "").trim();
           const amount = Number(data.amount);
+          if (title.length < 3) { toast("Title likho (3+ characters).", true); return false; }
+          if (scopeSummary.length < 10) { toast("Scope summary me kam se kam 10 characters likho.", true); return false; }
           if (!amount || amount <= 0) { toast("Sahi amount likho.", true); return false; }
-          const nextNumber = "QT-2026-" + String(15 + state.quotations.length).padStart(3, "0");
-          state.quotations.unshift({
-            id: "q" + Date.now(), enquiryId: e.id, number: nextNumber,
-            amount, status: data.status, createdAt: new Date().toISOString()
+          await api(`/admin/customer-enquiries/${e.id}/quotations`, {
+            method: "POST",
+            body: {
+              title, currency: "INR", scopeSummary,
+              items: [{ description: title.slice(0, 500), quantity: 1, unitPrice: amount }]
+            }
           });
-          if (e.status !== "QUOTED" && e.status !== "APPROVED") e.status = "QUOTED";
-          logActivity(`Quotation <b>${nextNumber}</b> bana (${inr(amount)})`);
-          toast("Quotation add hui.");
+          toast("Quotation draft bana.");
+          await Promise.all([loadQuotations(), loadActivity()]);
           render();
           return true;
         }
@@ -524,19 +643,25 @@
 
     if (event.target.closest("[data-add-user]")) {
       openModal({
-        title: "Add user", hint: "Naya user aur uska role.",
+        title: "Add user", hint: "Naya user aur uska role. Password 12+ characters ka ho.",
         saveLabel: "Add user",
         fields: [
           { name: "name", label: "Full name" },
           { name: "email", label: "Email", type: "email" },
-          { name: "role", label: "Role", type: "select", options: ROLES, value: "SALES" }
+          { name: "password", label: "Password (12+ characters)", type: "password" },
+          { name: "role", label: "Role", type: "select", options: state.roles.map((r) => r.key), value: state.roles.length ? state.roles[0].key : "" }
         ],
-        submit: (data) => {
-          if (!data.name || !data.name.trim()) { toast("Name likho.", true); return false; }
-          if (!data.email || !data.email.includes("@")) { toast("Valid email likho.", true); return false; }
-          state.users.push({ id: "u" + Date.now(), name: data.name.trim(), email: data.email.trim(), role: data.role, status: "ACTIVE" });
-          logActivity(`User <b>${esc(data.name.trim())}</b> add hua (${esc(data.role)})`);
+        submit: async (data) => {
+          const displayName = (data.name || "").trim();
+          const email = (data.email || "").trim();
+          const password = data.password || "";
+          if (!displayName) { toast("Name likho.", true); return false; }
+          if (!email || !email.includes("@")) { toast("Valid email likho.", true); return false; }
+          if (password.length < 12) { toast("Password kam se kam 12 characters ka hona chahiye.", true); return false; }
+          if (!data.role) { toast("Role choose karo.", true); return false; }
+          await api("/admin/users", { method: "POST", body: { email, displayName, password, roleKey: data.role } });
           toast("User add hua.");
+          await Promise.all([loadUsers(), loadActivity()]);
           render();
           return true;
         }
@@ -548,10 +673,17 @@
     if (toggleBtn) {
       const u = state.users.find((x) => x.id === toggleBtn.dataset.toggleUser);
       if (!u) return;
-      u.status = u.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
-      logActivity(`<b>${esc(u.name)}</b> ab ${label(u.status)}`);
-      toast(`${u.name}: ${label(u.status)}`);
-      render();
+      const nextStatus = u.status === "ACTIVE" ? "DISABLED" : "ACTIVE";
+      toggleBtn.disabled = true;
+      try {
+        await api(`/admin/users/${u.id}/status`, { method: "PATCH", body: { status: nextStatus } });
+        toast(`${u.displayName}: ${label(nextStatus)}`);
+        await Promise.all([loadUsers(), loadActivity()]);
+        render();
+      } catch (error) {
+        toggleBtn.disabled = false;
+        toast(error.message, true);
+      }
     }
   });
 
@@ -564,12 +696,62 @@
     render();
   });
 
-  $("#resetBtn").addEventListener("click", () => {
-    state = seed();
-    save();
-    toast("Demo data reset ho gaya.");
-    render();
+  $("#logoutBtn").addEventListener("click", async () => {
+    try { await api("/auth/logout", { method: "POST", noAuth: true }); } catch { /* ignore */ }
+    state.user = null;
+    state.permissions = [];
+    showLogin();
   });
 
-  render();
+  $("#loginForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const email = $("#loginEmail").value.trim();
+    const password = $("#loginPassword").value;
+    const errorEl = $("#loginError");
+    if (!email || !password) {
+      errorEl.hidden = false;
+      errorEl.textContent = "Email aur password dono likho.";
+      return;
+    }
+    errorEl.hidden = true;
+    const submitBtn = $("#loginSubmit");
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Signing in…";
+    try {
+      await api("/auth/login", { method: "POST", body: { email, password }, noAuth: true });
+      const me = await api("/auth/me", { noAuth: true });
+      applySession(me.user);
+      ui.loading = true;
+      render();
+      showApp();
+      await loadAll();
+      ui.loading = false;
+      render();
+    } catch (error) {
+      errorEl.hidden = false;
+      errorEl.textContent = error.message || "Login nahi hua.";
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Sign in";
+    }
+  });
+
+  /* ---------- boot ---------- */
+
+  async function boot() {
+    try {
+      const me = await api("/auth/me", { noAuth: true });
+      applySession(me.user);
+      ui.loading = true;
+      render();
+      showApp();
+      await loadAll();
+      ui.loading = false;
+      render();
+    } catch {
+      showLogin();
+    }
+  }
+
+  boot();
 })();
