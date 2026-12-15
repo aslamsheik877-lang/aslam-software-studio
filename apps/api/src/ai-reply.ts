@@ -24,27 +24,33 @@ function normalizePhone(value: string | null | undefined): string | null {
   return digits.length >= 7 ? digits : null;
 }
 
-function getApiKey(): string | null {
-  return (
-    process.env.GEMINI_API_KEY?.trim() ||
-    process.env.GOOGLE_API_KEY?.trim() ||
-    process.env.GROQ_API_KEY?.trim() ||
-    process.env.ANTHROPIC_API_KEY?.trim() ||
-    process.env.OPENROUTER_API_KEY?.trim() ||
-    process.env.OPENAI_API_KEY?.trim() ||
-    process.env.AI_API_KEY?.trim() ||
-    null
-  );
-}
-
 type Provider = "anthropic" | "openrouter" | "openai" | "groq" | "gemini";
 
 function detectProvider(key: string): Provider {
   if (key.startsWith("sk-ant-")) return "anthropic";
   if (key.startsWith("sk-or-")) return "openrouter";
   if (key.startsWith("gsk_")) return "groq";
-  if (key.startsWith("AIza")) return "gemini";
+  if (key.startsWith("AIza") || key.startsWith("AQ.")) return "gemini";
   return "openai";
+}
+
+// Pick the API key and provider. The env var name wins; the key prefix is the fallback.
+function getCredentials(): { apiKey: string; provider: Provider } | null {
+  const named: Array<[string | undefined, Provider]> = [
+    [process.env.GEMINI_API_KEY, "gemini"],
+    [process.env.GOOGLE_API_KEY, "gemini"],
+    [process.env.GROQ_API_KEY, "groq"],
+    [process.env.ANTHROPIC_API_KEY, "anthropic"],
+    [process.env.OPENROUTER_API_KEY, "openrouter"],
+    [process.env.OPENAI_API_KEY, "openai"]
+  ];
+  for (const [value, provider] of named) {
+    const key = value?.trim();
+    if (key) return { apiKey: key, provider };
+  }
+  const fallback = process.env.AI_API_KEY?.trim();
+  if (fallback) return { apiKey: fallback, provider: detectProvider(fallback) };
+  return null;
 }
 
 function getModel(provider: Provider): string {
@@ -58,16 +64,16 @@ function getModel(provider: Provider): string {
     case "groq":
       return (process.env.GROQ_MODEL || "llama-3.3-70b-versatile").trim();
     case "gemini":
-      return (process.env.GEMINI_MODEL || "gemini-2.0-flash").trim();
+      return (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim();
     default:
       return (process.env.OPENAI_MODEL || "gpt-4o-mini").trim();
   }
 }
 
 async function generateText(systemPrompt: string, userPrompt: string): Promise<string | null> {
-  const apiKey = getApiKey();
-  if (!apiKey) return null;
-  const provider = detectProvider(apiKey);
+  const creds = getCredentials();
+  if (!creds) return null;
+  const { apiKey, provider } = creds;
   const model = getModel(provider);
 
   try {
