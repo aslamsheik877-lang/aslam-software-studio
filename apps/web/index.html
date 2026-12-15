@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ASLAM Studio — Control Room</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="aurora" aria-hidden="true">
+  <span class="blob b1"></span>
+  <span class="blob b2"></span>
+  <span class="blob b3"></span>
+</div>
+
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="mark">AS</div>
+      <div class="brand-text">
+        <strong>ASLAM</strong>
+        <span>Software Studio</span>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-tab="overview">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm10 0h6v-9h-6v9Zm0-16v5h6V4h-6Z"/></svg>
+        Overview
+      </button>
+      <button class="nav-item" data-tab="enquiries">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H7l-3 3V5Zm3 4h10v2H7V9Z"/></svg>
+        Enquiries <span class="pill" id="navEnquiryCount">0</span>
+      </button>
+      <button class="nav-item" data-tab="quotations">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Zm3 5h6v2H9V8Zm0 4h6v2H9v-2Z"/></svg>
+        Quotations
+      </button>
+      <button class="nav-item" data-tab="users">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 20c0-3.3 3.1-6 7-6s7 2.7 7 6H2Zm14.5 0c-.2-1.6-.9-3-2-4.1.8-.2 1.6-.3 2.5-.3 3.9 0 7 2.7 7 6h-7.5V20Z"/></svg>
+        Team
+      </button>
+    </nav>
+
+    <div class="side-card">
+      <div class="side-card-title">Data mode</div>
+      <p>Demo data. Server se connected nahi hai.</p>
+      <button class="ghost small" id="resetBtn">Reset demo data</button>
+    </div>
+
+    <div class="side-foot">
+      <div class="avatar">AK</div>
+      <div>
+        <strong>Aslam Khan</strong>
+        <span>Founder &amp; CEO</span>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="pageTitle">Overview</h1>
+        <p id="pageSub">Aaj ka studio status, ek jagah.</p>
+      </div>
+      <div class="top-actions">
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a6 6 0 1 0 3.6 10.8l4.3 4.3 1.4-1.4-4.3-4.3A6 6 0 0 0 10 4Zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z"/></svg>
+          <input id="searchInput" type="search" placeholder="Search name, company, project…" autocomplete="off" />
+        </label>
+        <button class="primary" id="newEnquiryBtn">+ New enquiry</button>
+      </div>
+    </header>
+
+    <section class="view" id="view"></section>
+  </main>
+</div>
+
+<dialog id="modal">
+  <form method="dialog" class="modal-body" id="modalForm">
+    <h2 id="modalTitle">Title</h2>
+    <p class="muted" id="modalHint">Hint</p>
+    <div id="modalFields"></div>
+    <div class="modal-actions">
+      <button class="ghost" value="cancel">Cancel</button>
+      <button class="primary" value="save" id="modalSave">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
