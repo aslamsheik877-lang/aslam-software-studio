@@ -1,10 +1,21 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createDatabaseClient, type DatabaseClient } from "@aslam-studio/database";
 import { createSessionToken, digestSessionToken, hashPassword, parseCookies, verifyPassword } from "./security.js";
 import { validateCustomerEnquiry } from "./customer-enquiries.js";
 
 const SESSION_COOKIE = "aslam_session";
+const WEB_DIR = process.env.WEB_DIR?.trim() || join(dirname(fileURLToPath(import.meta.url)), "../../../web");
+const WEB_FILES: Record<string, { file: string; type: string }> = {
+  "/": { file: "index.html", type: "text/html; charset=utf-8" },
+  "/index.html": { file: "index.html", type: "text/html; charset=utf-8" },
+  "/styles.css": { file: "styles.css", type: "text/css; charset=utf-8" },
+  "/app.js": { file: "app.js", type: "text/javascript; charset=utf-8" },
+  "/config.js": { file: "config.js", type: "text/javascript; charset=utf-8" }
+};
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const MAX_BODY_BYTES = 16 * 1024;
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
@@ -171,6 +182,23 @@ export function createApiServer(database: DatabaseClient) {
       if (request.method === "GET" && url.pathname === "/health") {
         await database.$queryRaw`SELECT 1`;
         send(response, 200, { status: "ok", service: "aslam-api", requestId });
+        return;
+      }
+
+      const webFile = WEB_FILES[url.pathname];
+      if (request.method === "GET" && webFile) {
+        try {
+          const body = await readFile(join(WEB_DIR, webFile.file));
+          response.writeHead(200, {
+            "content-type": webFile.type,
+            "cache-control": "no-cache",
+            "x-content-type-options": "nosniff",
+            "referrer-policy": "no-referrer"
+          });
+          response.end(body);
+        } catch {
+          send(response, 404, { error: "Dashboard file not found." });
+        }
         return;
       }
 
