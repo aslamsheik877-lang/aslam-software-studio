@@ -2,7 +2,7 @@
   "$schema": "https://railway.com/railway.schema.json",
   "build": {
     "builder": "NIXPACKS",
-    "buildCommand": "npm ci --include=dev && npm run db:generate --workspace @aslam-studio/database && npm run build --workspace @aslam-studio/database && npm run build --workspace @aslam-studio/api"
+    "buildCommand": "npm run db:generate --workspace @aslam-studio/database && npm run build --workspace @aslam-studio/database && npm run build --workspace @aslam-studio/api"
   },
   "deploy": {
     "startCommand": "npm run db:migrate:deploy --workspace @aslam-studio/database && BOOTSTRAP_ADMIN_SKIP_EXISTING=1 node apps/api/dist/src/bootstrap-admin.js && node apps/api/dist/src/server.js",
