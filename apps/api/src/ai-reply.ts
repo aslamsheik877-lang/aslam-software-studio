@@ -1,8 +1,10 @@
 // apps/api/src/ai-reply.ts
 // AI auto-reply on new customer enquiry. Env-gated: skips if no API key is present.
-// Provider is auto-detected from the key prefix / env var name:
+// Provider is auto-detected from the API key prefix / env var name:
 //   sk-ant-*  -> Anthropic (Claude)
 //   sk-or-*   -> OpenRouter (OpenAI-compatible)
+//   gsk_*     -> Groq (free tier, OpenAI-compatible)
+//   AIza*     -> Google Gemini (free tier)
 //   otherwise -> OpenAI
 
 export interface EnquiryForAiReply {
@@ -24,6 +26,9 @@ function normalizePhone(value: string | null | undefined): string | null {
 
 function getApiKey(): string | null {
   return (
+    process.env.GEMINI_API_KEY?.trim() ||
+    process.env.GOOGLE_API_KEY?.trim() ||
+    process.env.GROQ_API_KEY?.trim() ||
     process.env.ANTHROPIC_API_KEY?.trim() ||
     process.env.OPENROUTER_API_KEY?.trim() ||
     process.env.OPENAI_API_KEY?.trim() ||
@@ -32,24 +37,31 @@ function getApiKey(): string | null {
   );
 }
 
-type Provider = "anthropic" | "openrouter" | "openai";
+type Provider = "anthropic" | "openrouter" | "openai" | "groq" | "gemini";
 
 function detectProvider(key: string): Provider {
   if (key.startsWith("sk-ant-")) return "anthropic";
   if (key.startsWith("sk-or-")) return "openrouter";
+  if (key.startsWith("gsk_")) return "groq";
+  if (key.startsWith("AIza")) return "gemini";
   return "openai";
 }
 
 function getModel(provider: Provider): string {
   const override = process.env.AI_MODEL?.trim();
   if (override) return override;
-  if (provider === "anthropic") {
-    return (process.env.ANTHROPIC_MODEL || "claude-3-5-haiku-20241022").trim();
+  switch (provider) {
+    case "anthropic":
+      return (process.env.ANTHROPIC_MODEL || "claude-3-5-haiku-20241022").trim();
+    case "openrouter":
+      return (process.env.OPENROUTER_MODEL || "openai/gpt-4o-mini").trim();
+    case "groq":
+      return (process.env.GROQ_MODEL || "llama-3.3-70b-versatile").trim();
+    case "gemini":
+      return (process.env.GEMINI_MODEL || "gemini-2.0-flash").trim();
+    default:
+      return (process.env.OPENAI_MODEL || "gpt-4o-mini").trim();
   }
-  if (provider === "openrouter") {
-    return (process.env.OPENROUTER_MODEL || "openai/gpt-4o-mini").trim();
-  }
-  return (process.env.OPENAI_MODEL || "gpt-4o-mini").trim();
 }
 
 async function generateText(systemPrompt: string, userPrompt: string): Promise<string | null> {
@@ -59,6 +71,29 @@ async function generateText(systemPrompt: string, userPrompt: string): Promise<s
   const model = getModel(provider);
 
   try {
+    if (provider === "gemini") {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: "POST",
+          headers: { "x-goog-api-key": apiKey, "content-type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+            generationConfig: { temperature: 0.6, maxOutputTokens: 400 }
+          })
+        }
+      );
+      const body = await res.text().catch(() => "");
+      if (!res.ok) {
+        console.error(`[ai-reply] gemini failed ${res.status}: ${body.slice(0, 300)}`);
+        return null;
+      }
+      const data = JSON.parse(body) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+      const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("").trim();
+      return text && text.length > 0 ? text : null;
+    }
+
     if (provider === "anthropic") {
       const res = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
@@ -69,7 +104,7 @@ async function generateText(systemPrompt: string, userPrompt: string): Promise<s
         },
         body: JSON.stringify({
           model,
-          max_tokens: 320,
+          max_tokens: 400,
           system: systemPrompt,
           messages: [{ role: "user", content: userPrompt }],
           temperature: 0.6
@@ -85,10 +120,13 @@ async function generateText(systemPrompt: string, userPrompt: string): Promise<s
       return text && text.length > 0 ? text : null;
     }
 
-    // OpenAI / OpenRouter (OpenAI-compatible)
-    const url = provider === "openrouter"
-      ? "https://openrouter.ai/api/v1/chat/completions"
-      : "https://api.openai.com/v1/chat/completions";
+    // OpenAI-compatible providers: OpenAI, OpenRouter, Groq
+    const url =
+      provider === "openrouter"
+        ? "https://openrouter.ai/api/v1/chat/completions"
+        : provider === "groq"
+          ? "https://api.groq.com/openai/v1/chat/completions"
+          : "https://api.openai.com/v1/chat/completions";
     const headers: Record<string, string> = {
       authorization: `Bearer ${apiKey}`,
       "content-type": "application/json"
@@ -107,37 +145,12 @@ async function generateText(systemPrompt: string, userPrompt: string): Promise<s
           { role: "user", content: userPrompt }
         ],
         temperature: 0.6,
-        max_tokens: 320
+        max_tokens: 400
       })
     });
     const body = await res.text().catch(() => "");
     if (!res.ok) {
       console.error(`[ai-reply] ${provider} failed ${res.status}: ${body.slice(0, 300)}`);
-      // OpenRouter: retry with a free model on payment/rate errors
-      if (provider === "openrouter" && [402, 429, 403].includes(res.status) && !model.endsWith(":free")) {
-        console.log("[ai-reply] retrying with free model meta-llama/llama-3.2-3b-instruct:free");
-        const r2 = await fetch(url, {
-          method: "POST",
-          headers,
-          body: JSON.stringify({
-            model: "meta-llama/llama-3.2-3b-instruct:free",
-            messages: [
-              { role: "system", content: systemPrompt },
-              { role: "user", content: userPrompt }
-            ],
-            temperature: 0.6,
-            max_tokens: 320
-          })
-        });
-        const b2 = await r2.text().catch(() => "");
-        if (!r2.ok) {
-          console.error(`[ai-reply] openrouter (free) failed ${r2.status}: ${b2.slice(0, 300)}`);
-          return null;
-        }
-        const d2 = JSON.parse(b2) as { choices?: Array<{ message?: { content?: string } }> };
-        const t2 = d2.choices?.[0]?.message?.content?.trim();
-        return t2 && t2.length > 0 ? t2 : null;
-      }
       return null;
     }
     const data = JSON.parse(body) as { choices?: Array<{ message?: { content?: string } }> };
