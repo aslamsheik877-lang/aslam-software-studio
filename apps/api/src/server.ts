@@ -10,6 +10,7 @@ import { sendQuotationSentNotification } from "./notifications.js";
 import { sendAiAutoReply } from "./ai-reply.js";
 import { runAutoDemo } from "./demo.js";
 import { runFinalDelivery } from "./delivery.js";
+import { startFreelancerSync } from "./freelancer.js";
 
 const SESSION_COOKIE = "aslam_session";
 const WEB_DIR = process.env.WEB_DIR?.trim() || join(dirname(fileURLToPath(import.meta.url)), "../../../web");
@@ -1382,6 +1383,8 @@ export async function startApi(): Promise<void> {
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("PORT must be a valid TCP port.");
   const server = createApiServer(database);
   server.listen(port, "0.0.0.0");
+  // Freelancer lead auto-sync (env-gated on FREELANCER_ACCESS_TOKEN).
+  startFreelancerSync(database);
   const shutdown = async () => {
     server.close();
     await database.$disconnect();
