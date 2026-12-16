@@ -25,7 +25,7 @@ function modelFor(provider: ProviderName): string {
     case "gemini":
       return (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim();
     case "groq":
-      return (process.env.GROQ_MODEL || "llama-3.3-70b-versatile").trim();
+      return (process.env.GROQ_MODEL || "qwen/qwen3.8-27b").trim();
     case "openrouter":
       return (process.env.OPENROUTER_MODEL || "openai/gpt-4o-mini").trim();
     case "anthropic":
