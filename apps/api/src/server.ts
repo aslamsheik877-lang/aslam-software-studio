@@ -163,17 +163,56 @@ function moneyString(cents: number): string {
 }
 
 function injectDemoApprovalBar(html: string, environmentKey: string): string {
-  const bar =
-    "<div id=\"aslam-approve-bar\" style=\"position:fixed;left:0;right:0;bottom:0;z-index:2147483647;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:14px 16px;background:#0f1b2f;color:#e6edf7;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;border-top:1px solid #2a3d5c;box-shadow:0 -6px 24px rgba(0,0,0,.35)\">" +
-    "<span style=\"font-size:14px\">Like this demo?</span>" +
-    "<button id=\"aslam-approve-btn\" style=\"background:#4f9cf9;color:#04101f;font-weight:700;border:0;border-radius:10px;padding:10px 18px;cursor:pointer;font-size:14px\">Approve &amp; get final product</button>" +
-    "<span id=\"aslam-approve-msg\" style=\"font-size:13px;color:#9db0cc\"></span></div>" +
-    "<script>(function(){var b=document.getElementById('aslam-approve-btn');if(!b)return;var m=document.getElementById('aslam-approve-msg');" +
-    "b.addEventListener('click',function(){b.disabled=true;if(m)m.textContent='Approving...';" +
-    "fetch('/public/demos/" + environmentKey + "/approve',{method:'POST'}).then(function(r){return r.json();}).then(function(d){" +
-    "if(d&&(d.status==='approved'||d.status==='already_approved')){if(m)m.textContent='Approved! The final product is on its way to your email and WhatsApp.';b.textContent='Approved';}" +
-    "else{if(m)m.textContent='Something went wrong. Please try again.';b.disabled=false;}" +
-    "}).catch(function(){if(m)m.textContent='Network error. Please try again.';b.disabled=false;});});})();</script>";
+  const bar = `<div id="aslam-feedback-bar" style="position:fixed;left:0;right:0;bottom:0;z-index:2147483647;display:flex;flex-direction:column;gap:10px;padding:14px 16px;background:#0f1b2f;color:#e6edf7;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;border-top:1px solid #2a3d5c;box-shadow:0 -6px 24px rgba(0,0,0,.35)">
+  <div style="display:flex;gap:10px;align-items:flex-start;justify-content:center;flex-wrap:wrap">
+    <textarea id="aslam-feedback-text" placeholder="Write your feedback..." maxlength="5000" rows="2" style="flex:1 1 280px;max-width:560px;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid #2a3d5c;background:#0b1220;color:#e6edf7;font:14px system-ui,sans-serif;resize:vertical"></textarea>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button id="aslam-feedback-btn" style="background:transparent;color:#cfe0f7;border:1px solid #2a3d5c;border-radius:10px;padding:10px 16px;cursor:pointer;font-size:14px;font-weight:600">Send feedback</button>
+      <button id="aslam-approve-btn" style="background:#4f9cf9;color:#04101f;font-weight:700;border:0;border-radius:10px;padding:10px 18px;cursor:pointer;font-size:14px">Approve &amp; get final product</button>
+    </div>
+  </div>
+  <div id="aslam-feedback-msg" style="text-align:center;font-size:13px;color:#9db0cc"></div>
+</div>
+<script>(function(){
+  var t=document.getElementById('aslam-feedback-text');
+  var a=document.getElementById('aslam-approve-btn');
+  var f=document.getElementById('aslam-feedback-btn');
+  var m=document.getElementById('aslam-feedback-msg');
+  if(!a||!f) return;
+  function post(payload, done){
+    fetch('/public/demos/${environmentKey}/feedback',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)})
+      .then(function(r){return r.json();})
+      .then(done)
+      .catch(function(){ if(m) m.textContent='Network error. Please try again.'; a.disabled=false; f.disabled=false; });
+  }
+  f.addEventListener('click', function(){
+    var v=t?t.value.trim():'';
+    if(!v){ if(m) m.textContent='Please write your feedback first.'; return; }
+    f.disabled=true; if(m) m.textContent='Sending feedback...';
+    post({feedback:v}, function(d){
+      if(d && d.status!=='error'){
+        if(m) m.textContent='Thank you! Your feedback was sent to our team.';
+        f.disabled=false; if(t) t.value='';
+      } else {
+        if(m) m.textContent='Something went wrong. Please try again.';
+        f.disabled=false;
+      }
+    });
+  });
+  a.addEventListener('click', function(){
+    a.disabled=true; f.disabled=true; if(m) m.textContent='Approving...';
+    var v=t?t.value.trim():'';
+    post({approve:true, feedback:v||undefined}, function(d){
+      if(d && (d.status==='approved'||d.status==='already_approved')){
+        if(m) m.textContent='Approved! The final product is on its way to your email and WhatsApp.';
+        a.textContent='Approved';
+      } else {
+        if(m) m.textContent='Something went wrong. Please try again.';
+        a.disabled=false; f.disabled=false;
+      }
+    });
+  });
+})();</script>`;
   const lower = html.toLowerCase();
   const idx = lower.lastIndexOf("</body>");
   if (idx === -1) return html + bar;
@@ -461,6 +500,90 @@ export function createApiServer(database: DatabaseClient) {
         return;
       }
 
+      // Public: customer feedback on a demo, optionally approving it in the same request.
+      const demoFeedbackMatch = url.pathname.match(/^\/public\/demos\/([A-Za-z0-9_-]{10,80})\/feedback$/);
+      if (request.method === "POST" && demoFeedbackMatch) {
+        const environmentKey = demoFeedbackMatch[1]!;
+        const body = await readJson(request);
+        const feedbackRaw = typeof body.feedback === "string" ? body.feedback.trim() : "";
+        const approve = body.approve === true;
+        if (!feedbackRaw && !approve) {
+          send(response, 400, { error: "Write your feedback or approve the demo." });
+          return;
+        }
+        if (feedbackRaw.length > 5000) {
+          send(response, 400, { error: "Feedback must be 5000 characters or fewer." });
+          return;
+        }
+        const demo = await database.demoWorkspace.findUnique({
+          where: { environmentKey },
+          select: { id: true, enquiryId: true, status: true, expiresAt: true, deliveredAt: true, feedbackEntries: true }
+        });
+        if (!demo) {
+          send(response, 404, { error: "Demo not found." });
+          return;
+        }
+        if (demo.expiresAt <= new Date() || ["EXPIRED", "ARCHIVED", "FAILED"].includes(demo.status)) {
+          send(response, 410, { error: "Demo has expired." });
+          return;
+        }
+        const alreadyApproved = demo.status === "APPROVED" || Boolean(demo.deliveredAt);
+        if (alreadyApproved && approve && !feedbackRaw) {
+          send(response, 200, { status: "already_approved", approved: true });
+          return;
+        }
+        const entries = Array.isArray(demo.feedbackEntries) ? (demo.feedbackEntries as Array<Record<string, unknown>>) : [];
+        entries.push({
+          body: feedbackRaw || "Customer approved the demo.",
+          source: "CUSTOMER",
+          approved: approve,
+          createdAt: new Date().toISOString()
+        });
+        const shouldApprove = approve && !alreadyApproved;
+        await database.$transaction(async (tx) => {
+          await tx.demoWorkspace.update({
+            where: { id: demo.id },
+            data: {
+              feedbackEntries: entries as never,
+              ...(shouldApprove ? { status: "APPROVED", approvedAt: new Date() } : {})
+            }
+          });
+          await tx.auditEvent.create({
+            data: {
+              actorType: "SYSTEM",
+              action: approve ? "demo_workspace.customer_feedback_approved" : "demo_workspace.customer_feedback",
+              entityType: "demo_workspace",
+              entityId: demo.id,
+              metadata: { enquiryId: demo.enquiryId, approved: approve, feedback: feedbackRaw.slice(0, 500) }
+            }
+          });
+          await tx.outboxEvent.create({
+            data: {
+              eventKey: randomUUID(),
+              eventType: "customer.demo.feedback_added",
+              aggregateType: "customer_enquiry",
+              aggregateId: demo.enquiryId,
+              payload: { enquiryId: demo.enquiryId, demoId: demo.id, approved: approve }
+            }
+          });
+        });
+        if (shouldApprove) {
+          send(response, 200, { status: "approved", approved: true });
+          void (async () => {
+            try {
+              await runFinalDelivery(database, demo.enquiryId);
+            } catch (error) {
+              console.error("[delivery] demo approve failed:", error instanceof Error ? error.message : error);
+            }
+          })();
+        } else if (approve && alreadyApproved) {
+          send(response, 200, { status: "already_approved", approved: true });
+        } else {
+          send(response, 200, { status: "feedback_recorded", approved: false });
+        }
+        return;
+      }
+
       const auth = await authenticate(database, request);
       if (!auth) {
         send(response, 401, { error: "Authentication required." });
@@ -501,6 +624,11 @@ export function createApiServer(database: DatabaseClient) {
               orderBy: { createdAt: "desc" },
               take: 20,
               select: { id: true, body: true, createdAt: true, author: { select: { displayName: true } } }
+            },
+            demoWorkspaces: {
+              orderBy: { revision: "desc" },
+              take: 1,
+              select: { id: true, status: true, revision: true, previewUrl: true, feedbackEntries: true, createdAt: true }
             }
           }
         });

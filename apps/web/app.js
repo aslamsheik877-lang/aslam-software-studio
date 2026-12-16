@@ -89,7 +89,21 @@
       phone: e.contactPhone || "", projectType: e.projectType, requirements: e.requirements,
       features: Array.isArray(e.requestedFeatures) ? e.requestedFeatures : [],
       status: e.status, createdAt: e.createdAt,
-      notes: (e.messages || []).map((m) => ({ body: m.body, author: (m.author && m.author.displayName) || "—", at: m.createdAt }))
+      notes: (e.messages || []).map((m) => ({ body: m.body, author: (m.author && m.author.displayName) || "—", at: m.createdAt })),
+      demo: (() => {
+        const d = Array.isArray(e.demoWorkspaces) && e.demoWorkspaces.length ? e.demoWorkspaces[0] : null;
+        if (!d) return null;
+        const fb = Array.isArray(d.feedbackEntries) ? d.feedbackEntries : [];
+        return {
+          status: d.status, previewUrl: d.previewUrl || "", revision: d.revision || 1,
+          feedback: fb.map((f) => ({
+            body: (f && f.body) || "",
+            source: (f && f.source) || "TEAM",
+            approved: Boolean(f && f.approved),
+            at: (f && f.createdAt) || d.createdAt || ""
+          }))
+        };
+      })()
     };
   }
 
@@ -358,6 +372,12 @@
         ${e.notes.length ? `
           <div class="notes">
             ${e.notes.map((n) => `<div class="note"><b>${esc(n.author)}</b> · <span class="time">${timeAgo(n.at)}</span><br />${esc(n.body)}</div>`).join("")}
+          </div>` : ""}
+
+        ${e.demo && (e.demo.previewUrl || e.demo.feedback.length) ? `
+          <div class="notes">
+            <div class="note"><b>Demo v${esc(e.demo.revision)}</b> · <span class="time">${esc(e.demo.status)}</span>${e.demo.previewUrl ? ` · <a href="${esc(e.demo.previewUrl)}" target="_blank" rel="noopener">Open demo</a>` : ""}</div>
+            ${e.demo.feedback.length ? e.demo.feedback.map((f) => `<div class="note"><b>${f.source === "CUSTOMER" ? "Customer feedback" : "Team feedback"}</b>${f.approved ? " · Approved" : ""}${f.at ? ` · <span class="time">${timeAgo(f.at)}</span>` : ""}<br />${esc(f.body)}</div>`).join("") : `<div class="note"><span class="muted">Customer ne abhi koi feedback nahi diya.</span></div>`}
           </div>` : ""}
       </div>`;
   }
