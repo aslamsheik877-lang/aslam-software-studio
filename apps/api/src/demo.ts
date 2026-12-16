@@ -33,7 +33,7 @@ function publicBaseUrl(): string {
     .replace(/\/+$/, "");
 }
 
-function extractHtml(raw: string): string | null {
+export function extractHtml(raw: string): string | null {
   let text = raw.trim();
   // Strip markdown code fences if the model wrapped the HTML.
   const fence = text.match(/```(?:html)?\s*([\s\S]*?)```/i);

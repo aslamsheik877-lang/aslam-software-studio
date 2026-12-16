@@ -9,6 +9,7 @@ import { validateCustomerEnquiry } from "./customer-enquiries.js";
 import { sendQuotationSentNotification } from "./notifications.js";
 import { sendAiAutoReply } from "./ai-reply.js";
 import { runAutoDemo } from "./demo.js";
+import { runFinalDelivery } from "./delivery.js";
 
 const SESSION_COOKIE = "aslam_session";
 const WEB_DIR = process.env.WEB_DIR?.trim() || join(dirname(fileURLToPath(import.meta.url)), "../../../web");
@@ -159,6 +160,24 @@ function moneyCents(value: unknown): number | null {
 
 function moneyString(cents: number): string {
   return (cents / 100).toFixed(2);
+}
+
+function injectDemoApprovalBar(html: string, environmentKey: string): string {
+  const bar =
+    "<div id=\"aslam-approve-bar\" style=\"position:fixed;left:0;right:0;bottom:0;z-index:2147483647;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:14px 16px;background:#0f1b2f;color:#e6edf7;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;border-top:1px solid #2a3d5c;box-shadow:0 -6px 24px rgba(0,0,0,.35)\">" +
+    "<span style=\"font-size:14px\">Like this demo?</span>" +
+    "<button id=\"aslam-approve-btn\" style=\"background:#4f9cf9;color:#04101f;font-weight:700;border:0;border-radius:10px;padding:10px 18px;cursor:pointer;font-size:14px\">Approve &amp; get final product</button>" +
+    "<span id=\"aslam-approve-msg\" style=\"font-size:13px;color:#9db0cc\"></span></div>" +
+    "<script>(function(){var b=document.getElementById('aslam-approve-btn');if(!b)return;var m=document.getElementById('aslam-approve-msg');" +
+    "b.addEventListener('click',function(){b.disabled=true;if(m)m.textContent='Approving...';" +
+    "fetch('/public/demos/" + environmentKey + "/approve',{method:'POST'}).then(function(r){return r.json();}).then(function(d){" +
+    "if(d&&(d.status==='approved'||d.status==='already_approved')){if(m)m.textContent='Approved! The final product is on its way to your email and WhatsApp.';b.textContent='Approved';}" +
+    "else{if(m)m.textContent='Something went wrong. Please try again.';b.disabled=false;}" +
+    "}).catch(function(){if(m)m.textContent='Network error. Please try again.';b.disabled=false;});});})();</script>";
+  const lower = html.toLowerCase();
+  const idx = lower.lastIndexOf("</body>");
+  if (idx === -1) return html + bar;
+  return html.slice(0, idx) + bar + html.slice(idx);
 }
 
 export function createApiServer(database: DatabaseClient) {
@@ -331,7 +350,7 @@ export function createApiServer(database: DatabaseClient) {
         const environmentKey = demoPreviewMatch[1]!;
         const demo = await database.demoWorkspace.findUnique({
           where: { environmentKey },
-          select: { status: true, expiresAt: true, demoHtml: true, name: true }
+          select: { status: true, expiresAt: true, demoHtml: true, deliveredAt: true }
         });
         const htmlPage = (status: number, body: string) => {
           response.writeHead(status, {
@@ -347,8 +366,88 @@ export function createApiServer(database: DatabaseClient) {
           return;
         }
         const unavailable = demo.expiresAt <= new Date() || ["EXPIRED", "ARCHIVED", "FAILED"].includes(demo.status);
-        if (unavailable) {
+        if (unavailable && !demo.deliveredAt) {
           htmlPage(410, "<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>Demo expired</title></head><body style='font-family:system-ui,sans-serif;padding:40px;background:#0b1220;color:#e6edf7'><h1>Demo expired</h1><p>This demo link has expired. Contact ASLAM Software Studio for a fresh demo.</p></body></html>");
+          return;
+        }
+        const approved = demo.status === "APPROVED" || Boolean(demo.deliveredAt);
+        response.writeHead(200, {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "no-referrer",
+          "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: https:; font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'"
+        });
+        response.end(approved ? demo.demoHtml : injectDemoApprovalBar(demo.demoHtml, environmentKey));
+        return;
+      }
+
+      // Public: customer approves the demo -> triggers automatic final product delivery.
+      const demoApproveMatch = url.pathname.match(/^\/public\/demos\/([A-Za-z0-9_-]{10,80})\/approve$/);
+      if (request.method === "POST" && demoApproveMatch) {
+        const environmentKey = demoApproveMatch[1]!;
+        const demo = await database.demoWorkspace.findUnique({
+          where: { environmentKey },
+          select: { id: true, enquiryId: true, status: true, expiresAt: true, deliveredAt: true }
+        });
+        if (!demo) {
+          send(response, 404, { error: "Demo not found." });
+          return;
+        }
+        if (demo.expiresAt <= new Date() || ["EXPIRED", "ARCHIVED", "FAILED"].includes(demo.status)) {
+          send(response, 410, { error: "Demo has expired." });
+          return;
+        }
+        if (demo.status === "APPROVED" || demo.deliveredAt) {
+          send(response, 200, { status: "already_approved" });
+          return;
+        }
+        await database.$transaction(async (tx) => {
+          await tx.demoWorkspace.update({
+            where: { id: demo.id },
+            data: { status: "APPROVED", approvedAt: new Date() }
+          });
+          await tx.auditEvent.create({
+            data: {
+              actorType: "SYSTEM",
+              action: "demo_workspace.customer_approved",
+              entityType: "demo_workspace",
+              entityId: demo.id,
+              metadata: { enquiryId: demo.enquiryId, via: "public_demo_link" }
+            }
+          });
+          await tx.outboxEvent.create({
+            data: {
+              eventKey: randomUUID(),
+              eventType: "customer.demo.approved",
+              aggregateType: "customer_enquiry",
+              aggregateId: demo.enquiryId,
+              payload: { enquiryId: demo.enquiryId, demoId: demo.id }
+            }
+          });
+        });
+        send(response, 200, { status: "approved" });
+        void (async () => {
+          try {
+            await runFinalDelivery(database, demo.enquiryId);
+          } catch (error) {
+            console.error("[delivery] demo approve failed:", error instanceof Error ? error.message : error);
+          }
+        })();
+        return;
+      }
+
+      // Public: delivered final product page.
+      const productMatch = url.pathname.match(/^\/product\/([A-Za-z0-9_-]{10,80})$/);
+      if (request.method === "GET" && productMatch) {
+        const environmentKey = productMatch[1]!;
+        const product = await database.demoWorkspace.findUnique({
+          where: { environmentKey },
+          select: { finalHtml: true }
+        });
+        if (!product || !product.finalHtml) {
+          response.writeHead(404, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+          response.end("<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>Product not ready</title></head><body style='font-family:system-ui,sans-serif;padding:40px;background:#0b1220;color:#e6edf7'><h1>Product not ready</h1><p>This product link is not valid or the product is still being prepared.</p></body></html>");
           return;
         }
         response.writeHead(200, {
@@ -356,9 +455,9 @@ export function createApiServer(database: DatabaseClient) {
           "cache-control": "no-store",
           "x-content-type-options": "nosniff",
           "referrer-policy": "no-referrer",
-          "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: https:; font-src data:; base-uri 'none'; form-action 'none'"
+          "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: https:; font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'"
         });
-        response.end(demo.demoHtml);
+        response.end(product.finalHtml);
         return;
       }
 
@@ -882,6 +981,16 @@ export function createApiServer(database: DatabaseClient) {
             }
           })();
         }
+        // When the customer accepts the quotation, deliver the final product automatically.
+        if (nextStatus === "ACCEPTED") {
+          void (async () => {
+            try {
+              await runFinalDelivery(database, current.enquiryId);
+            } catch (error) {
+              console.error("[delivery] quotation accepted failed:", error instanceof Error ? error.message : error);
+            }
+          })();
+        }
         return;
       }
 
@@ -991,7 +1100,17 @@ export function createApiServer(database: DatabaseClient) {
             payload: { enquiryId: current.enquiryId, demoId, status: nextStatus || current.status } } });
           return saved;
         });
-        send(response, 200, { demo: updated }); return;
+        send(response, 200, { demo: updated });
+        if (nextStatus === "APPROVED") {
+          void (async () => {
+            try {
+              await runFinalDelivery(database, current.enquiryId);
+            } catch (error) {
+              console.error("[delivery] demo approved failed:", error instanceof Error ? error.message : error);
+            }
+          })();
+        }
+        return;
       }
 
       if (request.method === "GET" && url.pathname === "/admin/identities") {
