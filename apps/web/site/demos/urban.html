@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Urban Interiors — Interior Design Studio</title>
+<style>
+:root{--bg:#f4f1ec;--dark:#1c1917;--dark2:#26221e;--gold:#facc15;--gold2:#b4922c;--ink:#221e1a;--muted:#76706a;--card:#fff;--line:#e4ded4;--ok:#16a34a}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55;padding-top:42px}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.wrap{width:min(1160px,92%);margin:0 auto}
+.demo-ribbon{position:fixed;top:0;left:0;right:0;z-index:100;height:42px;display:flex;align-items:center;justify-content:center;gap:12px;background:#0e0c0a;color:#e7e1d8;font-size:13px;padding:0 10px;text-align:center}
+.demo-ribbon b{color:var(--gold)}
+.demo-ribbon span{color:#e4d28f;font-weight:700}
+nav{position:sticky;top:42px;z-index:50;background:rgba(28,25,23,.95);backdrop-filter:blur(12px)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;height:72px;gap:14px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;color:#fff;letter-spacing:2px;text-transform:uppercase;font-size:16px}
+.logo i{width:36px;height:36px;border-radius:8px;background:var(--gold);display:grid;place-items:center;font-style:normal;color:#1c1917;font-weight:900;font-size:17px}
+.links{display:flex;gap:26px;font-size:13.5px;font-weight:600;color:#d6cfc5;letter-spacing:.4px}
+.links a:hover{color:var(--gold)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:6px;padding:13px 24px;font-weight:750;font-size:14px;letter-spacing:.4px;transition:.2s}
+.btn.p{background:var(--gold);color:#1c1917;box-shadow:0 10px 24px rgba(250,204,21,.25)}
+.btn.p:hover{background:#fde047;transform:translateY(-2px)}
+.btn.d{background:var(--dark);color:#fff}
+.btn.d:hover{background:#332e28}
+.btn.g{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.3)}
+.btn.g:hover{border-color:var(--gold);color:var(--gold)}
+.btn.wa{background:#22c55e;color:#052e16}
+.btn.sm{padding:9px 16px;font-size:12.5px}
+.hero{background:linear-gradient(135deg,#1c1917 0%,#2a2520 60%,#3a3128 100%);color:#fff;padding:86px 0 78px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 1px,transparent 1px 80px)}
+.hero-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:44px;align-items:center;position:relative;z-index:2}
+.kick{display:inline-block;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--gold);font-weight:750;margin-bottom:18px}
+h1{font-family:Georgia,'Times New Roman',serif;font-size:clamp(36px,5.2vw,60px);line-height:1.05;font-weight:500;letter-spacing:-.8px;margin-bottom:18px}
+h1 em{color:var(--gold);font-style:italic}
+.lead{color:#c9c0b5;font-size:17px;margin-bottom:28px;max-width:520px}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:30px}
+.stats{display:flex;gap:34px;flex-wrap:wrap}
+.stats b{display:block;font-size:26px;font-family:Georgia,serif;color:var(--gold)}
+.stats span{font-size:12.5px;color:#b3a99d;letter-spacing:.4px}
+.mood{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mood .m{border-radius:14px;aspect-ratio:1/1.15;display:grid;place-items:center;font-size:52px;position:relative;border:1px solid rgba(255,255,255,.12)}
+.mood .m:nth-child(1){background:linear-gradient(145deg,#4b4338,#2e2922)}
+.mood .m:nth-child(2){background:linear-gradient(145deg,#6b5b3e,#3a3021);margin-top:26px}
+.mood .m:nth-child(3){background:linear-gradient(145deg,#3c4a45,#242e2a);margin-top:-26px}
+.mood .m:nth-child(4){background:linear-gradient(145deg,#5a4438,#33261f)}
+.mood .m small{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#d9d0c5}
+section{padding:80px 0}
+.head{text-align:center;max-width:640px;margin:0 auto 42px}
+.head .kick{color:var(--gold2);margin-bottom:8px}
+.head h2{font-family:Georgia,serif;font-size:clamp(28px,4vw,42px);font-weight:500;letter-spacing:-.4px;margin-bottom:10px}
+.head p{color:var(--muted)}
+.svc{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.svc .c{background:#fff;border:1px solid var(--line);border-radius:14px;padding:26px 22px;transition:.22s}
+.svc .c:hover{transform:translateY(-5px);box-shadow:0 18px 40px rgba(28,25,23,.1);border-color:var(--gold)}
+.svc .ic{width:46px;height:46px;border-radius:10px;background:#f7f2e7;display:grid;place-items:center;font-size:22px;margin-bottom:14px}
+.svc h3{font-family:Georgia,serif;font-size:18px;font-weight:600;margin-bottom:6px}
+.svc p{font-size:13.5px;color:var(--muted)}
+.projects{display:grid;grid-template-columns:repeat(2,1fr);gap:22px}
+.proj{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;transition:.25s}
+.proj:hover{box-shadow:0 22px 50px rgba(28,25,23,.12);transform:translateY(-4px)}
+.proj .cover{height:210px;display:grid;place-items:center;font-size:76px;position:relative;background:linear-gradient(145deg,#4b4338,#2e2922)}
+.proj .cover.c2{background:linear-gradient(145deg,#3c4a45,#242e2a)}
+.proj .cover.c3{background:linear-gradient(145deg,#5a4438,#33261f)}
+.proj .cover.c4{background:linear-gradient(145deg,#4a4258,#282433)}
+.proj .cover .loc{position:absolute;top:14px;left:14px;background:rgba(14,12,10,.72);color:#fff;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;padding:5px 11px;border-radius:5px}
+.proj .bd{padding:20px 22px 22px}
+.proj .type{font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:var(--gold2);font-weight:800}
+.proj h3{font-family:Georgia,serif;font-size:20px;font-weight:600;margin:4px 0 6px}
+.proj p{font-size:13.5px;color:var(--muted);margin-bottom:10px}
+.proj .meta{display:flex;gap:16px;font-size:12.5px;color:#5a534d;font-weight:600;flex-wrap:wrap}
+.ba{background:var(--dark);color:#fff;border-radius:22px;padding:38px;display:grid;grid-template-columns:.9fr 1.1fr;gap:34px;align-items:center}
+.ba h2{font-family:Georgia,serif;font-size:clamp(26px,3.4vw,36px);font-weight:500;letter-spacing:-.4px;margin:8px 0 10px}
+.ba p{color:#b8afa4;font-size:14.5px}
+.baview{border-radius:16px;overflow:hidden;position:relative;aspect-ratio:4/3;border:1px solid rgba(255,255,255,.14)}
+.baview .after{position:absolute;inset:0;display:grid;place-items:center;font-size:80px;background:linear-gradient(145deg,#5a4a33,#8a6f3e)}
+.baview .before{position:absolute;top:0;left:0;bottom:0;width:50%;overflow:hidden;display:grid;place-items:center;font-size:80px;background:linear-gradient(145deg,#4b5563,#27303e);border-right:3px solid var(--gold)}
+.baview .before span,.baview .after span{white-space:nowrap;font-size:76px}
+.baview .before span{position:absolute;left:0;width:100%}
+.baview .lbl{position:absolute;bottom:12px;font-size:11px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;background:rgba(14,12,10,.75);padding:4px 10px;border-radius:5px}
+.baview .lbl.l{left:12px}.baview .lbl.r{right:12px}
+.ba input[type=range]{width:100%;accent-color:var(--gold);margin-top:14px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.step{background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px}
+.step .n{font-family:Georgia,serif;font-size:30px;color:var(--gold2);line-height:1}
+.step h3{font-size:16.5px;margin:8px 0 5px}
+.step p{font-size:13.5px;color:var(--muted)}
+.revs{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.rev{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px}
+.rev .stars{color:#c9971a;letter-spacing:2px;margin-bottom:8px}
+.rev p{font-size:14px;color:#4a443e;margin-bottom:14px;font-style:italic}
+.rev b{display:block;font-size:14px}.rev small{color:var(--muted);font-size:12.5px}
+.consult{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.consult-grid{display:grid;grid-template-columns:1fr 1.05fr;gap:36px;align-items:start}
+.panel{background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:28px}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12px;font-weight:750;color:#5a534d;margin-bottom:5px;text-transform:uppercase;letter-spacing:.6px}
+.field input,.field select,.field textarea{width:100%;border:1.5px solid var(--line);border-radius:9px;padding:11px 13px;font-size:14.5px;font-family:inherit;background:#fff;outline:none;color:var(--ink)}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold2)}
+.field textarea{min-height:82px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.err{color:#dc2626;font-size:12.5px;margin-top:4px;display:none}
+.field.bad input,.field.bad select,.field.bad textarea{border-color:#dc2626}
+.field.bad .err{display:block}
+.success{display:none;text-align:center;padding:16px 0}
+.success.on{display:block}
+.tick{width:62px;height:62px;border-radius:50%;background:#dcfce7;color:var(--ok);display:grid;place-items:center;font-size:29px;margin:0 auto 14px}
+footer{background:var(--dark);color:#a9a196;padding:36px 0;font-size:13px}
+.foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:var(--gold);color:#1c1917;padding:11px 20px;border-radius:8px;font-size:13.5px;font-weight:750;z-index:400;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:920px){.hero-grid,.ba,.consult-grid{grid-template-columns:1fr}.links{display:none}.svc,.steps{grid-template-columns:repeat(2,1fr)}.projects,.revs{grid-template-columns:1fr}}
+@media(max-width:560px){.svc,.steps{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<a class="demo-ribbon" href="/?tpl=urban#enquiry"><b>✦ Live demo</b> by ASLAM Software Studio <span>Get this website for your business →</span></a>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="#top"><i>U</i>Urban Interiors</a>
+    <div class="links"><a href="#services">Services</a><a href="#projects">Projects</a><a href="#transform">Transformations</a><a href="#process">Process</a><a href="#consult">Consultation</a></div>
+    <div style="display:flex;gap:8px">
+      <a class="btn g sm" id="waTop" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="btn p sm" href="#consult">Book consultation</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="kick">Interior Design Studio · Bengaluru</span>
+      <h1>Spaces that feel like <em>you.</em></h1>
+      <p class="lead">Thoughtful interiors for homes, offices and cafés — designed, built and styled end-to-end. Turnkey delivery in 45–90 days with a fixed budget.</p>
+      <div class="hero-cta">
+        <a class="btn p" href="#consult">Book free consultation →</a>
+        <a class="btn g" href="#projects">View projects</a>
+      </div>
+      <div class="stats">
+        <div><b>180+</b>spaces designed</div>
+        <div><b>45–90</b>days delivery</div>
+        <div><b>4.9 ★</b>client rating</div>
+      </div>
+    </div>
+    <div class="mood">
+      <div class="m">🛋️<small>Living</small></div>
+      <div class="m">🛏️<small>Bedroom</small></div>
+      <div class="m">🍽️<small>Kitchen</small></div>
+      <div class="m">🏢<small>Office</small></div>
+    </div>
+  </div>
+</header>
+
+<section id="services">
+  <div class="wrap">
+    <div class="head"><span class="kick">What we do</span><h2>Complete interiors, start to finish</h2><p>One team for design, civil work, furniture, lighting and styling — so you don't run around.</p></div>
+    <div class="svc">
+      <div class="c"><div class="ic">🧑‍🎨</div><h3>Design &amp; 3D views</h3><p>Layouts, 3D renders and material boards so you see the space before we build.</p></div>
+      <div class="c"><div class="ic">🔨</div><h3>Civil &amp; carpentry</h3><p>False ceilings, modular kitchens, wardrobes and custom furniture by trained teams.</p></div>
+      <div class="c"><div class="ic">💡</div><h3>Lighting &amp; styling</h3><p>Layered lighting, curtains, wallpapers, art and décor that finish the look.</p></div>
+      <div class="c"><div class="ic">🔑</div><h3>Turnkey handover</h3><p>We manage everything and hand over a clean, ready-to-move space on the promised date.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="projects" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <div class="head"><span class="kick">Portfolio</span><h2>Recent projects</h2><p>Every project below was delivered on budget and on time.</p></div>
+    <div class="projects">
+      <div class="proj"><div class="cover"><span class="loc">Indiranagar</span>🛋️</div><div class="bd"><span class="type">3 BHK Apartment</span><h3>Warm Minimal Living</h3><p>Open-plan living and dining with walnut wood, cane lights and a reading nook.</p><div class="meta"><span>📍 1,650 sq.ft</span><span>💰 ₹9.8 L</span><span>⏱ 52 days</span></div></div></div>
+      <div class="proj"><div class="cover c2"><span class="loc">Whitefield</span>🍽️</div><div class="bd"><span class="type">Villa Kitchen</span><h3>Sage &amp; Stone Kitchen</h3><p>Modular kitchen with quartz counters, island seating and smart storage.</p><div class="meta"><span>📍 340 sq.ft</span><span>💰 ₹6.4 L</span><span>⏱ 38 days</span></div></div></div>
+      <div class="proj"><div class="cover c3"><span class="loc">HSR Layout</span>🏢</div><div class="bd"><span class="type">Office Space</span><h3>Calm Workspace</h3><p>36-seat office with acoustic pods, Sit-stand desks and a plant-filled breakout area.</p><div class="meta"><span>📍 2,400 sq.ft</span><span>💰 ₹18.5 L</span><span>⏱ 64 days</span></div></div></div>
+      <div class="proj"><div class="cover c4"><span class="loc">Koramangala</span>☕</div><div class="bd"><span class="type">Café Interior</span><h3>Terracotta Café</h3><p>Earthy café with arched niches, hand-plastered walls and warm pendant lights.</p><div class="meta"><span>📍 1,100 sq.ft</span><span>💰 ₹11.2 L</span><span>⏱ 47 days</span></div></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="transform" style="padding-top:0">
+  <div class="wrap">
+    <div class="ba">
+      <div>
+        <span class="kick">Before → After</span>
+        <h2>Drag the slider. See the difference.</h2>
+        <p>Real transformation of a 2BHK living room in Jayanagar — completed in 41 days for ₹5.6 lakh. New flooring, TV unit, lighting and full styling.</p>
+        <div style="margin-top:18px"><a class="btn p sm" href="#consult">Get my space designed →</a></div>
+      </div>
+      <div>
+        <div class="baview" id="baview">
+          <div class="after"><span>🛋️</span></div>
+          <div class="before" id="beforePane"><span>🧱</span></div>
+          <span class="lbl l">Before</span><span class="lbl r">After</span>
+        </div>
+        <input type="range" id="baRange" min="5" max="95" value="50" aria-label="Before after slider"/>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="process" style="padding-top:0">
+  <div class="wrap">
+    <div class="head"><span class="kick">How it works</span><h2>Simple 4-step process</h2></div>
+    <div class="steps">
+      <div class="step"><div class="n">01</div><h3>Free consultation</h3><p>Share your space, style and budget. We visit or do a video call within 48 hours.</p></div>
+      <div class="step"><div class="n">02</div><h3>Design &amp; 3D views</h3><p>Get layouts, 3D renders and an itemised quote. Two rounds of changes included.</p></div>
+      <div class="step"><div class="n">03</div><h3>Execution</h3><p>Our in-house team builds on site with daily photo updates on WhatsApp.</p></div>
+      <div class="step"><div class="n">04</div><h3>Handover</h3><p>Final styling, deep clean and walkthrough. You get a 2-year warranty card.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="reviews" style="padding-top:0">
+  <div class="wrap">
+    <div class="head"><span class="kick">Client stories</span><h2>Homes our clients love</h2></div>
+    <div class="revs">
+      <div class="rev"><div class="stars">★★★★★</div><p>"They finished our 3BHK in 52 days, exactly as promised. Daily updates on WhatsApp meant zero surprises."</p><b>Neha &amp; Rohit</b><small>3BHK, Indiranagar</small></div>
+      <div class="rev"><div class="stars">★★★★★</div><p>"The 3D renders helped us visualise everything. The final kitchen looks even better than the render."</p><b>Suresh Menon</b><small>Villa kitchen, Whitefield</small></div>
+      <div class="rev"><div class="stars">★★★★★</div><p>"Our office feels calm and premium now. The acoustic pods changed how the team works."</p><b>Ananya Rao</b><small>Office, HSR Layout</small></div>
+    </div>
+  </div>
+</section>
+
+<section class="consult" id="consult">
+  <div class="wrap consult-grid">
+    <div>
+      <span class="kick" style="color:var(--gold2);display:block;font-size:12px;letter-spacing:3px;text-transform:uppercase;font-weight:750;margin-bottom:8px">Book consultation</span>
+      <h2 style="font-family:Georgia,serif;font-size:clamp(28px,4vw,40px);font-weight:500;margin-bottom:12px">Let's design your space</h2>
+      <p style="color:var(--muted);margin-bottom:24px">Tell us a little about your project. Our designer will call you within 24 hours and schedule a free consultation — on-site or video call.</p>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;gap:13px;align-items:center"><div style="width:42px;height:42px;border-radius:10px;background:#f7f2e7;display:grid;place-items:center;font-size:19px">📞</div><div><b style="display:block;font-size:14.5px">Call / WhatsApp</b><span style="font-size:13.5px;color:var(--muted)">+91 98809 91294 · Mon–Sat, 10 AM – 7 PM</span></div></div>
+        <div style="display:flex;gap:13px;align-items:center"><div style="width:42px;height:42px;border-radius:10px;background:#f7f2e7;display:grid;place-items:center;font-size:19px">📍</div><div><b style="display:block;font-size:14.5px">Studio</b><span style="font-size:13.5px;color:var(--muted)">#18, 4th Block, Jayanagar, Bengaluru 560011</span></div></div>
+        <div style="display:flex;gap:13px;align-items:center"><div style="width:42px;height:42px;border-radius:10px;background:#f7f2e7;display:grid;place-items:center;font-size:19px">✉️</div><div><b style="display:block;font-size:14.5px">Email</b><span style="font-size:13.5px;color:var(--muted)">hello@urbaninteriors.example</span></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <form id="consForm" novalidate>
+        <div class="field"><label>Your name *</label><input id="cName" placeholder="e.g. Priya &amp; Karan"/><div class="err">Please enter your name.</div></div>
+        <div class="field"><label>Mobile number *</label><input id="cPhone" inputmode="numeric" placeholder="10-digit mobile number"/><div class="err">Please enter a valid 10-digit number.</div></div>
+        <div class="two">
+          <div class="field"><label>Project type *</label><select id="cType"><option value="">Select</option><option>Full home (2BHK / 3BHK)</option><option>Kitchen / single room</option><option>Office / commercial</option><option>Café / restaurant</option><option>Just design consultation</option></select><div class="err">Please select a project type.</div></div>
+          <div class="field"><label>Budget range</label><select id="cBudget"><option>Under ₹3 L</option><option selected>₹3 L – ₹8 L</option><option>₹8 L – ₹15 L</option><option>₹15 L+</option></select></div>
+        </div>
+        <div class="field"><label>Area (sq.ft) / location</label><input id="cArea" placeholder="e.g. 1,200 sq.ft · Whitefield"/></div>
+        <div class="field"><label>Preferred consultation</label>
+          <div style="display:flex;gap:8px">
+            <label style="flex:1;border:1.5px solid var(--line);border-radius:9px;padding:9px;font-size:12.5px;font-weight:700;text-align:center;cursor:pointer;text-transform:none;letter-spacing:0"><input type="radio" name="mode" value="On-site visit" checked style="display:none"/> On-site visit</label>
+            <label style="flex:1;border:1.5px solid var(--line);border-radius:9px;padding:9px;font-size:12.5px;font-weight:700;text-align:center;cursor:pointer;text-transform:none;letter-spacing:0"><input type="radio" name="mode" value="Video call" style="display:none"/> Video call</label>
+            <label style="flex:1;border:1.5px solid var(--line);border-radius:9px;padding:9px;font-size:12.5px;font-weight:700;text-align:center;cursor:pointer;text-transform:none;letter-spacing:0"><input type="radio" name="mode" value="Visit studio" style="display:none"/> Visit studio</label>
+          </div>
+        </div>
+        <div class="field"><label>Tell us about your space</label><textarea id="cMsg" placeholder="Rooms, style you like, timeline…"></textarea></div>
+        <button class="btn p" style="width:100%" type="submit">Book free consultation →</button>
+      </form>
+      <div class="success" id="consSuccess">
+        <div class="tick">✓</div>
+        <h3 style="font-family:Georgia,serif;margin-bottom:6px">Consultation requested!</h3>
+        <p style="color:var(--muted);font-size:14px;margin-bottom:4px" id="consSum"></p>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Request ID: <b id="consId" style="color:var(--gold2)"></b> · Our designer will call within 24 hours.</p>
+        <a class="btn wa" id="waCons" target="_blank" rel="noopener">💬 Send details on WhatsApp</a>
+        <br><br><button class="btn d sm" onclick="resetCons()">Book another consultation</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot"><span>© 2026 Urban Interiors. Demo website.</span><span>Built by ASLAM Software Studio</span></div>
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var WA = "919880991294";
+  function wa(m){ return "https://wa.me/" + WA + "?text=" + encodeURIComponent(m); }
+  document.getElementById("waTop").href = wa("Hi Urban Interiors! I want to design my space.");
+  if (location.protocol !== "file:") document.querySelector(".demo-ribbon").href = "/?tpl=urban#enquiry";
+
+  var range = document.getElementById("baRange"), pane = document.getElementById("beforePane");
+  function updBA(){ pane.style.width = range.value + "%"; }
+  range.addEventListener("input", updBA); updBA();
+
+  var modeLabels = document.querySelectorAll("input[name=mode]");
+  function paintModes(){
+    modeLabels.forEach(function(r){
+      var l = r.parentElement;
+      l.style.borderColor = r.checked ? "var(--gold2)" : "var(--line)";
+      l.style.background = r.checked ? "#f7f2e7" : "#fff";
+      l.style.color = r.checked ? "#1c1917" : "var(--muted)";
+      r.onchange = paintModes;
+    });
+  }
+  paintModes();
+
+  function bad(id, on){ document.getElementById(id).parentElement.classList.toggle("bad", on); }
+  document.getElementById("consForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = document.getElementById("cName").value.trim(), phone = document.getElementById("cPhone").value.replace(/\D/g,"");
+    var type = document.getElementById("cType").value, budget = document.getElementById("cBudget").value;
+    var area = document.getElementById("cArea").value.trim(), msg = document.getElementById("cMsg").value.trim();
+    var ok = true;
+    if (!name){ bad("cName", true); ok = false; } else bad("cName", false);
+    if (phone.length < 10){ bad("cPhone", true); ok = false; } else bad("cPhone", false);
+    if (!type){ bad("cType", true); ok = false; } else bad("cType", false);
+    if (!ok) return;
+    var mode = (document.querySelector("input[name=mode]:checked") || {}).value || "On-site visit";
+    var id = "UI-" + Math.floor(10000 + Math.random()*90000);
+    document.getElementById("consId").textContent = id;
+    document.getElementById("consSum").textContent = type + " · " + budget + (area ? " · " + area : "") + " · " + mode;
+    document.getElementById("waCons").href = wa("Hi Urban Interiors! Consultation request " + id + "\nName: " + name + "\nProject: " + type + "\nBudget: " + budget + (area ? "\nArea: " + area : "") + "\nMode: " + mode + (msg ? "\nNotes: " + msg : ""));
+    document.getElementById("consForm").style.display = "none";
+    document.getElementById("consSuccess").classList.add("on");
+  });
+  window.resetCons = function(){ document.getElementById("consForm").reset(); paintModes(); document.getElementById("consForm").style.display = ""; document.getElementById("consSuccess").classList.remove("on"); };
+
+  var toastT;
+  window.toast = function(m){ var el = document.getElementById("toast"); el.textContent = m; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function(){ el.classList.remove("on"); }, 1800); };
+})();
+</script>
+</body>
+</html>

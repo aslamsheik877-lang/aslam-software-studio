@@ -29,6 +29,10 @@ const WEB_FILES: Record<string, { file: string; type: string }> = {
   "/admin/app.js": { file: "app.js", type: "text/javascript; charset=utf-8" },
   "/admin/config.js": { file: "config.js", type: "text/javascript; charset=utf-8" }
 };
+const DEMO_TEMPLATE_IDS = new Set([
+  "nova", "spice", "dental", "fitzone", "verma", "myshop", "school", "salon",
+  "wanderly", "royal", "alex", "launchpad", "cafe", "urban", "quickfix", "hope"
+]);
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const MAX_BODY_BYTES = 16 * 1024;
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
@@ -280,6 +284,29 @@ export function createApiServer(database: DatabaseClient) {
           response.end(body);
         } catch {
           send(response, 404, { error: "Dashboard file not found." });
+        }
+        return;
+      }
+
+      // Full-size starter demo pages (one per template, opened in a new tab from the gallery preview).
+      const demoPageMatch = url.pathname.match(/^\/demos\/([a-z0-9-]+)\/?$/);
+      if (request.method === "GET" && demoPageMatch) {
+        const templateId = demoPageMatch[1]!;
+        if (!DEMO_TEMPLATE_IDS.has(templateId)) {
+          send(response, 404, { error: "Demo page not found." });
+          return;
+        }
+        try {
+          const body = await readFile(join(WEB_DIR, "site", "demos", `${templateId}.html`));
+          response.writeHead(200, {
+            "content-type": "text/html; charset=utf-8",
+            "cache-control": "no-cache",
+            "x-content-type-options": "nosniff",
+            "referrer-policy": "no-referrer"
+          });
+          response.end(body);
+        } catch {
+          send(response, 404, { error: "Demo page not found." });
         }
         return;
       }

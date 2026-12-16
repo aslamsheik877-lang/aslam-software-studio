@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Glow Salon &amp; Spa — Book Your Beauty Appointment Online</title>
+<style>
+:root{--rose:#9d174d;--pink:#db2777;--blush:#f9a8d4;--cream:#fff7ed;--ink:#3b0a24;--muted:#8a6272;--bg:#fff7fa;--card:#fff;--line:#f6dbe6;--gold:#d4a24c;--ok:#16a34a}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55;padding-top:42px}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.wrap{width:min(1140px,92%);margin:0 auto}
+.demo-ribbon{position:fixed;top:0;left:0;right:0;z-index:100;height:42px;display:flex;align-items:center;justify-content:center;gap:12px;background:#4a0d2a;color:#fce7f3;font-size:13px;padding:0 10px;text-align:center}
+.demo-ribbon b{color:#fde68a}
+.demo-ribbon span{color:#f9a8d4;font-weight:700}
+nav{position:sticky;top:42px;z-index:50;background:rgba(255,255,255,.93);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;height:70px;gap:14px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;font-family:Georgia,serif}
+.logo i{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--rose),var(--pink));display:grid;place-items:center;font-style:normal;font-size:18px}
+.links{display:flex;gap:24px;font-size:14.5px;font-weight:600;color:#6b3148}
+.links a:hover{color:var(--pink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:99px;padding:12px 22px;font-weight:750;font-size:14.5px;transition:.2s}
+.btn.p{background:linear-gradient(135deg,var(--rose),var(--pink));color:#fff;box-shadow:0 10px 26px rgba(157,23,77,.3)}
+.btn.p:hover{transform:translateY(-2px)}
+.btn.g{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.g:hover{border-color:var(--pink);color:var(--pink)}
+.btn.wa{background:#22c55e;color:#052e16}
+.btn.sm{padding:9px 16px;font-size:13px}
+.hero{padding:70px 0 62px;background:radial-gradient(650px 380px at 88% 10%,rgba(249,168,212,.45),transparent 65%),radial-gradient(500px 340px at 5% 90%,rgba(212,162,76,.16),transparent 65%),#fff7fa}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:42px;align-items:center}
+.kick{display:inline-flex;align-items:center;gap:8px;background:#fce7f3;color:var(--rose);font-weight:750;font-size:12px;letter-spacing:1.4px;text-transform:uppercase;padding:6px 14px;border-radius:99px;margin-bottom:16px}
+h1{font-family:Georgia,serif;font-size:clamp(34px,5vw,54px);line-height:1.06;font-weight:700;letter-spacing:-.6px;margin-bottom:16px}
+h1 em{color:var(--pink);font-style:italic}
+.lead{color:var(--muted);font-size:17px;margin-bottom:26px;max-width:500px}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:26px}
+.stats{display:flex;gap:28px;flex-wrap:wrap}
+.stats b{display:block;font-size:23px;font-weight:800;color:var(--rose);font-family:Georgia,serif}
+.stats span{font-size:13px;color:var(--muted)}
+.glowcard{background:#fff;border-radius:26px;padding:26px;border:1px solid var(--line);box-shadow:0 24px 60px rgba(157,23,77,.14)}
+.glowcard h3{font-size:16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.glowcard h3 span{font-size:11.5px;background:#fce7f3;color:var(--rose);padding:3px 10px;border-radius:99px;font-weight:700}
+.svc-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.svc-row:last-child{border:0}
+.svc-row .em{width:40px;height:40px;border-radius:12px;background:#fdf2f8;display:grid;place-items:center;font-size:19px;flex:0 0 auto}
+.svc-row b{display:block;font-size:14px}.svc-row small{color:var(--muted);font-size:12.5px}
+.svc-row .pr{margin-left:auto;font-weight:800;color:var(--rose)}
+section{padding:72px 0}
+.head{text-align:center;max-width:640px;margin:0 auto 38px}
+.head .kick{margin-bottom:8px}
+.head h2{font-family:Georgia,serif;font-size:clamp(27px,3.8vw,40px);font-weight:700;letter-spacing:-.4px;margin-bottom:10px}
+.head p{color:var(--muted)}
+.menu-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.msvc{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:22px;cursor:pointer;transition:.22s;position:relative}
+.msvc:hover{border-color:var(--blush);transform:translateY(-3px);box-shadow:0 16px 36px rgba(157,23,77,.09)}
+.msvc.on{border-color:var(--pink);background:#fff0f7}
+.msvc .em{font-size:28px;margin-bottom:8px}
+.msvc h3{font-size:16.5px;margin-bottom:4px}
+.msvc p{font-size:13px;color:var(--muted);margin-bottom:12px;min-height:38px}
+.msvc .row{display:flex;justify-content:space-between;align-items:center;font-size:13.5px}
+.msvc .row b{font-size:17px;color:var(--rose);font-family:Georgia,serif}
+.msvc .row span{font-weight:750;color:var(--pink);font-size:12.5px}
+.msvc .pick{position:absolute;top:14px;right:14px;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:12px;background:#fff}
+.msvc.on .pick{background:var(--pink);border-color:var(--pink);color:#fff}
+.book{background:linear-gradient(160deg,#fff0f7,#fff7ed);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.book-grid{display:grid;grid-template-columns:1fr 1.05fr;gap:34px;align-items:start}
+.perks{display:flex;flex-direction:column;gap:16px;margin-top:18px}
+.perks .w{display:flex;gap:12px}
+.perks i{width:38px;height:38px;border-radius:50%;background:#fce7f3;color:var(--pink);display:grid;place-items:center;font-style:normal;flex:0 0 auto}
+.perks b{display:block;font-size:15px}
+.perks span{font-size:13.5px;color:var(--muted)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:24px;padding:26px;box-shadow:0 16px 40px rgba(157,23,77,.08)}
+.chosen{background:#fdf2f8;border:1px solid var(--line);border-radius:14px;padding:12px 15px;margin-bottom:14px;font-size:13.5px}
+.chosen b{display:block;font-size:14px;margin-bottom:4px}
+.chosen .sum{display:flex;justify-content:space-between;color:var(--muted);margin-top:4px}
+.chosen .sum b{font-size:16px;color:var(--rose);font-family:Georgia,serif;margin:0}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12px;font-weight:750;color:#6b3148;margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
+.field input,.field select,.field textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;font-size:14.5px;font-family:inherit;background:#fffafc;outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--pink);background:#fff}
+.field textarea{min-height:70px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.slots{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.slot{border:1.5px solid var(--line);background:#fffafc;border-radius:99px;padding:8px 14px;font-size:13px;font-weight:650;color:#6b3148}
+.slot.on{background:var(--rose);color:#fff;border-color:var(--rose)}
+.slot:disabled{opacity:.38;text-decoration:line-through;cursor:not-allowed}
+.err{color:#dc2626;font-size:12.5px;margin-top:4px;display:none}
+.field.bad input,.field.bad select{border-color:#dc2626}
+.field.bad .err{display:block}
+.pay-opt{display:flex;gap:8px;margin-bottom:14px}
+.pay-opt label{flex:1;border:1.5px solid var(--line);border-radius:12px;padding:9px;font-size:12.5px;font-weight:750;text-align:center;cursor:pointer;margin:0;text-transform:none;letter-spacing:0;color:var(--ink)}
+.pay-opt input{display:none}
+.pay-opt label:has(input:checked){border-color:var(--pink);background:#fdf2f8;color:var(--rose)}
+.success{display:none;text-align:center;padding:16px 0}
+.success.on{display:block}
+.tick{width:62px;height:62px;border-radius:50%;background:#dcfce7;color:var(--ok);display:grid;place-items:center;font-size:29px;margin:0 auto 14px}
+.gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.gallery .g{aspect-ratio:1;border-radius:20px;background:linear-gradient(145deg,#fce7f3,#fff7ed);display:grid;place-items:center;font-size:46px;border:1px solid var(--line);transition:.22s}
+.gallery .g:hover{transform:scale(1.03);border-color:var(--blush)}
+.revs{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.rev{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px}
+.stars{color:#d4a24c;letter-spacing:2px;margin-bottom:8px}
+.rev p{font-size:14px;color:#57303f;margin-bottom:14px}
+.rev b{font-size:13.5px;display:block}.rev small{color:var(--muted);font-size:12px}
+footer{padding:34px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:var(--rose);color:#fff;padding:11px 20px;border-radius:99px;font-size:13.5px;font-weight:650;z-index:400;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:920px){.hero-grid,.book-grid{grid-template-columns:1fr}.links{display:none}.menu-grid{grid-template-columns:repeat(2,1fr)}.revs{grid-template-columns:1fr}.gallery{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.menu-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<a class="demo-ribbon" href="/?tpl=salon#enquiry"><b>✦ Live demo</b> by ASLAM Software Studio <span>Get this website for your business →</span></a>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="#top"><i>✨</i>Glow Salon &amp; Spa</a>
+    <div class="links"><a href="#services">Services</a><a href="#book">Book online</a><a href="#gallery">Gallery</a><a href="#reviews">Reviews</a><a href="#visit">Visit</a></div>
+    <div style="display:flex;gap:8px">
+      <a class="btn g sm" id="waTop" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="btn p sm" href="#book">Book a slot</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="kick">✨ Bridal · Hair · Skin · Nails · Spa</span>
+      <h1>Look good. <em>Feel unstoppable.</em></h1>
+      <p class="lead">Premium salon &amp; spa with certified stylists, imported products and hygienic tools. Pick your services and book a slot online in under a minute.</p>
+      <div class="hero-cta">
+        <a class="btn p" href="#services">View services &amp; prices →</a>
+        <a class="btn g" href="#book">Book appointment</a>
+      </div>
+      <div class="stats">
+        <div><b>8+</b>years of glow</div>
+        <div><b>15k+</b>happy clients</div>
+        <div><b>4.9 ★</b>Google rating</div>
+      </div>
+    </div>
+    <div class="glowcard">
+      <h3>Most loved this week <span>20% off</span></h3>
+      <div class="svc-row"><div class="em">💇‍♀️</div><div><b>Hair Spa &amp; Keratin</b><small>60 min · deep nourish</small></div><div class="pr">₹1,499</div></div>
+      <div class="svc-row"><div class="em">💅</div><div><b>Gel Manicure + Pedicure</b><small>45 min · long lasting</small></div><div class="pr">₹999</div></div>
+      <div class="svc-row"><div class="em">✨</div><div><b>Gold Facial</b><small>50 min · instant glow</small></div><div class="pr">₹1,299</div></div>
+      <div class="svc-row"><div class="em">👰</div><div><b>Bridal Makeup Package</b><small>3 hrs · hair, makeup, draping</small></div><div class="pr">₹8,999</div></div>
+    </div>
+  </div>
+</header>
+
+<section id="services">
+  <div class="wrap">
+    <div class="head"><span class="kick">Service menu</span><h2>Pick your services</h2><p>Tap any service to select it. You can choose more than one — the total updates automatically.</p></div>
+    <div class="menu-grid" id="menuGrid"></div>
+  </div>
+</section>
+
+<section class="book" id="book">
+  <div class="wrap book-grid">
+    <div>
+      <span class="kick">Book appointment</span>
+      <h2 style="font-family:Georgia,serif;font-size:clamp(27px,3.8vw,38px);margin:8px 0 12px">Reserve your me-time</h2>
+      <p style="color:var(--muted)">Choose your services, stylist and time slot. Pay 20% advance to lock the slot or pay at the salon. We confirm on WhatsApp instantly.</p>
+      <div class="perks">
+        <div class="w"><i>🧼</i><div><b>Sanitised tools, every time</b><span>Fresh towels and sterilised tools for each guest.</span></div></div>
+        <div class="w"><i>💎</i><div><b>Genuine branded products</b><span>L'Oréal, Wella, O3+ and Lotus Professional.</span></div></div>
+        <div class="w"><i>⏰</i><div><b>On-time service</b><span>Booked slot means no long waiting.</span></div></div>
+        <div class="w"><i>🎁</i><div><b>Member rewards</b><span>Every 5th visit earns a free service.</span></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <form id="bookForm" novalidate>
+        <div class="chosen" id="chosenBox"><b>Selected services</b><div id="chosenList">No services selected yet.</div><div class="sum"><span>Total</span><b id="chosenTotal">₹0</b></div></div>
+        <div class="field"><label>Your name *</label><input id="bName" placeholder="e.g. Riya Kapoor"/><div class="err">Please enter your name.</div></div>
+        <div class="field"><label>Mobile number *</label><input id="bPhone" inputmode="numeric" placeholder="10-digit mobile number"/><div class="err">Please enter a valid 10-digit number.</div></div>
+        <div class="two">
+          <div class="field"><label>Preferred stylist</label><select id="bStylist"><option>Any available</option><option>Neha (Hair expert)</option><option>Sana (Skin &amp; facials)</option><option>Pooja (Nails &amp; makeup)</option></select></div>
+          <div class="field"><label>Date *</label><input id="bDate" type="date"/><div class="err">Please pick a date.</div></div>
+        </div>
+        <div class="field"><label>Time slot *</label>
+          <div class="slots" id="slots"></div>
+          <div class="err" id="slotErr" style="display:none">Please select a time slot.</div>
+        </div>
+        <div class="field" style="margin-top:12px"><label>Payment</label>
+          <div class="pay-opt">
+            <label><input type="radio" name="pay" value="advance" checked/><span>Pay 20% advance</span></label>
+            <label><input type="radio" name="pay" value="salon"/><span>Pay at salon</span></label>
+          </div>
+        </div>
+        <button class="btn p" style="width:100%" type="submit" id="bookBtn">Confirm booking →</button>
+      </form>
+      <div class="success" id="bookSuccess">
+        <div class="tick">✓</div>
+        <h3 style="font-family:Georgia,serif;margin-bottom:6px">Appointment confirmed!</h3>
+        <p style="color:var(--muted);font-size:14px;margin-bottom:4px" id="bookSum"></p>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Booking ID: <b id="bookId" style="color:var(--rose)"></b></p>
+        <a class="btn wa" id="waBook" target="_blank" rel="noopener">💬 Send confirmation on WhatsApp</a>
+        <br><br><button class="btn g sm" onclick="resetBook()">Book another appointment</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="gallery" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <div class="head"><span class="kick">Our work</span><h2>Glow transformations</h2></div>
+    <div class="gallery">
+      <div class="g">💇‍♀️</div><div class="g">💅</div><div class="g">🧖‍♀️</div><div class="g">👰</div>
+      <div class="g">✨</div><div class="g">💄</div><div class="g">🧴</div><div class="g">🌸</div>
+    </div>
+  </div>
+</section>
+
+<section id="reviews">
+  <div class="wrap">
+    <div class="head"><span class="kick">Client love</span><h2>What our guests say</h2></div>
+    <div class="revs">
+      <div class="rev"><div class="stars">★★★★★</div><p>"Booked keratin treatment online, got a WhatsApp confirmation in seconds. Neha did a brilliant job — my hair feels new!"</p><b>Ananya Sharma</b><small>Hair spa &amp; keratin</small></div>
+      <div class="rev"><div class="stars">★★★★★</div><p>"Best bridal package in the city. They planned trials in advance and the makeup lasted through the entire reception."</p><b>Shreya Patel</b><small>Bridal package</small></div>
+      <div class="rev"><div class="stars">★★★★★</div><p>"Clean, relaxing and never rushed. The gold facial gave an instant glow before my engagement."</p><b>Ritika Bansal</b><small>Gold facial</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="visit" style="background:#fff;border-top:1px solid var(--line)">
+  <div class="wrap" style="display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start">
+    <div class="panel">
+      <span class="kick">Visit us</span>
+      <h2 style="font-family:Georgia,serif;font-size:27px;margin:8px 0 14px">Glow Salon &amp; Spa</h2>
+      <div style="display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px dashed var(--line);font-size:14px"><span>Mon – Sat</span><b>10:00 AM – 8:30 PM</b></div>
+      <div style="display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px dashed var(--line);font-size:14px"><span>Sunday</span><b>10:00 AM – 6:00 PM</b></div>
+      <div style="display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px dashed var(--line);font-size:14px"><span>Address</span><b>56, 2nd Floor, Market Street, Bengaluru 560001</b></div>
+      <div style="display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px dashed var(--line);font-size:14px"><span>Phone / WhatsApp</span><b>+91 98809 91294</b></div>
+      <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
+        <a class="btn wa sm" id="waVisit" target="_blank" rel="noopener">💬 WhatsApp us</a>
+        <a class="btn g sm" href="tel:+919880991294">📞 Call salon</a>
+      </div>
+    </div>
+    <div style="height:100%;min-height:260px;border-radius:24px;border:1px solid var(--line);background:repeating-linear-gradient(45deg,#fdf2f8,#fdf2f8 14px,#fff0f7 14px,#fff0f7 28px);display:grid;place-items:center;text-align:center">
+      <div><b style="font-size:17px">📍 Market Street, Bengaluru</b><br/><span style="font-size:13px;color:var(--muted)">5 min walk from Central Metro · Parking available</span></div>
+    </div>
+  </div>
+</section>
+
+<footer class="wrap"><span>© 2026 Glow Salon &amp; Spa. Demo website.</span><span>Built by ASLAM Software Studio</span></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var WA = "919880991294";
+  function wa(m){ return "https://wa.me/" + WA + "?text=" + encodeURIComponent(m); }
+  document.getElementById("waTop").href = wa("Hi Glow Salon! I want to book an appointment.");
+  document.getElementById("waVisit").href = wa("Hi Glow Salon! I have a question about your services.");
+  if (location.protocol !== "file:") document.querySelector(".demo-ribbon").href = "/?tpl=salon#enquiry";
+
+  var SERVICES = [
+    {id:"haircut",em:"✂️",name:"Haircut & Styling",desc:"Women's cut, wash, blow dry or styling.",price:599,dur:"45 min"},
+    {id:"hairspa",em:"💇‍♀️",name:"Hair Spa & Keratin",desc:"Deep conditioning or smoothening treatment.",price:1499,dur:"60–90 min"},
+    {id:"haircolor",em:"🎨",name:"Hair Colour / Highlights",desc:"Global colour with ammonia-free products.",price:2499,dur:"90 min"},
+    {id:"facial",em:"✨",name:"Gold Facial",desc:"Anti-ageing gold facial for instant glow.",price:1299,dur:"50 min"},
+    {id:"cleanup",em:"🧖‍♀️",name:"Clean-up & De-tan",desc:"Deep cleanse, scrub and de-tan pack.",price:699,dur:"40 min"},
+    {id:"waxing",em:"🪒",name:"Waxing (Full Arms + Legs)",desc:"Rica or chocolate wax, gentle on skin.",price:899,dur:"45 min"},
+    {id:"manicure",em:"💅",name:"Gel Manicure + Pedicure",desc:"Combo with massage and gel polish.",price:999,dur:"60 min"},
+    {id:"threading",em:"👁️",name:"Eyebrow Threading",desc:"Perfectly shaped brows.",price:99,dur:"15 min"},
+    {id:"bridal",em:"👰",name:"Bridal Makeup Package",desc:"Hair, HD makeup and saree/lehenga draping.",price:8999,dur:"3 hrs"}
+  ];
+  var selected = {};
+  var grid = document.getElementById("menuGrid");
+  grid.innerHTML = SERVICES.map(function(s){
+    return "<div class='msvc" + (s.id==="hairspa"?" on":"") + "' data-s='" + s.id + "'><span class='pick'>✓</span><div class='em'>" + s.em + "</div><h3>" + s.name + "</h3><p>" + s.desc + "</p><div class='row'><b>₹" + s.price.toLocaleString("en-IN") + "</b><span>" + s.dur + "</span></div></div>";
+  }).join("");
+  if (selected.hairspa === undefined) selected.hairspa = true;
+
+  function chosenList(){
+    return SERVICES.filter(function(s){ return selected[s.id]; });
+  }
+  function paintChosen(){
+    var list = chosenList();
+    document.getElementById("chosenList").innerHTML = list.length
+      ? list.map(function(s){ return "• " + s.name + " — <b>₹" + s.price.toLocaleString("en-IN") + "</b>"; }).join("<br/>")
+      : "No services selected yet.";
+    var total = list.reduce(function(a, s){ return a + s.price; }, 0);
+    document.getElementById("chosenTotal").textContent = "₹" + total.toLocaleString("en-IN");
+  }
+  grid.addEventListener("click", function(e){
+    var c = e.target.closest(".msvc"); if(!c) return;
+    var id = c.dataset.s;
+    selected[id] = !selected[id];
+    c.classList.toggle("on", !!selected[id]);
+    paintChosen();
+    if (selected[id]) toast("Added: " + SERVICES.filter(function(s){return s.id===id;})[0].name);
+  });
+
+  var dateEl = document.getElementById("bDate"), slotsEl = document.getElementById("slots");
+  var today = new Date(); dateEl.min = today.toISOString().slice(0,10); dateEl.value = today.toISOString().slice(0,10);
+  var chosenSlot = "";
+  function buildSlots(){
+    var d = new Date(dateEl.value + "T00:00:00"), isSun = d.getDay() === 0;
+    var times = isSun ? ["10:00 AM","11:00 AM","12:00 PM","1:00 PM","4:00 PM","5:00 PM"] : ["10:00 AM","11:00 AM","12:00 PM","1:00 PM","3:00 PM","4:00 PM","5:00 PM","6:00 PM","7:00 PM","8:00 PM"];
+    var taken = { "11:00 AM":1, "4:00 PM":1, "7:00 PM":1 };
+    chosenSlot = "";
+    slotsEl.innerHTML = times.map(function(t){
+      var full = isSun && taken[t];
+      return "<button type='button' class='slot' data-t='" + t + "'" + (full ? " disabled" : "") + ">" + t + "</button>";
+    }).join("");
+  }
+  slotsEl.addEventListener("click", function(e){
+    var b = e.target.closest(".slot"); if(!b || b.disabled) return;
+    chosenSlot = b.dataset.t;
+    slotsEl.querySelectorAll(".slot").forEach(function(x){ x.classList.toggle("on", x === b); });
+    document.getElementById("slotErr").style.display = "none";
+  });
+  dateEl.addEventListener("change", buildSlots);
+  buildSlots();
+
+  function bad(id, on){ document.getElementById(id).parentElement.classList.toggle("bad", on); }
+  document.getElementById("bookForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = document.getElementById("bName").value.trim(), phone = document.getElementById("bPhone").value.replace(/\D/g,"");
+    var stylist = document.getElementById("bStylist").value, date = dateEl.value;
+    var ok = true;
+    if (!name){ bad("bName", true); ok = false; } else bad("bName", false);
+    if (phone.length < 10){ bad("bPhone", true); ok = false; } else bad("bPhone", false);
+    if (!date){ bad("bDate", true); ok = false; } else bad("bDate", false);
+    if (!chosenSlot){ document.getElementById("slotErr").style.display = "block"; ok = false; }
+    if (!ok) return;
+    var list = chosenList();
+    if (!list.length){ toast("Please select at least one service"); return; }
+    var total = list.reduce(function(a, s){ return a + s.price; }, 0);
+    var payMode = (document.querySelector("input[name=pay]:checked") || {}).value || "salon";
+    var advance = Math.round(total * 0.2);
+    var payTxt = payMode === "advance" ? "Advance ₹" + advance + " paid via UPI" : "Pay ₹" + total + " at salon";
+    var btn = document.getElementById("bookBtn");
+    btn.disabled = true; btn.textContent = payMode === "advance" ? "Processing advance payment…" : "Confirming booking…";
+    setTimeout(function(){
+      btn.disabled = false; btn.textContent = "Confirm booking →";
+      var id = "GS-" + Math.floor(10000 + Math.random()*90000);
+      var dstr = new Date(date + "T00:00:00").toLocaleDateString("en-IN", {weekday:"short", day:"numeric", month:"short"});
+      var names = list.map(function(s){ return s.name; }).join(", ");
+      document.getElementById("bookId").textContent = id;
+      document.getElementById("bookSum").textContent = names + " · " + dstr + " at " + chosenSlot + " · " + stylist + " · " + payTxt;
+      document.getElementById("waBook").href = wa("Hi Glow Salon! Booking " + id + "\nName: " + name + "\nServices: " + names + "\nDate: " + dstr + " at " + chosenSlot + "\nStylist: " + stylist + "\nPayment: " + payTxt + "\nTotal: ₹" + total.toLocaleString("en-IN"));
+      document.getElementById("bookForm").style.display = "none";
+      document.getElementById("bookSuccess").classList.add("on");
+    }, payMode === "advance" ? 800 : 350);
+  });
+  window.resetBook = function(){
+    document.getElementById("bookForm").reset(); dateEl.value = new Date().toISOString().slice(0,10); buildSlots();
+    document.getElementById("bookForm").style.display = ""; document.getElementById("bookSuccess").classList.remove("on");
+  };
+
+  var toastT;
+  function toast(m){ var el = document.getElementById("toast"); el.textContent = m; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function(){ el.classList.remove("on"); }, 1700); }
+  paintChosen();
+})();
+</script>
+</body>
+</html>

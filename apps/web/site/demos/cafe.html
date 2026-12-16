@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Cafe Aroma — Fresh Coffee, Warm Bakes &amp; Cosy Corners</title>
+<style>
+:root{--brown:#78350f;--brown2:#92400e;--amber:#fbbf24;--cream:#fff7ed;--ink:#3a1d0b;--muted:#8a6a52;--bg:#fbf4ec;--card:#fff;--line:#efdfcc;--ok:#16a34a}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55;padding-top:42px}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.wrap{width:min(1140px,92%);margin:0 auto}
+.demo-ribbon{position:fixed;top:0;left:0;right:0;z-index:100;height:42px;display:flex;align-items:center;justify-content:center;gap:12px;background:#2a1407;color:#f7e6d2;font-size:13px;padding:0 10px;text-align:center}
+.demo-ribbon b{color:var(--amber)}
+.demo-ribbon span{color:#fcd34d;font-weight:700}
+nav{position:sticky;top:42px;z-index:50;background:rgba(255,251,245,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;height:70px;gap:14px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:850;font-size:20px;font-family:Georgia,serif}
+.logo i{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--brown),var(--amber));display:grid;place-items:center;font-style:normal;font-size:18px}
+.links{display:flex;gap:24px;font-size:14.5px;font-weight:650;color:#6b4a33}
+.links a:hover{color:var(--brown2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:99px;padding:12px 22px;font-weight:750;font-size:14.5px;transition:.2s}
+.btn.p{background:var(--brown);color:#fff;box-shadow:0 10px 24px rgba(120,53,15,.28)}
+.btn.p:hover{background:var(--brown2);transform:translateY(-2px)}
+.btn.g{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.g:hover{border-color:var(--brown2);color:var(--brown2)}
+.btn.wa{background:#22c55e;color:#052e16}
+.btn.sm{padding:9px 16px;font-size:13px}
+.hero{padding:70px 0 64px;background:radial-gradient(600px 380px at 88% 12%,rgba(251,191,36,.35),transparent 65%),radial-gradient(500px 340px at 6% 90%,rgba(146,64,14,.16),transparent 65%),#fbf4ec}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:42px;align-items:center}
+.kick{display:inline-flex;align-items:center;gap:8px;background:#fef3c7;color:#92400e;font-weight:750;font-size:12.5px;letter-spacing:1.4px;text-transform:uppercase;padding:6px 14px;border-radius:99px;margin-bottom:16px}
+h1{font-family:Georgia,serif;font-size:clamp(34px,5vw,56px);line-height:1.05;font-weight:700;letter-spacing:-.5px;margin-bottom:16px}
+h1 em{color:var(--brown2);font-style:italic}
+.lead{color:var(--muted);font-size:17px;margin-bottom:26px;max-width:500px}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:26px}
+.stats{display:flex;gap:30px;flex-wrap:wrap}
+.stats b{display:block;font-size:24px;font-family:Georgia,serif;font-weight:700;color:var(--brown2)}
+.stats span{font-size:13px;color:var(--muted)}
+.cup{background:linear-gradient(150deg,#fff,#fdf1e0);border:1px solid var(--line);border-radius:28px;padding:28px;box-shadow:0 24px 60px rgba(120,53,15,.13);text-align:center;position:relative;overflow:hidden}
+.cup::before{content:"";position:absolute;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(251,191,36,.35),transparent 70%);top:-80px;right:-80px}
+.cup .big{font-size:96px;line-height:1;margin:8px 0 10px;position:relative;z-index:2}
+.cup h3{font-family:Georgia,serif;font-size:21px;margin-bottom:4px;position:relative;z-index:2}
+.cup p{font-size:13.5px;color:var(--muted);margin-bottom:14px;position:relative;z-index:2}
+.cup .tags{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;position:relative;z-index:2}
+.cup .tags span{font-size:12px;background:#fef3c7;color:#78350f;padding:4px 11px;border-radius:99px;font-weight:650}
+section{padding:70px 0}
+.head{text-align:center;max-width:620px;margin:0 auto 36px}
+.head .kick{margin-bottom:8px}
+.head h2{font-family:Georgia,serif;font-size:clamp(27px,3.8vw,40px);font-weight:700;margin-bottom:10px}
+.head p{color:var(--muted)}
+.menu-tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:24px}
+.mtab{border:1.5px solid var(--line);background:#fff;padding:8px 18px;border-radius:99px;font-weight:650;font-size:13.5px;color:#6b4a33}
+.mtab.on{background:var(--brown);color:#fff;border-color:var(--brown)}
+.menu-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.mitem{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;gap:13px;align-items:center;transition:.2s}
+.mitem:hover{border-color:var(--amber);transform:translateY(-3px);box-shadow:0 14px 32px rgba(120,53,15,.09)}
+.mitem .em{width:56px;height:56px;border-radius:14px;background:#fef3c7;display:grid;place-items:center;font-size:28px;flex:0 0 auto}
+.mitem .info{flex:1;min-width:0}
+.mitem h3{font-size:15px;margin-bottom:2px}
+.mitem p{font-size:12.5px;color:var(--muted)}
+.mitem .price{font-weight:800;color:var(--brown2);font-size:15px;display:block;margin-top:4px}
+.mitem .add{background:var(--amber);color:#3a1d0b;border:0;border-radius:9px;padding:7px 12px;font-weight:800;font-size:12.5px;flex:0 0 auto}
+.mitem .add:hover{background:#fde047}
+.story{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.story-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+.story h2{font-family:Georgia,serif;font-size:clamp(27px,3.8vw,38px);font-weight:700;margin:8px 0 12px}
+.story p{color:var(--muted);font-size:15px;margin-bottom:14px}
+.story .pics{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.story .pics .p{aspect-ratio:1;border-radius:20px;display:grid;place-items:center;font-size:56px;border:1px solid var(--line);background:linear-gradient(145deg,#fff7ed,#fef3c7)}
+.story .pics .p:nth-child(2){margin-top:22px}
+.story .pics .p:nth-child(3){margin-top:-22px}
+.gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.gallery .g{aspect-ratio:1;border-radius:18px;background:linear-gradient(145deg,#fff7ed,#fef3c7);display:grid;place-items:center;font-size:44px;border:1px solid var(--line);position:relative;transition:.22s}
+.gallery .g:hover{transform:scale(1.03);border-color:var(--amber)}
+.gallery .g small{position:absolute;bottom:9px;left:0;right:0;text-align:center;font-size:11.5px;color:#6b4a33}
+.visit{display:grid;grid-template-columns:1.05fr .95fr;gap:28px;align-items:start}
+.panel{background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px}
+.hours{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.hours:last-child{border:0}
+.map{height:100%;min-height:260px;border-radius:22px;border:1px solid var(--line);background:repeating-linear-gradient(45deg,#fff7ed,#fff7ed 14px,#fdf0dd 14px,#fdf0dd 28px);display:grid;place-items:center;text-align:center}
+.revs{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.rev{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px}
+.stars{color:#d97706;letter-spacing:2px;margin-bottom:8px}
+.rev p{font-size:14px;color:#5a3a24;margin-bottom:14px}
+.rev b{display:block;font-size:13.5px}.rev small{color:var(--muted);font-size:12px}
+footer{padding:34px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.drawer-bg{position:fixed;inset:0;background:rgba(42,20,7,.55);z-index:200;display:none}
+.drawer-bg.on{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(410px,94vw);background:#fff;z-index:201;transform:translateX(105%);transition:.3s;display:flex;flex-direction:column;box-shadow:-12px 0 40px rgba(0,0,0,.15)}
+.drawer.on{transform:none}
+.drawer-h{padding:20px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.drawer-h h3{font-family:Georgia,serif;font-size:20px}
+.x{background:#f7efe4;border:0;width:34px;height:34px;border-radius:9px;font-size:15px}
+.drawer-b{flex:1;overflow:auto;padding:16px 22px}
+.ci{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px dashed var(--line)}
+.ci .th{width:44px;height:44px;border-radius:11px;background:#fef3c7;display:grid;place-items:center;font-size:22px;flex:0 0 auto}
+.ci b{display:block;font-size:13.5px}.ci small{color:var(--muted);font-size:12.5px}
+.qty{display:flex;align-items:center;gap:7px;margin-left:auto}
+.qty button{width:26px;height:26px;border-radius:7px;border:1px solid var(--line);background:#fff;font-weight:800}
+.qty span{font-weight:800;font-size:13.5px;min-width:14px;text-align:center}
+.empty{text-align:center;color:var(--muted);padding:44px 0;font-size:14px}
+.drawer-f{border-top:1px solid var(--line);padding:16px 22px 20px}
+.sum{display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted);margin-bottom:5px}
+.sum.tot{font-size:18px;font-weight:800;color:var(--ink);margin:8px 0 12px}
+.modal{position:fixed;inset:0;background:rgba(42,20,7,.6);z-index:300;display:none;align-items:center;justify-content:center;padding:16px}
+.modal.on{display:flex}
+.modal-card{background:#fff;border-radius:22px;width:min(460px,100%);max-height:92vh;overflow:auto;padding:28px;position:relative}
+.modal-card .x{position:absolute;top:16px;right:16px}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12px;font-weight:750;color:#6b4a33;margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
+.field input,.field textarea{width:100%;border:1.5px solid var(--line);border-radius:11px;padding:11px 13px;font-size:14.5px;font-family:inherit;background:#fdf8f2;outline:none}
+.field input:focus,.field textarea:focus{border-color:var(--brown2);background:#fff}
+.field textarea{min-height:70px}
+.err{color:#dc2626;font-size:12.5px;margin-top:4px;display:none}
+.field.bad input,.field.bad textarea{border-color:#dc2626}
+.field.bad .err{display:block}
+.pay-opt{display:flex;gap:8px;margin-bottom:14px}
+.pay-opt label{flex:1;border:1.5px solid var(--line);border-radius:11px;padding:9px;font-size:12.5px;font-weight:750;text-align:center;cursor:pointer;margin:0;text-transform:none;letter-spacing:0}
+.pay-opt input{display:none}
+.pay-opt label:has(input:checked){border-color:var(--brown2);background:#fef3c7;color:var(--brown2)}
+.success{display:none;text-align:center;padding:14px 0}
+.success.on{display:block}
+.tick{width:62px;height:62px;border-radius:50%;background:#dcfce7;color:var(--ok);display:grid;place-items:center;font-size:29px;margin:0 auto 14px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:var(--brown);color:#fff;padding:11px 20px;border-radius:99px;font-size:13.5px;font-weight:650;z-index:400;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:920px){.hero-grid,.story-grid,.visit{grid-template-columns:1fr}.links{display:none}.menu-grid,.revs{grid-template-columns:1fr 1fr}.gallery{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.menu-grid,.revs{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<a class="demo-ribbon" href="/?tpl=cafe#enquiry"><b>✦ Live demo</b> by ASLAM Software Studio <span>Get this website for your business →</span></a>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="#top"><i>☕</i>Cafe Aroma</a>
+    <div class="links"><a href="#menu">Menu</a><a href="#story">Our story</a><a href="#gallery">Gallery</a><a href="#reviews">Reviews</a><a href="#visit">Visit us</a></div>
+    <div style="display:flex;gap:8px">
+      <a class="btn g sm" id="waTop" target="_blank" rel="noopener">WhatsApp</a>
+      <button class="btn p sm" onclick="openCart()">🛒 Order <span id="cartCount" style="background:#fff;color:#78350f;border-radius:99px;padding:0 7px;font-size:12px">0</span></button>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="kick">☕ Freshly roasted · Since 2016 · Bengaluru</span>
+      <h1>Slow mornings, <em>great coffee,</em> warm bakes.</h1>
+      <p class="lead">Single-origin coffee roasted in-house, hand-made pastries and all-day breakfast in a cosy corner you won't want to leave.</p>
+      <div class="hero-cta">
+        <a class="btn p" href="#menu">Order pickup / delivery →</a>
+        <a class="btn g" id="waHero" target="_blank" rel="noopener">💬 WhatsApp us</a>
+      </div>
+      <div class="stats">
+        <div><b>4.8 ★</b>Google rating</div>
+        <div><b>12+</b>Brew styles</div>
+        <div><b>15 min</b>Pickup time</div>
+      </div>
+    </div>
+    <div class="cup">
+      <span style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--brown2);font-weight:750">Barista's pick</span>
+      <div class="big">☕</div>
+      <h3>Hazelnut Cold Brew</h3>
+      <p>18-hour slow brewed, served over ice with a hint of hazelnut.</p>
+      <div class="tags"><span>₹249</span><span>Bestseller</span><span>Less bitter</span></div>
+    </div>
+  </div>
+</header>
+
+<section id="menu">
+  <div class="wrap">
+    <div class="head"><span class="kick">Our menu</span><h2>Made fresh, served with love</h2><p>Add items to your order for pickup or home delivery — pay online or at the counter.</p></div>
+    <div class="menu-tabs" id="mtabs"></div>
+    <div class="menu-grid" id="menuGrid"></div>
+  </div>
+</section>
+
+<section class="story" id="story">
+  <div class="wrap story-grid">
+    <div>
+      <span class="kick">Our story</span>
+      <h2>From one tiny roaster to your favourite corner</h2>
+      <p>Cafe Aroma started in 2016 with one second-hand roaster and a simple idea: serve coffee that tastes like it was made for you, not for a shelf.</p>
+      <p>Today we roast small batches every week, source beans directly from farms in Chikmagalur and bake everything in-house every morning. No syrups hiding bad coffee — just honest, fresh food.</p>
+      <p>Come for the coffee. Stay for the playlist, the sunlight and the people.</p>
+    </div>
+    <div class="pics">
+      <div class="p">☕</div><div class="p">🥐</div><div class="p">🫘</div><div class="p">🍰</div>
+    </div>
+  </div>
+</section>
+
+<section id="gallery">
+  <div class="wrap">
+    <div class="head"><span class="kick">Gallery</span><h2>A peek inside Cafe Aroma</h2></div>
+    <div class="gallery">
+      <div class="g">☕<small>Latte art</small></div><div class="g">🥐<small>Butter croissants</small></div>
+      <div class="g">🍰<small>Bakes of the day</small></div><div class="g">🪴<small>Window seats</small></div>
+      <div class="g">🧇<small>All-day breakfast</small></div><div class="g">🫘<small>Fresh roast</small></div>
+      <div class="g">📚<small>Book corner</small></div><div class="g">🌿<small>Garden seating</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="reviews" style="padding-top:0">
+  <div class="wrap">
+    <div class="head"><span class="kick">Reviews</span><h2>What our regulars say</h2></div>
+    <div class="revs">
+      <div class="rev"><div class="stars">★★★★★</div><p>"The cold brew here ruined every other cafe for me. I order on WhatsApp and it's ready before I park."</p><b>Aarav Shetty</b><small>Regular since 2019</small></div>
+      <div class="rev"><div class="stars">★★★★★</div><p>"Best place to work on a laptop. Fast Wi-Fi, friendly staff and the avocado toast is perfect."</p><b>Meghna Roy</b><small>Freelance designer</small></div>
+      <div class="rev"><div class="stars">★★★★★</div><p>"Took my parents for breakfast on Sunday. Warm service, fresh bakes and the garden seating is lovely."</p><b>Naveen Kumar</b><small>Weekend visitor</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="visit" style="background:#fff;border-top:1px solid var(--line)">
+  <div class="wrap visit">
+    <div class="panel">
+      <span class="kick">Visit us</span>
+      <h2 style="font-family:Georgia,serif;font-size:28px;margin:8px 0 16px">Find Cafe Aroma</h2>
+      <div class="hours"><span>Mon – Fri</span><b>8:00 AM – 10:30 PM</b></div>
+      <div class="hours"><span>Saturday – Sunday</span><b>8:00 AM – 11:30 PM</b></div>
+      <div class="hours"><span>Address</span><b>17, 5th Cross, Koramangala 5th Block, Bengaluru 560095</b></div>
+      <div class="hours"><span>Call / WhatsApp</span><b>+91 98809 91294</b></div>
+      <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
+        <a class="btn wa sm" id="waVisit" target="_blank" rel="noopener">💬 WhatsApp us</a>
+        <a class="btn g sm" href="tel:+919880991294">📞 Call cafe</a>
+      </div>
+    </div>
+    <div class="map"><div><b style="font-size:17px">📍 Koramangala 5th Block</b><br/><span style="font-size:13px;color:var(--muted)">Behind Sony Signal · Street parking available</span></div></div>
+  </div>
+</section>
+
+<footer class="wrap"><span>© 2026 Cafe Aroma. Demo website.</span><span>Built by ASLAM Software Studio</span></footer>
+
+<div class="drawer-bg" id="drawerBg" onclick="closeCart()"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-h"><h3>Your order</h3><button class="x" onclick="closeCart()">✕</button></div>
+  <div class="drawer-b" id="cartBody"></div>
+  <div class="drawer-f">
+    <div class="sum"><span>Subtotal</span><span id="sumSub">₹0</span></div>
+    <div class="sum"><span>Taxes (5%)</span><span id="sumTax">₹0</span></div>
+    <div class="sum tot"><span>Total</span><span id="sumTot">₹0</span></div>
+    <button class="btn p" style="width:100%" onclick="openCheckout()">Checkout →</button>
+  </div>
+</aside>
+
+<div class="modal" id="checkout">
+  <div class="modal-card">
+    <button class="x" onclick="closeCheckout()">✕</button>
+    <h3 style="font-family:Georgia,serif;font-size:21px;margin-bottom:4px">Place your order</h3>
+    <p style="color:var(--muted);font-size:13.5px;margin-bottom:16px">Payable amount: <b id="coTotal" style="color:var(--brown2)">₹0</b></p>
+    <form id="orderForm" novalidate>
+      <div class="field"><label>Your name *</label><input id="oName" placeholder="Your name"/><div class="err">Please enter your name.</div></div>
+      <div class="field"><label>Mobile number *</label><input id="oPhone" inputmode="numeric" placeholder="10-digit mobile"/><div class="err">Please enter a valid 10-digit number.</div></div>
+      <div class="field"><label>Order type</label>
+        <div class="pay-opt"><label style="flex:1;border:1.5px solid var(--line);border-radius:11px;padding:9px;font-size:12.5px;font-weight:750;text-align:center;cursor:pointer"><input type="radio" name="otype" value="Pickup" checked style="display:none"/> Pickup (15 min)</label><label style="flex:1;border:1.5px solid var(--line);border-radius:11px;padding:9px;font-size:12.5px;font-weight:750;text-align:center;cursor:pointer"><input type="radio" name="otype" value="Delivery" style="display:none"/> Home delivery</label></div>
+      </div>
+      <div class="field" id="addrWrap" style="display:none"><label>Delivery address *</label><textarea id="oAddr" placeholder="Flat, street, landmark, pincode"></textarea><div class="err">Please enter your address.</div></div>
+      <div class="field"><label>Payment</label>
+        <div class="pay-opt"><label><input type="radio" name="pay" value="UPI" checked/><span>UPI</span></label><label><input type="radio" name="pay" value="Card"/><span>Card</span></label><label><input type="radio" name="pay" value="Pay at counter"/><span>Pay at counter</span></label></div>
+      </div>
+      <button class="btn p" style="width:100%" type="submit" id="payBtn">Pay &amp; place order →</button>
+    </form>
+    <div class="success" id="orderSuccess">
+      <div class="tick">✓</div>
+      <h3 style="font-family:Georgia,serif;margin-bottom:6px">Order placed! ☕</h3>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:4px">Order ID: <b id="ordId" style="color:var(--brown2)"></b></p>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:16px" id="ordMsg"></p>
+      <a class="btn wa" id="waOrder" target="_blank" rel="noopener">💬 Send order on WhatsApp</a>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var WA = "919880991294";
+  function wa(m){ return "https://wa.me/" + WA + "?text=" + encodeURIComponent(m); }
+  document.getElementById("waTop").href = wa("Hi Cafe Aroma! I want to place an order.");
+  document.getElementById("waHero").href = wa("Hi Cafe Aroma! I want to order coffee.");
+  document.getElementById("waVisit").href = wa("Hi Cafe Aroma! I have a question.");
+  if (location.protocol !== "file:") document.querySelector(".demo-ribbon").href = "/?tpl=cafe#enquiry";
+
+  var MENU = [
+    {id:"c1",cat:"Coffee",name:"Signature Cappuccino",em:"☕",price:199,desc:"Double shot, silky milk foam"},
+    {id:"c2",cat:"Coffee",name:"Hazelnut Cold Brew",em:"🧋",price:249,desc:"18-hour slow brewed, less bitter"},
+    {id:"c3",cat:"Coffee",name:"Filter Coffee",em:"☕",price:99,desc:"South Indian style, frothy"},
+    {id:"c4",cat:"Coffee",name:"Mocha Frappe",em:"🥤",price:239,desc:"Chocolate, espresso & whipped cream"},
+    {id:"c5",cat:"Bakes",name:"Butter Croissant",em:"🥐",price:149,desc:"Flaky, baked fresh every morning"},
+    {id:"c6",cat:"Bakes",name:"Banana Walnut Cake",em:"🍌",price:129,desc:"Moist slice with toasted walnuts"},
+    {id:"c7",cat:"Bakes",name:"Chocolate Brownie",em:"🍫",price:159,desc:"Fudgy centre, served warm"},
+    {id:"c8",cat:"Bakes",name:"Blueberry Muffin",em:"🧁",price:139,desc:"Loaded with real blueberries"},
+    {id:"c9",cat:"Breakfast",name:"Avocado Toast",em:"🥑",price:289,desc:"Sourdough, smashed avocado, chilli oil"},
+    {id:"c10",cat:"Breakfast",name:"Masala Omelette",em:"🍳",price:199,desc:"Three eggs, onion, tomato, butter toast"},
+    {id:"c11",cat:"Breakfast",name:"Granola Bowl",em:"🥣",price:249,desc:"Greek yogurt, berries, house granola"},
+    {id:"c12",cat:"Breakfast",name:"Paneer Wrap",em:"🌯",price:229,desc:"Grilled paneer, mint chutney, fresh salad"}
+  ];
+  var CATS = ["Coffee","Bakes","Breakfast"];
+  var activeCat = CATS[0], cart = {};
+  var tabsEl = document.getElementById("mtabs"), gridEl = document.getElementById("menuGrid");
+  function paintTabs(){ tabsEl.innerHTML = CATS.map(function(c){ return "<button class='mtab" + (c===activeCat?" on":"") + "' data-cat='" + c + "'>" + c + "</button>"; }).join(""); }
+  function paintMenu(){
+    gridEl.innerHTML = MENU.filter(function(m){ return m.cat === activeCat; }).map(function(m){
+      return "<div class='mitem'><div class='em'>" + m.em + "</div><div class='info'><h3>" + m.name + "</h3><p>" + m.desc + "</p><span class='price'>₹" + m.price + "</span></div><button class='add' data-add='" + m.id + "'>+ Add</button></div>";
+    }).join("");
+  }
+  tabsEl.addEventListener("click", function(e){ var t = e.target.closest(".mtab"); if(!t) return; activeCat = t.dataset.cat; paintTabs(); paintMenu(); });
+  gridEl.addEventListener("click", function(e){ var b = e.target.closest("[data-add]"); if(!b) return; addToCart(b.dataset.add); });
+
+  function fmt(n){ return "₹" + Math.round(n).toLocaleString("en-IN"); }
+  function totals(){
+    var sub = 0; Object.keys(cart).forEach(function(id){ var m = MENU.filter(function(x){return x.id===id;})[0]; sub += m.price * cart[id]; });
+    return { sub: sub, tax: sub * 0.05, tot: sub * 1.05 };
+  }
+  function count(){ var n = 0; Object.keys(cart).forEach(function(k){ n += cart[k]; }); return n; }
+  function addToCart(id){ cart[id] = (cart[id]||0) + 1; paintCart(); toast("Added to order ☕"); }
+  function paintCart(){
+    var body = document.getElementById("cartBody"), ids = Object.keys(cart);
+    if (!ids.length) body.innerHTML = "<div class='empty'>Your order is empty.<br>Add something delicious!</div>";
+    else body.innerHTML = ids.map(function(id){
+      var m = MENU.filter(function(x){return x.id===id;})[0];
+      return "<div class='ci'><div class='th'>" + m.em + "</div><div><b>" + m.name + "</b><small>" + fmt(m.price) + "</small></div><div class='qty'><button data-dec='" + id + "'>−</button><span>" + cart[id] + "</span><button data-inc='" + id + "'>+</button></div></div>";
+    }).join("");
+    var t = totals();
+    document.getElementById("sumSub").textContent = fmt(t.sub);
+    document.getElementById("sumTax").textContent = fmt(t.tax);
+    document.getElementById("sumTot").textContent = fmt(t.tot);
+    document.getElementById("cartCount").textContent = count();
+  }
+  document.getElementById("cartBody").addEventListener("click", function(e){
+    var inc = e.target.closest("[data-inc]"), dec = e.target.closest("[data-dec]");
+    if (inc){ cart[inc.dataset.inc]++; paintCart(); }
+    if (dec){ var id = dec.dataset.dec; cart[id]--; if (cart[id] <= 0) delete cart[id]; paintCart(); }
+  });
+  window.openCart = function(){ paintCart(); document.getElementById("drawer").classList.add("on"); document.getElementById("drawerBg").classList.add("on"); };
+  window.closeCart = function(){ document.getElementById("drawer").classList.remove("on"); document.getElementById("drawerBg").classList.remove("on"); };
+  window.openCheckout = function(){
+    if (!Object.keys(cart).length){ toast("Add at least one item first"); return; }
+    closeCart();
+    document.getElementById("coTotal").textContent = fmt(totals().tot);
+    document.getElementById("orderForm").style.display = "";
+    document.getElementById("orderSuccess").classList.remove("on");
+    document.getElementById("checkout").classList.add("on");
+  };
+  window.closeCheckout = function(){ document.getElementById("checkout").classList.remove("on"); };
+
+  function paintOtype(){
+    document.querySelectorAll("input[name=otype]").forEach(function(r){
+      var l = r.parentElement;
+      l.style.borderColor = r.checked ? "var(--brown2)" : "var(--line)";
+      l.style.background = r.checked ? "#fef3c7" : "#fff";
+      l.style.color = r.checked ? "var(--brown2)" : "var(--ink)";
+      r.onchange = function(){
+        paintOtype();
+        document.getElementById("addrWrap").style.display = r.value === "Delivery" ? "" : "none";
+      };
+    });
+  }
+  paintOtype();
+
+  function bad(id, on){ document.getElementById(id).parentElement.classList.toggle("bad", on); }
+  document.getElementById("orderForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = document.getElementById("oName").value.trim(), phone = document.getElementById("oPhone").value.replace(/\D/g,"");
+    var otype = (document.querySelector("input[name=otype]:checked") || {}).value || "Pickup";
+    var addr = document.getElementById("oAddr").value.trim();
+    var ok = true;
+    if (!name){ bad("oName", true); ok = false; } else bad("oName", false);
+    if (phone.length < 10){ bad("oPhone", true); ok = false; } else bad("oPhone", false);
+    if (otype === "Delivery" && !addr){ bad("oAddr", true); ok = false; } else bad("oAddr", false);
+    if (!ok) return;
+    var pay = (document.querySelector("input[name=pay]:checked") || {}).value || "UPI";
+    var btn = document.getElementById("payBtn"); btn.disabled = true; btn.textContent = pay === "Pay at counter" ? "Placing order…" : "Processing " + pay + " payment…";
+    setTimeout(function(){
+      btn.disabled = false; btn.textContent = "Pay & place order →";
+      var oid = "CA-" + Math.floor(100000 + Math.random()*900000);
+      var total = totals().tot;
+      var lines = Object.keys(cart).map(function(id){ var m = MENU.filter(function(x){return x.id===id;})[0]; return "- " + m.name + " x" + cart[id]; }).join("\n");
+      document.getElementById("ordId").textContent = oid;
+      document.getElementById("ordMsg").textContent = otype === "Pickup" ? "Ready for pickup in 15 minutes. Show your order ID at the counter." : "Delivery in 30–40 minutes to your address. Hot and fresh!";
+      document.getElementById("waOrder").href = wa("Hi Cafe Aroma! Order " + oid + " (" + otype + ", " + pay + "):\n" + lines + "\nTotal: " + fmt(total) + "\nName: " + name + (otype === "Delivery" ? "\nAddress: " + addr : ""));
+      document.getElementById("orderForm").style.display = "none";
+      document.getElementById("orderSuccess").classList.add("on");
+      cart = {}; paintCart();
+    }, pay === "Pay at counter" ? 400 : 850);
+  });
+
+  var toastT;
+  function toast(m){ var el = document.getElementById("toast"); el.textContent = m; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function(){ el.classList.remove("on"); }, 1700); }
+  paintTabs(); paintMenu(); paintCart();
+})();
+</script>
+</body>
+</html>

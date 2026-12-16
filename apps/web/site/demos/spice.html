@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Spice Route — Authentic Indian Kitchen &amp; Table Booking</title>
+<style>
+:root{--bg:#1a0a06;--bg2:#2a1109;--card:#2f160d;--cream:#fff4e3;--muted:#e8c7a8;--red:#e0452c;--orange:#f97316;--gold:#fde68a;--line:rgba(255,220,180,.16)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--cream);line-height:1.55;padding-top:42px}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.wrap{width:min(1140px,92%);margin:0 auto}
+.demo-ribbon{position:fixed;top:0;left:0;right:0;z-index:100;height:42px;display:flex;align-items:center;justify-content:center;gap:12px;background:#0d0503;border-bottom:1px solid var(--line);color:#f5d8b8;font-size:13px;padding:0 10px;text-align:center}
+.demo-ribbon b{color:var(--gold)}
+.demo-ribbon span{color:#fdba74;font-weight:700}
+nav{position:sticky;top:42px;z-index:50;background:rgba(26,10,6,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;height:70px;gap:14px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;font-family:Georgia,serif;letter-spacing:.3px}
+.logo i{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--red),var(--orange));display:grid;place-items:center;font-style:normal;font-size:18px}
+.links{display:flex;gap:24px;font-size:14.5px;font-weight:600;color:#f3d4b8}
+.links a:hover{color:var(--gold)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:99px;padding:12px 22px;font-weight:700;font-size:14.5px;transition:.2s}
+.btn.p{background:linear-gradient(135deg,var(--red),var(--orange));color:#fff;box-shadow:0 10px 26px rgba(224,69,44,.35)}
+.btn.p:hover{transform:translateY(-2px)}
+.btn.g{background:transparent;color:var(--cream);border:1px solid var(--line)}
+.btn.g:hover{border-color:var(--gold);color:var(--gold)}
+.btn.wa{background:#22c55e;color:#052e16}
+.btn.sm{padding:9px 16px;font-size:13px}
+.hero{padding:70px 0 60px;background:radial-gradient(700px 400px at 85% 15%,rgba(249,115,22,.28),transparent 65%),radial-gradient(600px 400px at 10% 90%,rgba(224,69,44,.22),transparent 65%)}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center}
+.kick{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:16px}
+h1{font-family:Georgia,serif;font-size:clamp(34px,5vw,56px);line-height:1.06;font-weight:700;margin-bottom:16px;letter-spacing:-.5px}
+h1 em{font-style:italic;color:var(--gold)}
+.lead{color:var(--muted);font-size:17px;margin-bottom:26px;max-width:500px}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:26px}
+.badges{display:flex;gap:22px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.badges b{display:block;font-size:20px;color:var(--cream);font-family:Georgia,serif}
+.plate{background:linear-gradient(145deg,#3a1a0d,#1f0c06);border:1px solid var(--line);border-radius:26px;padding:26px;position:relative;overflow:hidden;min-height:330px;display:flex;flex-direction:column;justify-content:space-between}
+.plate::before{content:"";position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(249,115,22,.4),transparent 70%);top:-60px;right:-60px}
+.plate h3{font-family:Georgia,serif;font-size:22px;margin-bottom:4px}
+.plate .dish{font-size:74px;text-align:center;margin:10px 0;filter:drop-shadow(0 12px 24px rgba(0,0,0,.5))}
+.plate .row{display:flex;justify-content:space-between;align-items:center;gap:10px;position:relative;z-index:2}
+.plate .price{font-size:22px;font-weight:800;color:var(--gold);font-family:Georgia,serif}
+.chips{display:flex;gap:8px;flex-wrap:wrap;position:relative;z-index:2}
+.chips span{font-size:12px;border:1px solid var(--line);padding:4px 10px;border-radius:99px;color:var(--muted)}
+section{padding:72px 0}
+.head{text-align:center;max-width:620px;margin:0 auto 38px}
+.head .kick{margin-bottom:8px}
+.head h2{font-family:Georgia,serif;font-size:clamp(26px,3.6vw,38px);font-weight:700;margin-bottom:10px}
+.head p{color:var(--muted);font-size:15.5px}
+.menu-tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:26px}
+.mtab{border:1px solid var(--line);background:transparent;color:#f3d4b8;padding:9px 18px;border-radius:99px;font-weight:600;font-size:13.5px}
+.mtab.on{background:var(--gold);color:#3a1a0d;border-color:var(--gold)}
+.dishes{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.dish{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;transition:.2s}
+.dish:hover{border-color:rgba(253,230,138,.45);transform:translateY(-2px)}
+.dish .em{width:58px;height:58px;border-radius:14px;background:rgba(249,115,22,.15);display:grid;place-items:center;font-size:30px;flex:0 0 auto}
+.dish .info{flex:1;min-width:0}
+.dish .info h3{font-size:15.5px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.veg{width:14px;height:14px;border:2px solid #22c55e;border-radius:3px;display:inline-grid;place-items:center;flex:0 0 auto}
+.veg::after{content:"";width:6px;height:6px;border-radius:50%;background:#22c55e}
+.veg.nv{border-color:#ef4444}.veg.nv::after{background:#ef4444}
+.dish p{font-size:12.5px;color:var(--muted);margin-top:2px}
+.dish .right{text-align:right;flex:0 0 auto}
+.dish .price{font-weight:800;color:var(--gold);font-size:15.5px;display:block;margin-bottom:6px}
+.add{background:var(--red);color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:700;font-size:12px}
+.add:hover{background:var(--orange)}
+.book{background:linear-gradient(160deg,#31150a,#1c0a05);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.book-grid{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}
+.steps{display:flex;flex-direction:column;gap:18px}
+.step{display:flex;gap:14px}
+.step i{width:40px;height:40px;border-radius:50%;background:rgba(253,230,138,.14);color:var(--gold);display:grid;place-items:center;font-style:normal;font-weight:800;flex:0 0 auto}
+.step b{display:block;font-size:15.5px;margin-bottom:2px}
+.step span{font-size:13.5px;color:var(--muted)}
+.panel{background:rgba(47,22,13,.85);border:1px solid var(--line);border-radius:22px;padding:26px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12.5px;font-weight:700;letter-spacing:.4px;margin-bottom:6px;color:var(--muted);text-transform:uppercase}
+.field input,.field select,.field textarea{width:100%;background:#1c0a05;border:1.5px solid var(--line);border-radius:11px;padding:11px 13px;color:var(--cream);font-size:14.5px;font-family:inherit;outline:none;color-scheme:dark}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--orange)}
+.field textarea{min-height:80px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.err{color:#fca5a5;font-size:12.5px;margin-top:4px;display:none}
+.field.bad input,.field.bad select{border-color:#ef4444}
+.field.bad .err{display:block}
+.success{display:none;text-align:center;padding:16px 0}
+.success.on{display:block}
+.tick{width:62px;height:62px;border-radius:50%;background:rgba(34,197,94,.18);color:#4ade80;display:grid;place-items:center;font-size:29px;margin:0 auto 14px}
+.gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.gallery .g{aspect-ratio:1;border-radius:18px;display:grid;place-items:center;font-size:46px;border:1px solid var(--line);background:linear-gradient(145deg,#3a1a0d,#241008);position:relative;overflow:hidden;transition:.25s}
+.gallery .g:hover{transform:scale(1.03);border-color:var(--gold)}
+.gallery .g small{position:absolute;bottom:10px;left:0;right:0;text-align:center;font-size:12px;color:var(--muted)}
+.revs{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.rev{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.stars{color:#fbbf24;letter-spacing:2px;margin-bottom:8px}
+.rev p{font-size:14px;color:#f3d9c2;margin-bottom:14px}
+.rev b{font-size:13.5px;display:block}
+.rev small{color:var(--muted);font-size:12px}
+.visit{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center}
+.map{height:240px;border-radius:22px;border:1px solid var(--line);background:repeating-linear-gradient(45deg,#2a1109,#2a1109 14px,#33170d 14px,#33170d 28px);display:grid;place-items:center;text-align:center}
+.map b{display:block;font-size:16px}.map span{font-size:13px;color:var(--muted)}
+.hours{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.hours:last-child{border:0}
+footer{padding:36px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:none}
+.drawer-bg.on{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(410px,94vw);background:#241008;border-left:1px solid var(--line);z-index:201;transform:translateX(105%);transition:.3s;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.drawer-h{padding:20px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.drawer-h h3{font-family:Georgia,serif;font-size:20px}
+.x{background:rgba(255,255,255,.08);border:0;color:var(--cream);width:34px;height:34px;border-radius:9px;font-size:15px}
+.drawer-b{flex:1;overflow:auto;padding:16px 22px}
+.ci{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px dashed var(--line)}
+.ci .th{font-size:24px;width:42px;text-align:center;flex:0 0 auto}
+.ci b{display:block;font-size:13.5px}
+.ci small{color:var(--muted);font-size:12.5px}
+.qty{display:flex;align-items:center;gap:7px;margin-left:auto}
+.qty button{width:26px;height:26px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--cream);font-weight:800}
+.qty span{font-weight:800;font-size:13.5px;min-width:14px;text-align:center}
+.empty{text-align:center;color:var(--muted);padding:40px 0;font-size:14px}
+.drawer-f{border-top:1px solid var(--line);padding:16px 22px 20px}
+.sum{display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted);margin-bottom:5px}
+.sum.tot{font-size:18px;font-weight:800;color:var(--gold);margin:8px 0 12px;font-family:Georgia,serif}
+.pay-opt{display:flex;gap:8px;margin-bottom:12px}
+.pay-opt label{flex:1;border:1.5px solid var(--line);border-radius:10px;padding:8px;font-size:12.5px;font-weight:700;text-align:center;cursor:pointer}
+.pay-opt input{display:none}
+.pay-opt label:has(input:checked){border-color:var(--orange);background:rgba(249,115,22,.14);color:var(--gold)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.68);z-index:300;display:none;align-items:center;justify-content:center;padding:16px}
+.modal.on{display:flex}
+.modal-card{background:#2a1109;border:1px solid var(--line);border-radius:22px;width:min(460px,100%);max-height:92vh;overflow:auto;padding:28px;position:relative}
+.modal-card .x{position:absolute;top:16px;right:16px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:var(--gold);color:#2a1109;padding:11px 20px;border-radius:12px;font-size:13.5px;font-weight:800;z-index:400;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:900px){.hero-grid,.book-grid,.visit{grid-template-columns:1fr}.links{display:none}.dishes{grid-template-columns:1fr}.revs{grid-template-columns:1fr}.gallery{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<a class="demo-ribbon" href="/?tpl=spice#enquiry"><b>✦ Live demo</b> by ASLAM Software Studio <span>Get this website for your business →</span></a>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="#top"><i>🌶️</i>Spice Route</a>
+    <div class="links"><a href="#menu">Menu</a><a href="#book">Book a table</a><a href="#gallery">Gallery</a><a href="#reviews">Reviews</a><a href="#visit">Visit us</a></div>
+    <div style="display:flex;gap:8px">
+      <a class="btn g sm" id="waTop" target="_blank" rel="noopener">WhatsApp</a>
+      <button class="btn p sm" onclick="openCart()">🛒 Order <span id="cartCount" style="background:#fff;color:#b91c1c;border-radius:99px;padding:0 7px;font-size:12px">0</span></button>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="kick">★ 4.8 on Google · Since 1998 · Bengaluru</span>
+      <h1>Real Indian flavours, <em>cooked fresh</em> every single day.</h1>
+      <p class="lead">Slow-cooked curries, clay-oven kebabs and biryani made with hand-ground masalas. Order online or reserve your table in 30 seconds.</p>
+      <div class="hero-cta">
+        <a class="btn p" href="#book">Book a table →</a>
+        <a class="btn g" href="#menu">See menu</a>
+      </div>
+      <div class="badges">
+        <div><b>28+</b>years of love</div>
+        <div><b>40k+</b>happy guests</div>
+        <div><b>30 min</b>home delivery</div>
+      </div>
+    </div>
+    <div class="plate">
+      <div>
+        <h3>Chef's special today</h3>
+        <p style="font-size:13px;color:var(--muted)">Murgh Malai Kebab · Saffron Biryani · Dal Makhani</p>
+      </div>
+      <div class="dish">🍛</div>
+      <div class="row">
+        <div><b style="font-family:Georgia,serif;font-size:18px">Royal Thali</b><div class="chips" style="margin-top:6px"><span>Unlimited rotis</span><span>2 sweets</span></div></div>
+        <div class="price">₹349</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="menu" style="background:#150805">
+  <div class="wrap">
+    <div class="head"><span class="kick">Our menu</span><h2>Pick your favourites, we'll pack them hot</h2><p>Every dish is made to order with fresh ingredients. Add to cart to place a home delivery order.</p></div>
+    <div class="menu-tabs" id="mtabs"></div>
+    <div class="dishes" id="dishes"></div>
+  </div>
+</section>
+
+<section class="book" id="book">
+  <div class="wrap">
+    <div class="grid" style="display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start">
+      <div>
+        <span class="kick">Table booking</span>
+        <h2 style="font-family:Georgia,serif;font-size:clamp(26px,3.6vw,38px);margin:8px 0 12px">Reserve your table in 30 seconds</h2>
+        <p style="color:var(--muted);margin-bottom:24px">No prepayment needed. You get an instant confirmation on WhatsApp and we keep your table ready for 15 minutes.</p>
+        <div class="steps">
+          <div class="step"><i>1</i><div><b>Choose date, time &amp; guests</b><span>Lunch, dinner or weekend brunch slots available.</span></div></div>
+          <div class="step"><i>2</i><div><b>We confirm instantly</b><span>You receive a confirmation message with your table number.</span></div></div>
+          <div class="step"><i>3</i><div><b>Walk in and enjoy</b><span>Show the confirmation at the door. That's it.</span></div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <form id="bookForm" novalidate>
+          <div class="field"><label>Your name *</label><input id="bName" placeholder="e.g. Rahul Sharma"/><div class="err">Please enter your name.</div></div>
+          <div class="field"><label>Mobile number *</label><input id="bPhone" inputmode="numeric" placeholder="10-digit mobile number"/><div class="err">Please enter a valid 10-digit number.</div></div>
+          <div class="two">
+            <div class="field"><label>Date *</label><input id="bDate" type="date"/><div class="err">Please pick a date.</div></div>
+            <div class="field"><label>Time *</label><select id="bTime"><option value="">Select</option><option>12:30 PM</option><option>1:30 PM</option><option>7:30 PM</option><option>8:30 PM</option><option>9:30 PM</option></select><div class="err">Please pick a time.</div></div>
+          </div>
+          <div class="two">
+            <div class="field"><label>Guests *</label><select id="bGuests"><option value="">Select</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10+ (party)</option></select><div class="err">Please select guests.</div></div>
+            <div class="field"><label>Seating</label><select id="bSeat"><option>Any</option><option>Indoor AC</option><option>Rooftop</option><option>Family cabin</option></select></div>
+          </div>
+          <button class="btn p" style="width:100%" type="submit">Confirm table →</button>
+        </form>
+        <div class="success" id="bookSuccess">
+          <div class="tick">✓</div>
+          <h3 style="font-family:Georgia,serif;margin-bottom:6px">Table confirmed!</h3>
+          <p style="color:var(--muted);font-size:14px;margin-bottom:4px" id="bookSum"></p>
+          <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Booking ID: <b id="bookId" style="color:var(--gold)"></b></p>
+          <a class="btn wa" id="waBook" target="_blank" rel="noopener">💬 Get confirmation on WhatsApp</a>
+          <br><br><button class="btn g sm" onclick="resetBook()">Book another table</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="gallery">
+  <div class="wrap">
+    <div class="head"><span class="kick">Gallery</span><h2>A look inside Spice Route</h2></div>
+    <div class="gallery">
+      <div class="g">🍛<small>Signature thali</small></div><div class="g">🔥<small>Clay-oven kebabs</small></div>
+      <div class="g">🫓<small>Fresh tandoor rotis</small></div><div class="g">🍮<small>Gulab jamun</small></div>
+      <div class="g">🌿<small>Herb garden</small></div><div class="g">🥘<small>Slow-cooked curries</small></div>
+      <div class="g">🍹<small>Mango lassi</small></div><div class="g">🏮<small>Rooftop seating</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="reviews" style="background:#150805">
+  <div class="wrap">
+    <div class="head"><span class="kick">Guest reviews</span><h2>Loved by families &amp; foodies</h2></div>
+    <div class="revs">
+      <div class="rev"><div class="stars">★★★★★</div><p>"The biryani is the real deal — fragrant, not oily. Booked a table online and it was ready exactly on time."</p><b>Deepak Nair</b><small>Google review</small></div>
+      <div class="rev"><div class="stars">★★★★★</div><p>"Ordered the Royal Thali for home delivery. Food arrived hot in 25 minutes and the packing was excellent."</p><b>Shruti Iyer</b><small>Google review</small></div>
+      <div class="rev"><div class="stars">★★★★★</div><p>"Rooftop dinner with live tandoor — great for family celebrations. Staff remembered our preferences from last visit."</p><b>Imran Khan</b><small>Zomato review</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="visit">
+  <div class="wrap visit">
+    <div class="panel">
+      <span class="kick">Visit us</span>
+      <h2 style="font-family:Georgia,serif;font-size:28px;margin:8px 0 16px">Find Spice Route</h2>
+      <div class="hours"><span>Monday – Thursday</span><b>11:30 AM – 10:30 PM</b></div>
+      <div class="hours"><span>Friday – Sunday</span><b>11:30 AM – 11:30 PM</b></div>
+      <div class="hours"><span>Address</span><b>42, Residency Road, Bengaluru 560025</b></div>
+      <div class="hours"><span>Call / WhatsApp</span><b>+91 98809 91294</b></div>
+      <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
+        <a class="btn p sm" id="waVisit" target="_blank" rel="noopener">💬 WhatsApp us</a>
+        <a class="btn g sm" href="tel:+919880991294">📞 Call now</a>
+      </div>
+    </div>
+    <div class="map"><div><b>📍 Residency Road, Bengaluru</b><span>2 min from MG Road Metro · Free parking</span></div></div>
+  </div>
+</section>
+
+<footer class="wrap"><span>© 2026 Spice Route. Demo website.</span><span>Built by ASLAM Software Studio</span></footer>
+
+<div class="drawer-bg" id="drawerBg" onclick="closeCart()"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-h"><h3>Your order</h3><button class="x" onclick="closeCart()">✕</button></div>
+  <div class="drawer-b" id="cartBody"></div>
+  <div class="drawer-f">
+    <div class="sum"><span>Item total</span><span id="sumSub">₹0</span></div>
+    <div class="sum"><span>Taxes (5%)</span><span id="sumTax">₹0</span></div>
+    <div class="sum"><span>Delivery</span><span id="sumDel">₹0</span></div>
+    <div class="sum tot"><span>Total</span><span id="sumTot">₹0</span></div>
+    <button class="btn p" style="width:100%" onclick="openCheckout()">Checkout →</button>
+  </div>
+</aside>
+
+<div class="modal" id="checkout">
+  <div class="modal-card">
+    <button class="x" onclick="closeCheckout()">✕</button>
+    <h3 style="font-family:Georgia,serif;font-size:21px;margin-bottom:4px">Delivery details</h3>
+    <p style="color:var(--muted);font-size:13.5px;margin-bottom:16px">Total payable: <b id="coTotal" style="color:var(--gold)">₹0</b></p>
+    <form id="orderForm" novalidate>
+      <div class="field"><label>Name *</label><input id="oName" placeholder="Your name"/><div class="err">Please enter your name.</div></div>
+      <div class="field"><label>Phone *</label><input id="oPhone" inputmode="numeric" placeholder="10-digit mobile"/><div class="err">Please enter a valid 10-digit number.</div></div>
+      <div class="field"><label>Delivery address *</label><textarea id="oAddr" placeholder="House / flat, street, landmark"></textarea><div class="err">Please enter your address.</div></div>
+      <div class="field"><label>Payment</label>
+        <div class="pay-opt"><label><input type="radio" name="pay" value="UPI" checked/><span>UPI</span></label><label><input type="radio" name="pay" value="Card"/><span>Card</span></label><label><input type="radio" name="pay" value="Cash on delivery"/><span>Cash</span></label></div>
+      </div>
+      <button class="btn p" style="width:100%" type="submit" id="payBtn">Pay &amp; order →</button>
+    </form>
+    <div class="success" id="orderSuccess">
+      <div class="tick">✓</div>
+      <h3 style="font-family:Georgia,serif;margin-bottom:6px">Order placed!</h3>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:4px">Order ID: <b id="ordId" style="color:var(--gold)"></b></p>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:16px">Your food will reach you in 30–40 minutes. Hot and fresh!</p>
+      <a class="btn wa" id="waOrder" target="_blank" rel="noopener">💬 Send order on WhatsApp</a>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var WA = "919880991294";
+  function wa(m){ return "https://wa.me/" + WA + "?text=" + encodeURIComponent(m); }
+  document.getElementById("waTop").href = wa("Hi Spice Route! I want to book a table / order food.");
+  document.getElementById("waVisit").href = wa("Hi Spice Route! I have a question about table booking.");
+  var site = document.querySelector(".demo-ribbon");
+  if (location.protocol !== "file:") site.href = "/?tpl=spice#enquiry";
+
+  var MENU = [
+    {id:"m1",cat:"Starters",name:"Paneer Tikka",nv:false,em:"🧀",price:289,desc:"Char-grilled cottage cheese, mint chutney"},
+    {id:"m2",cat:"Starters",name:"Murgh Malai Kebab",nv:true,em:"🍗",price:349,desc:"Creamy chicken kebab, cardamom & cheese"},
+    {id:"m3",cat:"Starters",name:"Veg Manchurian",nv:false,em:"🥟",price:219,desc:"Crispy veg balls, Indo-Chinese sauce"},
+    {id:"m4",cat:"Main course",name:"Dal Makhani",nv:false,em:"🥘",price:249,desc:"Black lentils slow-cooked for 8 hours"},
+    {id:"m5",cat:"Main course",name:"Butter Chicken",nv:true,em:"🍛",price:379,desc:"Tandoori chicken in silky tomato gravy"},
+    {id:"m6",cat:"Main course",name:"Palak Paneer",nv:false,em:"🥬",price:269,desc:"Fresh spinach, soft paneer cubes"},
+    {id:"m7",cat:"Biryani",name:"Hyderabadi Chicken Biryani",nv:true,em:"🍚",price:349,desc:"Dum-cooked with saffron & fried onions"},
+    {id:"m8",cat:"Biryani",name:"Veg Dum Biryani",nv:false,em:"🍲",price:269,desc:"Seasonal veggies, fragrant basmati"},
+    {id:"m9",cat:"Biryani",name:"Mutton Biryani",nv:true,em:"🍖",price:449,desc:"Slow-cooked mutton, Chef's special"},
+    {id:"m10",cat:"Breads",name:"Butter Naan",nv:false,em:"🫓",price:59,desc:"Clay-oven baked, brushed with butter"},
+    {id:"m11",cat:"Breads",name:"Laccha Paratha",nv:false,em:"🥞",price:69,desc:"Flaky, multi-layered whole wheat"},
+    {id:"m12",cat:"Desserts",name:"Gulab Jamun (2 pcs)",nv:false,em:"🍮",price:99,desc:"Warm, soaked in rose-cardamom syrup"},
+    {id:"m13",cat:"Desserts",name:"Kesar Phirni",nv:false,em:"🍨",price:129,desc:"Saffron rice pudding in earthen bowl"},
+    {id:"m14",cat:"Beverages",name:"Mango Lassi",nv:false,em:"🥭",price:119,desc:"Thick Alphonso mango & chilled curd"},
+    {id:"m15",cat:"Beverages",name:"Masala Chai",nv:false,em:"☕",price:49,desc:"Ginger, cardamom & fresh mint"},
+    {id:"m16",cat:"Beverages",name:"Fresh Lime Soda",nv:false,em:"🍋",price:79,desc:"Sweet or salted, with mint"}
+  ];
+  var CATS = ["Starters","Main course","Biryani","Breads","Desserts","Beverages"];
+  var activeCat = CATS[0], cart = {};
+  var tabsEl = document.getElementById("mtabs"), dishesEl = document.getElementById("dishes");
+
+  function paintTabs(){ tabsEl.innerHTML = CATS.map(function(c){ return "<button class='mtab" + (c===activeCat?" on":"") + "' data-cat='" + c + "'>" + c + "</button>"; }).join(""); }
+  function paintDishes(){
+    dishesEl.innerHTML = MENU.filter(function(d){ return d.cat === activeCat; }).map(function(d){
+      return "<div class='dish'><div class='em'>" + d.em + "</div><div class='info'><h3><span class='veg" + (d.nv?" nv":"") + "'></span>" + d.name + "</h3><p>" + d.desc + "</p></div>" +
+        "<div class='right'><span class='price'>₹" + d.price + "</span><button class='add' data-add='" + d.id + "'>+ Add</button></div></div>";
+    }).join("");
+  }
+  tabsEl.addEventListener("click", function(e){ var t = e.target.closest(".mtab"); if(!t) return; activeCat = t.dataset.cat; paintTabs(); paintDishes(); });
+  dishesEl.addEventListener("click", function(e){ var b = e.target.closest("[data-add]"); if(!b) return; addToCart(b.dataset.add); });
+
+  function fmt(n){ return "₹" + Math.round(n).toLocaleString("en-IN"); }
+  function totals(){
+    var sub = 0; Object.keys(cart).forEach(function(id){ var d = MENU.filter(function(x){return x.id===id;})[0]; sub += d.price * cart[id]; });
+    var tax = sub * 0.05, del = sub > 499 ? 0 : (sub > 0 ? 40 : 0);
+    return { sub: sub, tax: tax, del: del, tot: sub + tax + del };
+  }
+  function count(){ var n = 0; Object.keys(cart).forEach(function(k){ n += cart[k]; }); return n; }
+  function addToCart(id){
+    cart[id] = (cart[id]||0) + 1; paintCart(); toast("Added to your order 🍽️");
+  }
+  function paintCart(){
+    var body = document.getElementById("cartBody"), ids = Object.keys(cart);
+    if (!ids.length) body.innerHTML = "<div class='empty'>Your order is empty.<br>Add dishes from the menu.</div>";
+    else body.innerHTML = ids.map(function(id){
+      var d = MENU.filter(function(x){return x.id===id;})[0];
+      return "<div class='ci'><div class='th'>" + d.em + "</div><div><b>" + d.name + "</b><small>" + fmt(d.price) + " each</small></div>" +
+        "<div class='qty'><button data-dec='" + id + "'>−</button><span>" + cart[id] + "</span><button data-inc='" + id + "'>+</button></div></div>";
+    }).join("");
+    var t = totals();
+    document.getElementById("sumSub").textContent = fmt(t.sub);
+    document.getElementById("sumTax").textContent = fmt(t.tax);
+    document.getElementById("sumDel").textContent = t.del ? fmt(t.del) : "FREE";
+    document.getElementById("sumTot").textContent = fmt(t.tot);
+    document.getElementById("cartCount").textContent = count();
+  }
+  document.getElementById("cartBody").addEventListener("click", function(e){
+    var inc = e.target.closest("[data-inc]"), dec = e.target.closest("[data-dec]");
+    if (inc){ cart[inc.dataset.inc]++; paintCart(); }
+    if (dec){ var id = dec.dataset.dec; cart[id]--; if (cart[id] <= 0) delete cart[id]; paintCart(); }
+  });
+  window.openCart = function(){ paintCart(); document.getElementById("drawer").classList.add("on"); document.getElementById("drawerBg").classList.add("on"); };
+  window.closeCart = function(){ document.getElementById("drawer").classList.remove("on"); document.getElementById("drawerBg").classList.remove("on"); };
+  window.openCheckout = function(){
+    if (!Object.keys(cart).length){ toast("Add at least one dish first"); return; }
+    closeCart();
+    document.getElementById("coTotal").textContent = fmt(totals().tot);
+    document.getElementById("orderForm").style.display = "";
+    document.getElementById("orderSuccess").classList.remove("on");
+    document.getElementById("checkout").classList.add("on");
+  };
+  window.closeCheckout = function(){ document.getElementById("checkout").classList.remove("on"); };
+
+  function bad(id, on){ document.getElementById(id).parentElement.classList.toggle("bad", on); }
+  document.getElementById("orderForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = document.getElementById("oName").value.trim(), phone = document.getElementById("oPhone").value.replace(/\D/g,""), addr = document.getElementById("oAddr").value.trim();
+    var ok = true;
+    if (!name){ bad("oName", true); ok = false; } else bad("oName", false);
+    if (phone.length < 10){ bad("oPhone", true); ok = false; } else bad("oPhone", false);
+    if (!addr){ bad("oAddr", true); ok = false; } else bad("oAddr", false);
+    if (!ok) return;
+    var pay = (document.querySelector("input[name=pay]:checked") || {}).value || "UPI";
+    var btn = document.getElementById("payBtn"); btn.textContent = "Processing " + pay + " payment…"; btn.disabled = true;
+    setTimeout(function(){
+      btn.textContent = "Pay & order →"; btn.disabled = false;
+      var oid = "SR-" + Math.floor(100000 + Math.random()*900000);
+      document.getElementById("ordId").textContent = oid;
+      var lines = Object.keys(cart).map(function(id){ var d = MENU.filter(function(x){return x.id===id;})[0]; return "- " + d.name + " x" + cart[id]; }).join("\n");
+      document.getElementById("waOrder").href = wa("Hi Spice Route! Order " + oid + " (" + pay + "):\n" + lines + "\nTotal: " + fmt(totals().tot) + "\nName: " + name + "\nAddress: " + addr);
+      document.getElementById("orderForm").style.display = "none";
+      document.getElementById("orderSuccess").classList.add("on");
+      cart = {}; paintCart();
+    }, 900);
+  });
+
+  // table booking
+  var dateEl = document.getElementById("bDate");
+  var d = new Date(); dateEl.min = d.toISOString().slice(0,10); dateEl.value = d.toISOString().slice(0,10);
+  document.getElementById("bookForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = document.getElementById("bName").value.trim(), phone = document.getElementById("bPhone").value.replace(/\D/g,"");
+    var date = dateEl.value, time = document.getElementById("bTime").value, guests = document.getElementById("bGuests").value, seat = document.getElementById("bSeat").value;
+    var ok = true;
+    if (!name){ bad("bName", true); ok = false; } else bad("bName", false);
+    if (phone.length < 10){ bad("bPhone", true); ok = false; } else bad("bPhone", false);
+    if (!date){ bad("bDate", true); ok = false; } else bad("bDate", false);
+    if (!time){ bad("bTime", true); ok = false; } else bad("bTime", false);
+    if (!guests){ bad("bGuests", true); ok = false; } else bad("bGuests", false);
+    if (!ok) return;
+    var bid = "TBL-" + Math.floor(1000 + Math.random()*9000);
+    document.getElementById("bookId").textContent = bid;
+    document.getElementById("bookSum").textContent = guests + " guest(s) · " + date + " at " + time + " · " + seat;
+    document.getElementById("waBook").href = wa("Hi Spice Route! Table booking " + bid + "\nName: " + name + "\nGuests: " + guests + "\nDate: " + date + " at " + time + "\nSeating: " + seat);
+    document.getElementById("bookForm").style.display = "none";
+    document.getElementById("bookSuccess").classList.add("on");
+  });
+  window.resetBook = function(){ document.getElementById("bookForm").reset(); dateEl.value = new Date().toISOString().slice(0,10); document.getElementById("bookForm").style.display = ""; document.getElementById("bookSuccess").classList.remove("on"); };
+
+  var toastT;
+  function toast(msg){ var el = document.getElementById("toast"); el.textContent = msg; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function(){ el.classList.remove("on"); }, 1800); }
+  paintTabs(); paintDishes(); paintCart();
+})();
+</script>
+</body>
+</html>

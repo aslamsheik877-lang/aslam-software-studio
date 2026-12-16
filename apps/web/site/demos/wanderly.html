@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Wanderly Travels — Handpicked Trips Across India &amp; Abroad</title>
+<style>
+:root{--blue:#0369a1;--blue2:#0ea5e9;--sky:#7dd3fc;--gold:#fbbf24;--ink:#0c2340;--muted:#587089;--bg:#f2f9ff;--card:#fff;--line:#d8e9f8;--ok:#16a34a}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55;padding-top:42px}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.wrap{width:min(1160px,92%);margin:0 auto}
+.demo-ribbon{position:fixed;top:0;left:0;right:0;z-index:100;height:42px;display:flex;align-items:center;justify-content:center;gap:12px;background:#062c4a;color:#dbeafe;font-size:13px;padding:0 10px;text-align:center}
+.demo-ribbon b{color:var(--gold)}
+.demo-ribbon span{color:#7dd3fc;font-weight:700}
+nav{position:sticky;top:42px;z-index:50;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;height:70px;gap:14px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:850;font-size:20px;letter-spacing:-.2px}
+.logo i{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--blue),var(--blue2));display:grid;place-items:center;font-style:normal;font-size:18px}
+.links{display:flex;gap:24px;font-size:14.5px;font-weight:650;color:#294a67}
+.links a:hover{color:var(--blue2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 22px;font-weight:750;font-size:14.5px;transition:.2s}
+.btn.p{background:linear-gradient(135deg,var(--blue),var(--blue2));color:#fff;box-shadow:0 10px 26px rgba(3,105,161,.3)}
+.btn.p:hover{transform:translateY(-2px)}
+.btn.y{background:var(--gold);color:#442e00;font-weight:800}
+.btn.g{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.g:hover{border-color:var(--blue2);color:var(--blue)}
+.btn.wa{background:#22c55e;color:#052e16}
+.btn.sm{padding:9px 15px;font-size:13px;border-radius:10px}
+.hero{padding:78px 0 200px;background:linear-gradient(155deg,#062c4a 0%,#075985 55%,#0284c7 100%);color:#fff;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(500px 300px at 80% 10%,rgba(251,191,36,.28),transparent 65%),radial-gradient(460px 320px at 10% 90%,rgba(125,211,252,.25),transparent 65%)}
+.hero-in{max-width:720px;position:relative;z-index:2}
+.kick{display:inline-flex;align-items:center;gap:8px;background:rgba(251,191,36,.16);border:1px solid rgba(251,191,36,.45);color:var(--gold);font-weight:750;font-size:12.5px;letter-spacing:1.5px;text-transform:uppercase;padding:6px 14px;border-radius:99px;margin-bottom:16px}
+h1{font-size:clamp(34px,5.2vw,58px);line-height:1.05;font-weight:880;letter-spacing:-1.4px;margin-bottom:16px}
+h1 em{font-style:normal;color:var(--gold)}
+.lead{color:#cfe6f8;font-size:17.5px;margin-bottom:26px;max-width:560px}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:26px}
+.stats{display:flex;gap:32px;flex-wrap:wrap}
+.stats b{display:block;font-size:24px;font-weight:850;color:var(--gold)}
+.stats span{font-size:13px;color:#b9daf2}
+.search{position:relative;z-index:3;margin-top:-170px}
+.searchbox{background:#fff;border:1px solid var(--line);border-radius:22px;padding:16px;display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:10px;align-items:end;box-shadow:0 26px 60px rgba(6,44,74,.22)}
+.searchbox label{font-size:11.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:5px}
+.searchbox select,.searchbox input{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;font-family:inherit;background:#f7fbff;outline:none}
+.searchbox select:focus,.searchbox input:focus{border-color:var(--blue2)}
+section{padding:66px 0}
+.head{text-align:center;max-width:640px;margin:0 auto 36px}
+.head .kick{background:#e0f2fe;border:0;color:var(--blue);margin-bottom:8px}
+.head h2{font-size:clamp(26px,3.6vw,38px);font-weight:850;letter-spacing:-.7px;margin-bottom:10px}
+.head p{color:var(--muted)}
+.tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:26px}
+.tab{border:1.5px solid var(--line);background:#fff;padding:8px 18px;border-radius:99px;font-weight:650;font-size:13.5px;color:#294a67}
+.tab.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.pkgs{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.pkg{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;transition:.25s}
+.pkg:hover{transform:translateY(-6px);box-shadow:0 22px 50px rgba(6,44,74,.14)}
+.pkg .cover{height:160px;display:grid;place-items:center;font-size:60px;position:relative;background:linear-gradient(135deg,#075985,#38bdf8)}
+.pkg .cover.c2{background:linear-gradient(135deg,#065f46,#34d399)}
+.pkg .cover.c3{background:linear-gradient(135deg,#92400e,#fbbf24)}
+.pkg .cover.c4{background:linear-gradient(135deg,#7e22ce,#e879f9)}
+.pkg .cover.c5{background:linear-gradient(135deg,#9f1239,#fb7185)}
+.pkg .cover.c6{background:linear-gradient(135deg,#1e3a8a,#60a5fa)}
+.pkg .days{position:absolute;top:12px;left:12px;background:rgba(6,44,74,.85);color:#fff;font-size:11.5px;font-weight:750;padding:4px 10px;border-radius:8px}
+.pkg .rate{position:absolute;top:12px;right:12px;background:#fff;color:#442e00;font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:8px}
+.pkg .bd{padding:18px;display:flex;flex-direction:column;flex:1}
+.pkg .cat{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--blue);font-weight:800;margin-bottom:3px}
+.pkg h3{font-size:17.5px;margin-bottom:4px}
+.pkg .desc{font-size:13.5px;color:var(--muted);margin-bottom:12px;flex:1}
+.pkg .prow{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+.pkg .price{font-size:21px;font-weight:880;color:var(--blue)}
+.pkg .price small{font-size:12px;color:var(--muted);font-weight:500}
+.pkg .old{font-size:12.5px;color:var(--muted);text-decoration:line-through}
+.pkg .cta{display:flex;gap:8px}
+.pkg .cta .btn{flex:1;padding:10px;font-size:13px}
+.why-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.why{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px}
+.why .ic{font-size:26px;margin-bottom:10px}
+.why h3{font-size:16px;margin-bottom:5px}
+.why p{font-size:13.5px;color:var(--muted)}
+.book{background:linear-gradient(160deg,#e0f2fe,#f2f9ff);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.book-grid{display:grid;grid-template-columns:1fr 1.05fr;gap:34px;align-items:start}
+.perks{display:flex;flex-direction:column;gap:15px;margin-top:18px}
+.perks .w{display:flex;gap:12px}
+.perks i{width:38px;height:38px;border-radius:11px;background:#e0f2fe;color:var(--blue);display:grid;place-items:center;font-style:normal;flex:0 0 auto}
+.perks b{display:block;font-size:15px}
+.perks span{font-size:13.5px;color:var(--muted)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:24px;padding:26px;box-shadow:0 16px 40px rgba(6,44,74,.08)}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12px;font-weight:800;color:#294a67;margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
+.field input,.field select,.field textarea{width:100%;border:1.5px solid var(--line);border-radius:11px;padding:11px 13px;font-size:14.5px;font-family:inherit;background:#f7fbff;outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--blue2);background:#fff}
+.field textarea{min-height:70px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.quote{background:#f0f9ff;border:1px solid var(--line);border-radius:14px;padding:13px 15px;margin-bottom:14px;font-size:13.5px;color:#294a67;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.quote b{font-size:18px;color:var(--blue);white-space:nowrap}
+.err{color:#dc2626;font-size:12.5px;margin-top:4px;display:none}
+.field.bad input,.field.bad select,.field.bad textarea{border-color:#dc2626}
+.field.bad .err{display:block}
+.pay-opt{display:flex;gap:8px;margin-bottom:14px}
+.pay-opt label{flex:1;border:1.5px solid var(--line);border-radius:11px;padding:9px;font-size:12.5px;font-weight:750;text-align:center;cursor:pointer;margin:0;text-transform:none;letter-spacing:0;color:var(--ink)}
+.pay-opt input{display:none}
+.pay-opt label:has(input:checked){border-color:var(--blue2);background:#e0f2fe;color:var(--blue)}
+.success{display:none;text-align:center;padding:16px 0}
+.success.on{display:block}
+.tick{width:62px;height:62px;border-radius:50%;background:#dcfce7;color:var(--ok);display:grid;place-items:center;font-size:29px;margin:0 auto 14px}
+.revs{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.rev{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px}
+.stars{color:#d97706;letter-spacing:2px;margin-bottom:8px}
+.rev p{font-size:14px;color:#294a67;margin-bottom:14px}
+.rev b{display:block;font-size:13.5px}.rev small{color:var(--muted);font-size:12px}
+.modal{position:fixed;inset:0;background:rgba(6,44,74,.65);z-index:300;display:none;align-items:center;justify-content:center;padding:16px}
+.modal.on{display:flex}
+.modal-card{background:#fff;border-radius:22px;width:min(560px,100%);max-height:92vh;overflow:auto;padding:28px;position:relative}
+.modal-card .x{position:absolute;top:16px;right:16px;background:#eef6fd;border:0;width:34px;height:34px;border-radius:9px;font-size:15px}
+.itin{margin:14px 0}
+.itin .day{display:flex;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+.itin .day:last-child{border:0}
+.itin .d{background:#e0f2fe;color:var(--blue);font-weight:800;font-size:12px;padding:4px 9px;border-radius:8px;height:fit-content;white-space:nowrap}
+.itin b{display:block;font-size:14px}
+.itin span{color:var(--muted);font-size:13px}
+footer{padding:32px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:11px 20px;border-radius:12px;font-size:13.5px;font-weight:650;z-index:400;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:920px){.searchbox{grid-template-columns:1fr 1fr}.pkgs{grid-template-columns:repeat(2,1fr)}.why-grid{grid-template-columns:repeat(2,1fr)}.book-grid{grid-template-columns:1fr}.revs{grid-template-columns:1fr}.links{display:none}}
+@media(max-width:600px){.pkgs{grid-template-columns:1fr}.searchbox{grid-template-columns:1fr}.hero{padding-bottom:260px}}
+</style>
+</head>
+<body>
+<a class="demo-ribbon" href="/?tpl=wanderly#enquiry"><b>✦ Live demo</b> by ASLAM Software Studio <span>Get this website for your business →</span></a>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="#top"><i>✈️</i>Wanderly Travels</a>
+    <div class="links"><a href="#packages">Packages</a><a href="#why">Why us</a><a href="#book">Plan my trip</a><a href="#reviews">Reviews</a></div>
+    <div style="display:flex;gap:8px">
+      <a class="btn g sm" id="waTop" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="btn p sm" href="#book">Plan my trip</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="hero-in">
+      <span class="kick">✈️ 12,000+ happy travellers · Since 2012</span>
+      <h1>Your next favourite memory is <em>one trip away.</em></h1>
+      <p class="lead">Handpicked beaches, mountains and adventures with flights, hotels, transfers and a local guide — all planned by real humans.</p>
+      <div class="hero-cta">
+        <a class="btn y" href="#packages">Explore packages →</a>
+        <a class="btn wa" id="waHero" target="_blank" rel="noopener">💬 Chat with a trip expert</a>
+      </div>
+      <div class="stats">
+        <div><b>45+</b>destinations</div>
+        <div><b>4.9 ★</b>traveller rating</div>
+        <div><b>24×7</b>trip support</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap search">
+  <div class="searchbox">
+    <div><label>Destination</label><select id="sDest"><option value="">Anywhere</option><option>Beach</option><option>Mountain</option><option>Adventure</option><option>Heritage</option><option>International</option></select></div>
+    <div><label>Travel month</label><select id="sMonth"><option value="">Any month</option><option>January</option><option>February</option><option>March</option><option>April</option><option>May</option><option>June</option><option>October</option><option>November</option><option>December</option></select></div>
+    <div><label>Budget per person</label><select id="sBudget"><option value="">Any budget</option><option value="15000">Under ₹15,000</option><option value="30000">Under ₹30,000</option><option value="60000">Under ₹60,000</option><option value="200000">Under ₹2,00,000</option></select></div>
+    <button class="btn p" onclick="applySearch()">Find trips</button>
+  </div>
+</div>
+
+<section id="packages">
+  <div class="wrap">
+    <div class="head"><span class="kick">Tour packages</span><h2>Pick a trip, we handle the rest</h2><p id="resTxt">Prices are per person on twin sharing. Custom dates available for every package.</p></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="pkgs" id="pkgs"></div>
+  </div>
+</section>
+
+<section id="why" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <div class="head"><span class="kick">Why Wanderly</span><h2>Travel like a friend planned it</h2></div>
+    <div class="why-grid">
+      <div class="why"><div class="ic">🗺️</div><h3>Real local guides</h3><p>Our guides live in the destination and know the best spots beyond Google.</p></div>
+      <div class="why"><div class="ic">🏨</div><h3>Handpicked stays</h3><p>Clean, safe and well-located hotels — personally checked by our team.</p></div>
+      <div class="why"><div class="ic">🛡️</div><h3>Zero hidden costs</h3><p>What we quote is what you pay. All taxes and transfers included.</p></div>
+      <div class="why"><div class="ic">📞</div><h3>24×7 on-trip support</h3><p>One WhatsApp message and we fix anything — cabs, hotels or plans.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="book" id="book">
+  <div class="wrap book-grid">
+    <div>
+      <span class="kick">Plan my trip</span>
+      <h2 style="font-size:clamp(26px,3.6vw,38px);font-weight:850;letter-spacing:-.7px;margin:8px 0 12px">Book your trip in 2 minutes</h2>
+      <p style="color:var(--muted)">Select a package, add travellers and pay just 20% to confirm. The balance can be paid 7 days before departure.</p>
+      <div class="perks">
+        <div class="w"><i>✅</i><div><b>Free date changes</b><span>Change travel dates up to 15 days before departure.</span></div></div>
+        <div class="w"><i>🧾</i><div><b>Instant confirmation</b><span>Voucher and itinerary on WhatsApp and email.</span></div></div>
+        <div class="w"><i>💳</i><div><b>Flexible payments</b><span>Pay 20% now, rest before departure or EMI.</span></div></div>
+        <div class="w"><i>🎁</i><div><b>Free trip photos</b><span>Professional photos of your trip delivered after you return.</span></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <form id="bookForm" novalidate>
+        <div class="field"><label>Choose package *</label><select id="bPkg"></select></div>
+        <div class="two">
+          <div class="field"><label>Travellers *</label><select id="bPeople"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+          <div class="field"><label>Travel date *</label><input id="bDate" type="date"/><div class="err">Pick a date.</div></div>
+        </div>
+        <div class="field"><label>Your name *</label><input id="bName" placeholder="e.g. Arjun Nair"/><div class="err">Please enter your name.</div></div>
+        <div class="field"><label>Mobile number *</label><input id="bPhone" inputmode="numeric" placeholder="10-digit mobile number"/><div class="err">Please enter a valid 10-digit number.</div></div>
+        <div class="quote"><span id="quoteTxt">Total for 2 travellers</span><b id="quoteAmt">₹0</b></div>
+        <div class="field"><label>Payment</label>
+          <div class="pay-opt"><label><input type="radio" name="pay" value="advance" checked/><span id="advLbl">Pay 20% advance</span></label><label><input type="radio" name="pay" value="full"/><span>Pay full amount</span></label></div>
+        </div>
+        <button class="btn p" style="width:100%" type="submit" id="bookBtn">Confirm booking →</button>
+      </form>
+      <div class="success" id="bookSuccess">
+        <div class="tick">✓</div>
+        <h3 style="margin-bottom:6px">Trip booked! 🎉</h3>
+        <p style="color:var(--muted);font-size:14px;margin-bottom:4px" id="bookSum"></p>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Booking ID: <b id="bookId" style="color:var(--blue)"></b></p>
+        <a class="btn wa" id="waBook" target="_blank" rel="noopener">💬 Send confirmation on WhatsApp</a>
+        <br><br><button class="btn g sm" onclick="resetBook()">Book another trip</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="reviews">
+  <div class="wrap">
+    <div class="head"><span class="kick">Traveller stories</span><h2>Loved by 12,000+ travellers</h2></div>
+    <div class="revs">
+      <div class="rev"><div class="stars">★★★★★</div><p>"Our Bali honeymoon was perfect. Airport pickup, hotel upgrade and a private candlelight dinner — all arranged without one follow-up."</p><b>Karan &amp; Meera</b><small>Bali Honeymoon package</small></div>
+      <div class="rev"><div class="stars">★★★★★</div><p>"Booked the Kerala trip with my parents. The houseboat stay was the highlight. Guide was patient and helpful throughout."</p><b>Deepa Krishnan</b><small>Kerala Backwaters package</small></div>
+      <div class="rev"><div class="stars">★★★★★</div><p>"Ladakh was a dream. Oxygen support and acclimatisation days were planned well. Best trip of my life!"</p><b>Rohan Sinha</b><small>Leh–Ladakh Adventure</small></div>
+    </div>
+  </div>
+</section>
+
+<footer class="wrap"><span>© 2026 Wanderly Travels. Demo website.</span><span>Built by ASLAM Software Studio</span></footer>
+
+<div class="modal" id="detail">
+  <div class="modal-card">
+    <button class="x" onclick="closeDetail()">✕</button>
+    <div id="detailBody"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var WA = "919880991294";
+  function wa(m){ return "https://wa.me/" + WA + "?text=" + encodeURIComponent(m); }
+  document.getElementById("waTop").href = wa("Hi Wanderly Travels! I want help planning a trip.");
+  document.getElementById("waHero").href = wa("Hi Wanderly Travels! Please suggest a good trip for my holidays.");
+  if (location.protocol !== "file:") document.querySelector(".demo-ribbon").href = "/?tpl=wanderly#enquiry";
+
+  var PKGS = [
+    {id:"t1",cat:"Beach",name:"Bali Honeymoon Escape",days:"6D / 5N",price:64999,old:79999,em:"🏝️",v:"",rate:"4.9",month:"Any month",desc:"Private pool villa, candlelight dinner, Ubud rice terraces and Tanah Lot sunset.",itin:[["Day 1","Arrival in Denpasar, private airport transfer and flower welcome"],["Day 2","Ubud day tour — rice terraces, monkey forest, waterfall"],["Day 3","Check in to beach villa, free spa session for two"],["Day 4","Nusa Penida island tour with snorkelling"],["Day 5","Sunset at Tanah Lot + private candlelight dinner"],["Day 6","Breakfast, souvenir stop and airport drop"]]},
+    {id:"t2",cat:"Beach",name:"Kerala Backwaters &amp; Munnar",days:"5D / 4N",price:18999,old:24999,em:"🛶",v:"c2",rate:"4.8",month:"Any month",desc:"Munnar tea gardens, Thekkady wildlife, Alleppey houseboat night and Kochi Fort.",itin:[["Day 1","Cochin arrival, Fort Kochi sightseeing and Kathakali show"],["Day 2","Drive to Munnar — waterfalls and tea museum"],["Day 3","Munnar sunrise at Top Station, spice plantation, Thekkady"],["Day 4","Alleppey houseboat check-in with all meals on board"],["Day 5","Breakfast on boat and drop at Cochin airport"]]},
+    {id:"t3",cat:"Mountain",name:"Leh–Ladakh Adventure",days:"7D / 6N",price:34999,old:42999,em:"🏔️",v:"c6",rate:"4.9",month:"May–September",desc:"Pangong Lake camping, Nubra sand dunes, Khardung La and magnetic hill.",itin:[["Day 1","Arrive Leh, full rest day for acclimatisation"],["Day 2","Leh local — Shanti Stupa, Leh Palace, market"],["Day 3","Khardung La pass → Nubra Valley, camel ride at dunes"],["Day 4","Pangong Lake — lakeside camping under the stars"],["Day 5","Back to Leh via Chang La, Thiksey Monastery"],["Day 6","Magnetic Hill, Sangam confluence, adventure activities"],["Day 7","Airport transfer with a bag full of memories"]]},
+    {id:"t4",cat:"Adventure",name:"Rishikesh Rafting &amp; Camping",days:"3D / 2N",price:8999,old:11999,em:"🚣",v:"c2",rate:"4.7",month:"October–June",desc:"Grade III rafting, riverside campsite, bonfire and bungee jumping option.",itin:[["Day 1","Arrive camp, riverside lunch, evening bonfire &amp; music"],["Day 2","16 km white-water rafting, cliff jumping, body surfing"],["Day 3","Sunrise yoga, breakfast and check-out"]]},
+    {id:"t5",cat:"Heritage",name:"Royal Rajasthan Circuit",days:"6D / 5N",price:27999,old:34999,em:"🏰",v:"c3",rate:"4.8",month:"October–March",desc:"Jaipur, Jodhpur and Udaipur with forts, palaces and desert camp.",itin:[["Day 1","Jaipur arrival — City Palace and Chokhi Dhani dinner"],["Day 2","Amber Fort, Hawa Mahal and bazaars"],["Day 3","Drive to Jodhpur — Mehrangarh Fort and blue city walk"],["Day 4","Desert camp near Jaisalmer with folk dance and camel ride"],["Day 5","Udaipur — boat ride on Lake Pichola and City Palace"],["Day 6","Breakfast and drop at Udaipur airport"]]},
+    {id:"t6",cat:"International",name:"Dubai City &amp; Desert Safari",days:"4D / 3N",price:52999,old:64999,em:"🌇",v:"c4",rate:"4.8",month:"Any month",desc:"Burj Khalifa top floor, desert safari with BBQ, dhow cruise and Dubai Mall.",itin:[["Day 1","Arrival, hotel check-in and evening dhow cruise dinner"],["Day 2","City tour + Burj Khalifa 124th floor + Dubai Mall fountain show"],["Day 3","Desert safari with dune bashing, camel ride and BBQ dinner"],["Day 4","Free morning for shopping and airport drop"]]}
+  ];
+  var CATS = ["All","Beach","Mountain","Adventure","Heritage","International"];
+  var activeCat = "All", search = {dest:"", month:"", budget:""}, currentPkg = null;
+
+  function fmt(n){ return "₹" + Math.round(n).toLocaleString("en-IN"); }
+  var tabsEl = document.getElementById("tabs"), pkgsEl = document.getElementById("pkgs"), resTxt = document.getElementById("resTxt");
+  function paintTabs(){ tabsEl.innerHTML = CATS.map(function(c){ return "<button class='tab" + (c===activeCat?" on":"") + "' data-cat='" + c + "'>" + c + "</button>"; }).join(""); }
+  function filtered(){
+    return PKGS.filter(function(p){
+      if (activeCat !== "All" && p.cat !== activeCat) return false;
+      if (search.dest && p.cat !== search.dest) return false;
+      if (search.budget && p.price > Number(search.budget)) return false;
+      return true;
+    });
+  }
+  function paintPkgs(){
+    var list = filtered();
+    resTxt.textContent = list.length + " package" + (list.length===1?"":"s") + " found · Prices are per person on twin sharing.";
+    if (!list.length){ pkgsEl.innerHTML = "<div style='grid-column:1/-1;text-align:center;padding:40px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:18px'>No packages match your filters.<br><br><button class='btn p sm' onclick='clearSearch()'>Show all packages</button></div>"; return; }
+    pkgsEl.innerHTML = list.map(function(p){
+      return "<div class='pkg'><div class='cover " + p.v + "'><span class='days'>" + p.days + "</span><span class='rate'>★ " + p.rate + "</span>" + p.em + "</div>" +
+        "<div class='bd'><span class='cat'>" + p.cat + " · " + p.month + "</span><h3>" + p.name + "</h3><p class='desc'>" + p.desc + "</p>" +
+        "<div class='prow'><div class='price'>" + fmt(p.price) + " <small>/ person</small></div><span class='old'>" + fmt(p.old) + "</span></div>" +
+        "<div class='cta'><button class='btn g' data-view='" + p.id + "'>Itinerary</button><button class='btn p' data-book='" + p.id + "'>Book now</button></div></div></div>";
+    }).join("");
+  }
+  tabsEl.addEventListener("click", function(e){ var t = e.target.closest(".tab"); if(!t) return; activeCat = t.dataset.cat; search = {dest:"",month:"",budget:""}; syncSearch(); paintTabs(); paintPkgs(); });
+  pkgsEl.addEventListener("click", function(e){
+    var v = e.target.closest("[data-view]"), b = e.target.closest("[data-book]");
+    if (v) openDetail(v.dataset.view);
+    if (b) { selectPkg(b.dataset.book); }
+  });
+  function syncSearch(){ document.getElementById("sDest").value = search.dest; document.getElementById("sMonth").value = search.month; document.getElementById("sBudget").value = search.budget; }
+  window.applySearch = function(){
+    search = { dest: document.getElementById("sDest").value, month: document.getElementById("sMonth").value, budget: document.getElementById("sBudget").value };
+    activeCat = search.dest || "All"; paintTabs(); paintPkgs();
+    document.getElementById("packages").scrollIntoView({behavior:"smooth"});
+  };
+  window.clearSearch = function(){ search = {dest:"",month:"",budget:""}; activeCat = "All"; syncSearch(); paintTabs(); paintPkgs(); };
+
+  var detail = document.getElementById("detail");
+  window.openDetail = function(id){
+    var p = PKGS.filter(function(x){ return x.id === id; })[0]; if (!p) return;
+    currentPkg = p;
+    document.getElementById("detailBody").innerHTML =
+      "<div style='height:130px;border-radius:16px;display:grid;place-items:center;font-size:60px;background:linear-gradient(135deg,#075985,#38bdf8);margin-bottom:16px'>" + p.em + "</div>" +
+      "<span style='font-size:11.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--blue);font-weight:800'>" + p.cat + " · " + p.days + " · ★ " + p.rate + "</span>" +
+      "<h3 style='font-size:22px;margin:4px 0 6px'>" + p.name + "</h3><p style='font-size:14px;color:var(--muted);margin-bottom:8px'>" + p.desc + "</p>" +
+      "<div style='font-size:22px;font-weight:880;color:var(--blue);margin-bottom:6px'>" + fmt(p.price) + " <span style='font-size:13px;font-weight:500;color:var(--muted)'>/ person</span></div>" +
+      "<div class='itin'>" + (p.itin || []).map(function(d){ return "<div class='day'><span class='d'>" + d[0] + "</span><div><b>" + d[1].split(" — ")[0] + "</b><span>" + (d[1].indexOf(" — ")>=0 ? d[1].split(" — ").slice(1).join(" — ") : "") + "</span></div></div>"; }).join("") + "</div>" +
+      "<div style='display:flex;gap:8px;flex-wrap:wrap;margin-top:14px'><button class='btn p' style='flex:1' onclick='selectPkg(\"" + p.id + "\")'>Book this trip →</button><a class='btn wa' id='waPkg' target='_blank' rel='noopener'>💬 Ask on WhatsApp</a></div>";
+    document.getElementById("waPkg").href = wa("Hi Wanderly Travels! I am interested in \"" + p.name + "\" (" + p.days + ", " + fmt(p.price) + " per person). Please share details.");
+    detail.classList.add("on");
+  };
+  window.closeDetail = function(){ detail.classList.remove("on"); };
+  detail.addEventListener("click", function(e){ if (e.target === detail) closeDetail(); });
+
+  var pkgSel = document.getElementById("bPkg");
+  function fillPkgSel(){ pkgSel.innerHTML = PKGS.map(function(p){ return "<option value='" + p.id + "'>" + p.name.replace(/&amp;/g,"&") + " — " + p.days + " · " + fmt(p.price) + "/person</option>"; }).join(""); }
+  window.selectPkg = function(id){ closeDetail(); pkgSel.value = id; updQuote(); document.getElementById("book").scrollIntoView({behavior:"smooth"}); toast("Package selected — fill your details"); };
+
+  var peopleEl = document.getElementById("bPeople"), dateEl = document.getElementById("bDate"), quoteTxt = document.getElementById("quoteTxt"), quoteAmt = document.getElementById("quoteAmt"), advLbl = document.getElementById("advLbl");
+  var today = new Date(); dateEl.min = today.toISOString().slice(0,10);
+  var def = new Date(today.getTime() + 14*24*60*60*1000); dateEl.value = def.toISOString().slice(0,10);
+
+  function currentTotal(){
+    var p = PKGS.filter(function(x){ return x.id === pkgSel.value; })[0];
+    if (!p) return 0;
+    return p.price * Number(peopleEl.value);
+  }
+  function updQuote(){
+    var total = currentTotal();
+    quoteTxt.textContent = "Total for " + peopleEl.value + " traveller" + (peopleEl.value === "1" ? "" : "s");
+    quoteAmt.textContent = fmt(total);
+    advLbl.textContent = "Pay 20% advance (" + fmt(total * 0.2) + ")";
+  }
+  pkgSel.addEventListener("change", updQuote); peopleEl.addEventListener("change", updQuote);
+
+  function bad(id, on){ document.getElementById(id).parentElement.classList.toggle("bad", on); }
+  document.getElementById("bookForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = document.getElementById("bName").value.trim(), phone = document.getElementById("bPhone").value.replace(/\D/g,"");
+    var p = PKGS.filter(function(x){ return x.id === pkgSel.value; })[0];
+    var date = dateEl.value, people = Number(peopleEl.value);
+    var ok = true;
+    if (!name){ bad("bName", true); ok = false; } else bad("bName", false);
+    if (phone.length < 10){ bad("bPhone", true); ok = false; } else bad("bPhone", false);
+    if (!date){ bad("bDate", true); ok = false; } else bad("bDate", false);
+    if (!ok) return;
+    var payMode = (document.querySelector("input[name=pay]:checked") || {}).value || "advance";
+    var total = currentTotal(), payNow = payMode === "advance" ? Math.round(total * 0.2) : total;
+    var btn = document.getElementById("bookBtn"); btn.disabled = true; btn.textContent = "Processing payment of " + fmt(payNow) + "…";
+    setTimeout(function(){
+      btn.disabled = false; btn.textContent = "Confirm booking →";
+      var id = "WT-" + Math.floor(100000 + Math.random()*900000);
+      var dstr = new Date(date + "T00:00:00").toLocaleDateString("en-IN", {weekday:"short", day:"numeric", month:"short", year:"numeric"});
+      document.getElementById("bookId").textContent = id;
+      document.getElementById("bookSum").textContent = (p ? p.name.replace(/&amp;/g,"&") : "") + " · " + people + " traveller(s) · " + dstr + " · Paid " + fmt(payNow) + (payMode === "advance" ? " (20% advance)" : " (full)") + " · Total " + fmt(total);
+      document.getElementById("waBook").href = wa("Hi Wanderly Travels! Booking " + id + "\nPackage: " + (p ? p.name.replace(/&amp;/g,"&") : "") + "\nTravellers: " + people + "\nDate: " + dstr + "\nPaid now: " + fmt(payNow) + " via UPI\nTotal: " + fmt(total) + "\nName: " + name);
+      document.getElementById("bookForm").style.display = "none";
+      document.getElementById("bookSuccess").classList.add("on");
+    }, 900);
+  });
+  window.resetBook = function(){ document.getElementById("bookForm").reset(); pkgSel.value = PKGS[0].id; peopleEl.value = "2"; dateEl.value = def.toISOString().slice(0,10); updQuote(); document.getElementById("bookForm").style.display = ""; document.getElementById("bookSuccess").classList.remove("on"); };
+
+  var toastT;
+  function toast(m){ var el = document.getElementById("toast"); el.textContent = m; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function(){ el.classList.remove("on"); }, 1800); }
+  paintTabs(); fillPkgSel(); paintPkgs(); updQuote();
+})();
+</script>
+</body>
+</html>

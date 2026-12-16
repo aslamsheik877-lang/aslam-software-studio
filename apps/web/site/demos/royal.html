@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Royal Events — Wedding &amp; Event Planners</title>
+<style>
+:root{--plum:#3b0764;--purple:#7e22ce;--pink:#e879f9;--gold:#fde68a;--gold2:#d4a24c;--ink:#2a0a3f;--muted:#7d6890;--bg:#faf5ff;--card:#fff;--line:#eddff7;--ok:#16a34a}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55;padding-top:42px}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.wrap{width:min(1140px,92%);margin:0 auto}
+.demo-ribbon{position:fixed;top:0;left:0;right:0;z-index:100;height:42px;display:flex;align-items:center;justify-content:center;gap:12px;background:#1e0533;color:#f3e8ff;font-size:13px;padding:0 10px;text-align:center}
+.demo-ribbon b{color:var(--gold)}
+.demo-ribbon span{color:#f0abfc;font-weight:700}
+nav{position:sticky;top:42px;z-index:50;background:rgba(255,255,255,.93);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;height:70px;gap:14px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;font-family:Georgia,serif}
+.logo i{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--plum),var(--purple));display:grid;place-items:center;font-style:normal;font-size:17px;color:var(--gold)}
+.links{display:flex;gap:24px;font-size:14.5px;font-weight:600;color:#5b3a72}
+.links a:hover{color:var(--purple)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:99px;padding:12px 22px;font-weight:750;font-size:14.5px;transition:.2s}
+.btn.p{background:linear-gradient(135deg,var(--plum),var(--purple));color:#fff;box-shadow:0 10px 26px rgba(59,7,100,.3)}
+.btn.p:hover{transform:translateY(-2px)}
+.btn.gold{background:linear-gradient(135deg,#fde68a,#d4a24c);color:#3b2400;font-weight:800}
+.btn.g{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.g:hover{border-color:var(--purple);color:var(--purple)}
+.btn.wa{background:#22c55e;color:#052e16}
+.btn.sm{padding:9px 16px;font-size:13px}
+.hero{padding:78px 0 66px;background:linear-gradient(150deg,#2e0a4e 0%,#4c1d95 55%,#6b21a8 100%);color:#fff;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(480px 300px at 85% 15%,rgba(232,121,249,.35),transparent 65%),radial-gradient(420px 300px at 8% 90%,rgba(253,230,138,.2),transparent 65%)}
+.hero-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:40px;align-items:center;position:relative;z-index:2}
+.kick{display:inline-flex;align-items:center;gap:8px;background:rgba(253,230,138,.14);border:1px solid rgba(253,230,138,.45);color:var(--gold);font-weight:750;font-size:12.5px;letter-spacing:1.5px;text-transform:uppercase;padding:6px 14px;border-radius:99px;margin-bottom:16px}
+h1{font-family:Georgia,serif;font-size:clamp(34px,5vw,56px);line-height:1.05;font-weight:700;margin-bottom:16px;letter-spacing:-.5px}
+h1 em{color:var(--gold);font-style:italic}
+.lead{color:#e2d1f5;font-size:17px;margin-bottom:26px;max-width:520px}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:26px}
+.stats{display:flex;gap:30px;flex-wrap:wrap}
+.stats b{display:block;font-size:25px;font-family:Georgia,serif;color:var(--gold)}
+.stats span{font-size:13px;color:#d4c0ea}
+.gcard{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:26px;padding:24px;backdrop-filter:blur(8px)}
+.gcard h3{font-size:15px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;color:#fff}
+.gcard h3 span{font-size:11.5px;background:var(--gold);color:#3b2400;padding:3px 10px;border-radius:99px;font-weight:800}
+.gitem{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:14px}
+.gitem:last-child{border:0}
+.gitem .th{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:22px;flex:0 0 auto}
+.gitem b{display:block;font-size:14px;color:#fff}.gitem small{color:#cdb6e4;font-size:12.5px}
+.gitem .pr{margin-left:auto;font-weight:800;color:var(--gold)}
+section{padding:72px 0}
+.head{text-align:center;max-width:640px;margin:0 auto 38px}
+.head .kick{background:#f3e8ff;border:0;color:var(--plum);margin-bottom:8px}
+.head h2{font-family:Georgia,serif;font-size:clamp(27px,3.8vw,40px);font-weight:700;margin-bottom:10px;letter-spacing:-.3px}
+.head p{color:var(--muted)}
+.packs{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:stretch}
+.pack{background:#fff;border:1.5px solid var(--line);border-radius:24px;padding:28px 24px;display:flex;flex-direction:column;position:relative;transition:.25s}
+.pack:hover{transform:translateY(-5px);box-shadow:0 20px 46px rgba(59,7,100,.13)}
+.pack.hot{border-color:var(--purple);background:linear-gradient(175deg,#faf0ff,#fff)}
+.pack .badge{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--purple);color:#fff;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;padding:4px 13px;border-radius:99px;white-space:nowrap}
+.pack h3{font-family:Georgia,serif;font-size:21px;margin-bottom:4px}
+.pack .sub{font-size:13px;color:var(--muted);margin-bottom:12px}
+.pack .price{font-size:30px;font-weight:850;color:var(--plum);font-family:Georgia,serif}
+.pack .price small{font-size:12.5px;color:var(--muted);font-weight:500}
+.pack ul{list-style:none;margin:16px 0 20px;flex:1}
+.pack li{font-size:13.5px;padding:6px 0 6px 24px;position:relative;color:#4a2e5e;border-bottom:1px dashed var(--line)}
+.pack li::before{content:"✦";position:absolute;left:0;color:var(--purple)}
+.pack li:last-child{border:0}
+.gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.gallery .g{aspect-ratio:1;border-radius:20px;background:linear-gradient(145deg,#f3e8ff,#fce7f3);display:grid;place-items:center;font-size:46px;border:1px solid var(--line);position:relative;overflow:hidden;transition:.22s}
+.gallery .g:hover{transform:scale(1.03);border-color:var(--purple)}
+.gallery .g small{position:absolute;bottom:10px;left:0;right:0;text-align:center;font-size:12px;color:#5b3a72}
+.est{background:linear-gradient(160deg,#f3e8ff,#faf5ff);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.est-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:start}
+.panel{background:#fff;border:1px solid var(--line);border-radius:24px;padding:28px;box-shadow:0 16px 40px rgba(59,7,100,.08)}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12px;font-weight:800;color:#5b3a72;margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
+.field input,.field select,.field textarea{width:100%;border:1.5px solid var(--line);border-radius:11px;padding:11px 13px;font-size:14.5px;font-family:inherit;background:#fbf7ff;outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--purple);background:#fff}
+.field textarea{min-height:72px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.est-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13.5px;color:#5b3a72;font-weight:650}
+.est-row b{color:var(--plum);font-size:14px}
+input[type=range]{width:100%;accent-color:var(--purple);margin-bottom:12px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chk{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:7px 14px;font-size:12.5px;font-weight:700;color:#5b3a72}
+.chk.on{background:var(--plum);color:#fff;border-color:var(--plum)}
+.est-out{background:linear-gradient(135deg,var(--plum),var(--purple));color:#fff;border-radius:16px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.est-out span{font-size:12.5px;color:#d9c2ee}
+.est-out b{font-size:24px;font-family:Georgia,serif;color:var(--gold)}
+.err{color:#dc2626;font-size:12.5px;margin-top:4px;display:none}
+.field.bad input,.field.bad select{border-color:#dc2626}
+.field.bad .err{display:block}
+.pay-opt{display:flex;gap:8px;margin-bottom:14px}
+.pay-opt label{flex:1;border:1.5px solid var(--line);border-radius:11px;padding:9px;font-size:12.5px;font-weight:750;text-align:center;cursor:pointer;margin:0;text-transform:none;letter-spacing:0;color:var(--ink)}
+.pay-opt input{display:none}
+.pay-opt label:has(input:checked){border-color:var(--purple);background:#f3e8ff;color:var(--plum)}
+.success{display:none;text-align:center;padding:16px 0}
+.success.on{display:block}
+.tick{width:62px;height:62px;border-radius:50%;background:#dcfce7;color:var(--ok);display:grid;place-items:center;font-size:29px;margin:0 auto 14px}
+.revs{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.rev{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px}
+.stars{color:var(--gold2);letter-spacing:2px;margin-bottom:8px}
+.rev p{font-size:14px;color:#4a2e5e;margin-bottom:14px}
+.rev b{display:block;font-size:13.5px}.rev small{color:var(--muted);font-size:12px}
+footer{padding:34px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:var(--plum);color:#fff;padding:11px 20px;border-radius:99px;font-size:13.5px;font-weight:650;z-index:400;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:920px){.hero-grid,.est-grid{grid-template-columns:1fr}.links{display:none}.packs,.revs{grid-template-columns:1fr}.gallery{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<a class="demo-ribbon" href="/?tpl=royal#enquiry"><b>✦ Live demo</b> by ASLAM Software Studio <span>Get this website for your business →</span></a>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="#top"><i>👑</i>Royal Events</a>
+    <div class="links"><a href="#packages">Packages</a><a href="#gallery">Gallery</a><a href="#estimate">Budget estimator</a><a href="#enquire">Enquire</a><a href="#reviews">Reviews</a></div>
+    <div style="display:flex;gap:8px">
+      <a class="btn g sm" id="waTop" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="btn p sm" href="#enquire">Check my date</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="kick">👑 Weddings · Receptions · Birthdays · Corporate</span>
+      <h1>Your big day, planned to <em>perfection.</em></h1>
+      <p class="lead">From intimate mehendi nights to grand palace weddings — décor, catering, photography, entertainment and guest management, all handled by one team.</p>
+      <div class="hero-cta">
+        <a class="btn gold" href="#estimate">Estimate my budget →</a>
+        <a class="btn g" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.35)" href="#packages">See packages</a>
+      </div>
+      <div class="stats">
+        <div><b>350+</b>events done</div>
+        <div><b>4.9 ★</b>client rating</div>
+        <div><b>60+</b>trusted vendors</div>
+      </div>
+    </div>
+    <div class="gcard">
+      <h3>Recent celebrations <span>2025–26</span></h3>
+      <div class="gitem"><div class="th">💍</div><div><b>Royal Palace Wedding</b><small>Udaipur · 600 guests</small></div><div class="pr">₹28L</div></div>
+      <div class="gitem"><div class="th">🌸</div><div><b>Garden Mehendi &amp; Sangeet</b><small>Bengaluru · 250 guests</small></div><div class="pr">₹9L</div></div>
+      <div class="gitem"><div class="th">🎂</div><div><b>Princess Theme Birthday</b><small>Hyderabad · 80 guests</small></div><div class="pr">₹1.8L</div></div>
+      <div class="gitem"><div class="th">🏢</div><div><b>Annual Corporate Gala</b><small>Bengaluru · 400 guests</small></div><div class="pr">₹14L</div></div>
+    </div>
+  </div>
+</header>
+
+<section id="packages">
+  <div class="wrap">
+    <div class="head"><span class="kick">Packages</span><h2>Choose a starting point, we customise everything</h2><p>All packages include a dedicated event manager, vendor coordination and a day-of on-site team.</p></div>
+    <div class="packs" id="packs"></div>
+  </div>
+</section>
+
+<section id="gallery" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <div class="head"><span class="kick">Gallery</span><h2>Moments we've created</h2></div>
+    <div class="gallery">
+      <div class="g">💍<small>Palace wedding</small></div><div class="g">🌸<small>Floral mandap</small></div><div class="g">🎆<small>Reception night</small></div><div class="g">🥂<small>Cocktail evening</small></div>
+      <div class="g">🎂<small>Birthday theme</small></div><div class="g">🎤<small>Sangeet night</small></div><div class="g">🍽️<small>Royal catering</small></div><div class="g">📸<small>Candid photography</small></div>
+    </div>
+  </div>
+</section>
+
+<section class="est" id="estimate">
+  <div class="wrap est-grid">
+    <div class="panel">
+      <span class="kick" style="background:#f3e8ff;border:0;color:var(--plum)">Budget estimator</span>
+      <h2 style="font-family:Georgia,serif;font-size:28px;margin:8px 0 6px">Plan your budget in seconds</h2>
+      <p style="font-size:13.5px;color:var(--muted);margin-bottom:18px">Move the sliders and pick the services you want. Get a realistic estimate instantly.</p>
+      <div class="est-row"><span>Number of guests</span><b id="lblGuests">300</b></div>
+      <input type="range" id="rGuests" min="50" max="1000" step="25" value="300"/>
+      <div class="est-row"><span>Per-plate catering budget</span><b id="lblPlate">₹1,200</b></div>
+      <input type="range" id="rPlate" min="500" max="3500" step="100" value="1200"/>
+      <div class="est-row"><span>Decor &amp; venue styling</span><b id="lblDecor">Royal</b></div>
+      <input type="range" id="rDecor" min="0" max="2" step="1" value="1"/>
+      <div class="est-row" style="margin-top:4px"><span>Add-ons</span></div>
+      <div class="chips" id="addons">
+        <button class="chk on" data-add="photo" data-cost="80000">📸 Photography +₹80k</button>
+        <button class="chk on" data-add="music" data-cost="60000">🎧 DJ &amp; music +₹60k</button>
+        <button class="chk" data-add="makeup" data-cost="45000">💄 Bridal makeup +₹45k</button>
+        <button class="chk" data-add="live" data-cost="120000">🎤 Live entertainment +₹1.2L</button>
+        <button class="chk" data-add="video" data-cost="90000">🎬 Cinematic video +₹90k</button>
+      </div>
+      <div class="est-out"><div><span>Estimated total budget</span><b id="estTotal">₹0</b></div><div style="text-align:right"><span>Booking advance (20%)</span><b id="estAdv" style="font-size:18px">₹0</b></div></div>
+      <button class="btn p" style="width:100%" onclick="sendEstimate()">Get exact quote on WhatsApp →</button>
+    </div>
+    <div>
+      <span class="kick">Why Royal Events</span>
+      <h2 style="font-family:Georgia,serif;font-size:28px;margin:8px 0 12px">One team. Zero stress.</h2>
+      <p style="color:var(--muted);margin-bottom:22px">We have planned 350+ celebrations across India. You enjoy the moments — we handle the 200 small things behind them.</p>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div style="display:flex;gap:12px"><div style="width:40px;height:40px;border-radius:12px;background:#f3e8ff;display:grid;place-items:center;font-size:19px;flex:0 0 auto">🎯</div><div><b style="display:block;font-size:15px">Dedicated event manager</b><span style="font-size:13.5px;color:var(--muted)">One person to call for everything, from first call to last guest.</span></div></div>
+        <div style="display:flex;gap:12px"><div style="width:40px;height:40px;border-radius:12px;background:#f3e8ff;display:grid;place-items:center;font-size:19px;flex:0 0 auto">💰</div><div><b style="display:block;font-size:15px">Transparent vendor billing</b><span style="font-size:13.5px;color:var(--muted)">You see every vendor invoice. No hidden commissions.</span></div></div>
+        <div style="display:flex;gap:12px"><div style="width:40px;height:40px;border-radius:12px;background:#f3e8ff;display:grid;place-items:center;font-size:19px;flex:0 0 auto">📅</div><div><b style="display:block;font-size:15px">Date locked in 24 hours</b><span style="font-size:13.5px;color:var(--muted)">Book your date with just 20% advance. Balance on event day.</span></div></div>
+        <div style="display:flex;gap:12px"><div style="width:40px;height:40px;border-radius:12px;background:#f3e8ff;display:grid;place-items:center;font-size:19px;flex:0 0 auto">🏰</div><div><b style="display:block;font-size:15px">350+ events experience</b><span style="font-size:13.5px;color:var(--muted)">Weddings, receptions, birthdays and corporate galas across 8 cities.</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="enquire">
+  <div class="wrap" style="max-width:720px">
+    <div class="head"><span class="kick">Check my date</span><h2>Tell us about your event</h2><p>We reply within 30 minutes with availability, ideas and a detailed quote.</p></div>
+    <div class="panel">
+      <form id="enqForm" novalidate>
+        <div class="two">
+          <div class="field"><label>Your name *</label><input id="eName" placeholder="e.g. Sneha &amp; Arjun"/><div class="err">Please enter your name.</div></div>
+          <div class="field"><label>Mobile number *</label><input id="ePhone" inputmode="numeric" placeholder="10-digit mobile number"/><div class="err">Please enter a valid 10-digit number.</div></div>
+        </div>
+        <div class="two">
+          <div class="field"><label>Event type *</label><select id="eType"><option value="">Select</option><option>Wedding</option><option>Reception</option><option>Engagement / Mehendi</option><option>Birthday party</option><option>Corporate event</option><option>Anniversary</option></select><div class="err">Please select an event type.</div></div>
+          <div class="field"><label>Event date *</label><input id="eDate" type="date"/><div class="err">Please pick a date.</div></div>
+        </div>
+        <div class="two">
+          <div class="field"><label>City</label><input id="eCity" placeholder="e.g. Bengaluru"/></div>
+          <div class="field"><label>Approx. guests</label><select id="eGuests"><option>50–100</option><option selected>100–250</option><option>250–500</option><option>500–1000</option><option>1000+</option></select></div>
+        </div>
+        <div class="field"><label>Package you like</label><select id="ePack"><option>Classic — ₹1.5 L onwards</option><option selected>Signature — ₹5 L onwards</option><option>Royal — ₹15 L onwards</option><option>Need a custom plan</option></select></div>
+        <div class="field"><label>Anything else?</label><textarea id="eNote" placeholder="Theme ideas, venue preference, special requests…"></textarea></div>
+        <div class="field"><label>To lock your date (optional)</label>
+          <div class="pay-opt"><label><input type="radio" name="pay" value="Pay ₹5,000 date-lock advance now" checked/><span>Pay ₹5,000 now to lock date</span></label><label><input type="radio" name="pay" value="Just send me a quote first"/><span>Quote first, pay later</span></label></div>
+        </div>
+        <button class="btn p" style="width:100%" type="submit" id="enqBtn">Send enquiry →</button>
+      </form>
+      <div class="success" id="enqSuccess">
+        <div class="tick">✓</div>
+        <h3 style="font-family:Georgia,serif;margin-bottom:6px">Enquiry received!</h3>
+        <p style="color:var(--muted);font-size:14px;margin-bottom:4px" id="enqSum"></p>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Enquiry ID: <b id="enqId" style="color:var(--plum)"></b></p>
+        <a class="btn wa" id="waEnq" target="_blank" rel="noopener">💬 Continue on WhatsApp</a>
+        <br><br><button class="btn g sm" onclick="resetEnq()">Send another enquiry</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="reviews" style="background:#fff;border-top:1px solid var(--line)">
+  <div class="wrap">
+    <div class="head"><span class="kick">Client love</span><h2>Families who trusted us with their big day</h2></div>
+    <div class="revs">
+      <div class="rev"><div class="stars">★★★★★</div><p>"Our wedding in Udaipur was a fairytale. The team handled 600 guests, stay, transport and décor without us worrying once."</p><b>Aarav &amp; Ishita</b><small>Palace wedding, Udaipur</small></div>
+      <div class="rev"><div class="stars">★★★★★</div><p>"The sangeet stage and lighting were stunning. Every vendor was on time and the budget stayed exactly as quoted."</p><b>Rhea Malhotra</b><small>Mehendi &amp; sangeet, Bengaluru</small></div>
+      <div class="rev"><div class="stars">★★★★★</div><p>"They turned our office annual day into a gala. The 360° photo booth was a super hit with the team!"</p><b>Karthik Raman</b><small>Corporate gala, Bengaluru</small></div>
+    </div>
+  </div>
+</section>
+
+<footer class="wrap"><span>© 2026 Royal Events. Demo website.</span><span>Built by ASLAM Software Studio</span></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var WA = "919880991294";
+  function wa(m){ return "https://wa.me/" + WA + "?text=" + encodeURIComponent(m); }
+  document.getElementById("waTop").href = wa("Hi Royal Events! I want to plan an event.");
+  if (location.protocol !== "file:") document.querySelector(".demo-ribbon").href = "/?tpl=royal#enquiry";
+
+  var PACKS = [
+    {id:"classic",name:"Classic",sub:"Intimate gatherings &amp; small functions",price:"₹1.5 L",feats:["Up to 150 guests","Event manager + 4 staff","Theme décor &amp; stage","Catering coordination","Basic photography (4 hrs)","Sound system &amp; lighting"],hot:0},
+    {id:"signature",name:"Signature",sub:"The complete wedding experience",price:"₹5 L",feats:["Up to 400 guests","Event manager + 12 staff","Premium floral décor &amp; mandap","Multi-cuisine catering with live counters","Candid photography + cinematic video","DJ, sangeet choreography &amp; sound","Guest stay &amp; transport help"],hot:1},
+    {id:"royal",name:"Royal",sub:"Palace weddings &amp; grand celebrations",price:"₹15 L",feats:["500+ guests, full planning","Dedicated planning team (8–10 months)","Celebrity designer décor &amp; lighting","Wedding planner + hospitality desk","Drone photography + same-day edit","Live entertainment &amp; fireworks","Full guest travel, stay &amp; logistics"],hot:0}
+  ];
+  var packsEl = document.getElementById("packs");
+  packsEl.innerHTML = PACKS.map(function(p){
+    return "<div class='pack" + (p.hot ? " hot" : "") + "'>" + (p.hot ? "<span class='badge'>Most popular</span>" : "") +
+      "<h3>" + p.name + "</h3><div class='sub'>" + p.sub + "</div><div class='price'>" + p.price + " <small>onwards</small></div><ul>" +
+      p.feats.map(function(f){ return "<li>" + f + "</li>"; }).join("") + "</ul>" +
+      "<button class='btn " + (p.hot ? "p" : "g") + "' data-pack='" + p.id + "'>Enquire for " + p.name + " →</button></div>";
+  }).join("");
+  packsEl.addEventListener("click", function(e){
+    var b = e.target.closest("[data-pack]"); if (!b) return;
+    var names = { classic:"Classic — ₹1.5 L onwards", signature:"Signature — ₹5 L onwards", royal:"Royal — ₹15 L onwards" };
+    document.getElementById("ePack").value = names[b.dataset.pack];
+    document.getElementById("enquire").scrollIntoView({behavior:"smooth"});
+    toast("Package selected — fill the form");
+  });
+
+  // estimator
+  var guestsEl = document.getElementById("rGuests"), plateEl = document.getElementById("rPlate"), decorEl = document.getElementById("rDecor");
+  var DECOR_NAMES = ["Simple &amp; elegant", "Royal", "Luxury designer"], DECOR_BASE = [80000, 250000, 700000];
+  var addons = { photo: 80000, music: 60000 };
+  function fmtShort(n){ if (n >= 100000) return "₹" + (n/100000).toFixed(n % 100000 === 0 ? 0 : 1) + " L"; return "₹" + Math.round(n).toLocaleString("en-IN"); }
+  function fmtFull(n){ return "₹" + Math.round(n).toLocaleString("en-IN"); }
+  function estCalc(){
+    var g = Number(guestsEl.value), plate = Number(plateEl.value), decorIdx = Number(decorEl.value);
+    document.getElementById("lblGuests").textContent = g;
+    document.getElementById("lblPlate").textContent = fmtFull(plate);
+    document.getElementById("lblDecor").innerHTML = DECOR_NAMES[decorIdx];
+    var catering = g * plate, decor = DECOR_BASE[decorIdx], extra = 0;
+    Object.keys(addons).forEach(function(k){ extra += addons[k]; });
+    var total = catering + decor + extra;
+    document.getElementById("estTotal").textContent = fmtShort(total);
+    document.getElementById("estAdv").textContent = fmtShort(total * 0.2);
+    return { g: g, plate: plate, decor: DECOR_NAMES[decorIdx].replace(/&amp;/g,"&"), total: total, extras: Object.keys(addons) };
+  }
+  document.getElementById("addons").addEventListener("click", function(e){
+    var c = e.target.closest(".chk"); if (!c) return;
+    var k = c.dataset.add;
+    if (addons[k]){ delete addons[k]; c.classList.remove("on"); } else { addons[k] = Number(c.dataset.cost); c.classList.add("on"); }
+    estCalc();
+  });
+  [guestsEl, plateEl, decorEl].forEach(function(el){ el.addEventListener("input", estCalc); });
+  window.sendEstimate = function(){
+    var e = estCalc();
+    window.open(wa("Hi Royal Events! My budget estimate from your website:\nGuests: " + e.g + "\nCatering: " + fmtFull(e.plate) + "/plate\nDecor: " + e.decor + "\nEstimated total: " + fmtShort(e.total) + "\nPlease send me an exact quote."), "_blank");
+  };
+  estCalc();
+
+  var dateEl = document.getElementById("eDate");
+  var minDate = new Date(Date.now() + 7*24*60*60*1000);
+  dateEl.min = minDate.toISOString().slice(0,10);
+
+  function bad(id, on){ document.getElementById(id).parentElement.classList.toggle("bad", on); }
+  document.getElementById("enqForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = document.getElementById("eName").value.trim(), phone = document.getElementById("ePhone").value.replace(/\D/g,"");
+    var type = document.getElementById("eType").value, date = dateEl.value;
+    var city = document.getElementById("eCity").value.trim(), guests = document.getElementById("eGuests").value, pack = document.getElementById("ePack").value, note = document.getElementById("eNote").value.trim();
+    var ok = true;
+    if (!name){ bad("eName", true); ok = false; } else bad("eName", false);
+    if (phone.length < 10){ bad("ePhone", true); ok = false; } else bad("ePhone", false);
+    if (!type){ bad("eType", true); ok = false; } else bad("eType", false);
+    if (!date){ bad("eDate", true); ok = false; } else bad("eDate", false);
+    if (!ok) return;
+    var pay = (document.querySelector("input[name=pay]:checked") || {}).value || "Just send me a quote first";
+    var paid = pay.indexOf("Pay") === 0;
+    var btn = document.getElementById("enqBtn"); btn.disabled = true; btn.textContent = paid ? "Processing ₹5,000 advance…" : "Sending enquiry…";
+    setTimeout(function(){
+      btn.disabled = false; btn.textContent = "Send enquiry →";
+      var id = "RE-" + Math.floor(10000 + Math.random()*90000);
+      var dstr = new Date(date + "T00:00:00").toLocaleDateString("en-IN", {weekday:"short", day:"numeric", month:"short", year:"numeric"});
+      document.getElementById("enqId").textContent = id;
+      document.getElementById("enqSum").textContent = type + " · " + dstr + (city ? " · " + city : "") + " · " + guests + " guests · " + pack + " · " + pay;
+      document.getElementById("waEnq").href = wa("Hi Royal Events! Enquiry " + id + "\nName: " + name + "\nEvent: " + type + " on " + dstr + (city ? " in " + city : "") + "\nGuests: " + guests + "\nPackage: " + pack + "\nPayment: " + pay + (note ? "\nNotes: " + note : ""));
+      document.getElementById("enqForm").style.display = "none";
+      document.getElementById("enqSuccess").classList.add("on");
+    }, paid ? 900 : 400);
+  });
+  window.resetEnq = function(){ document.getElementById("enqForm").reset(); document.getElementById("enqForm").style.display = ""; document.getElementById("enqSuccess").classList.remove("on"); };
+
+  var toastT;
+  function toast(m){ var el = document.getElementById("toast"); el.textContent = m; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function(){ el.classList.remove("on"); }, 1800); }
+})();
+</script>
+</body>
+</html>

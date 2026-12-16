@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Alex Mehra — Product Designer &amp; Front-End Developer</title>
+<style>
+:root{--bg:#0b0f1c;--bg2:#111729;--card:#151c30;--ink:#f1f5ff;--muted:#93a0c2;--sky:#38bdf8;--pink:#f472b6;--line:rgba(255,255,255,.1);--ok:#22c55e}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;padding-top:42px;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.wrap{width:min(1120px,92%);margin:0 auto}
+.demo-ribbon{position:fixed;top:0;left:0;right:0;z-index:100;height:42px;display:flex;align-items:center;justify-content:center;gap:12px;background:#060912;border-bottom:1px solid var(--line);color:#c7d2ea;font-size:13px;padding:0 10px;text-align:center}
+.demo-ribbon b{color:var(--pink)}
+.demo-ribbon span{color:var(--sky);font-weight:700}
+nav{position:sticky;top:42px;z-index:50;background:rgba(11,15,28,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;height:70px;gap:14px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:850;font-size:19px}
+.logo i{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--sky),var(--pink));display:grid;place-items:center;font-style:normal;color:#0b0f1c;font-weight:900}
+.links{display:flex;gap:24px;font-size:14.5px;font-weight:600;color:#c3cde6}
+.links a:hover{color:var(--sky)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 22px;font-weight:750;font-size:14.5px;transition:.2s}
+.btn.p{background:linear-gradient(135deg,var(--sky),#818cf8);color:#06121f;box-shadow:0 10px 26px rgba(56,189,248,.28)}
+.btn.p:hover{transform:translateY(-2px)}
+.btn.g{background:rgba(255,255,255,.05);color:var(--ink);border:1px solid var(--line)}
+.btn.g:hover{border-color:var(--sky);color:var(--sky)}
+.btn.wa{background:#22c55e;color:#052e16}
+.btn.sm{padding:9px 15px;font-size:13px;border-radius:10px}
+.hero{padding:80px 0 70px;position:relative;overflow:hidden;background:radial-gradient(600px 380px at 85% 15%,rgba(56,189,248,.18),transparent 65%),radial-gradient(520px 340px at 5% 85%,rgba(244,114,182,.14),transparent 65%)}
+.hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:44px;align-items:center}
+.live{display:inline-flex;align-items:center;gap:8px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.4);color:#86efac;font-size:12.5px;font-weight:700;padding:6px 14px;border-radius:99px;margin-bottom:18px}
+.live i{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.2);animation:pulse 1.8s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(34,197,94,0)}}
+h1{font-size:clamp(34px,5vw,58px);line-height:1.05;font-weight:880;letter-spacing:-1.6px;margin-bottom:16px}
+h1 span{background:linear-gradient(95deg,var(--sky),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+.role{font-size:15px;font-weight:750;color:var(--sky);letter-spacing:1.4px;text-transform:uppercase;margin-bottom:14px}
+.lead{color:var(--muted);font-size:17px;margin-bottom:26px;max-width:510px}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:28px}
+.stats{display:flex;gap:30px;flex-wrap:wrap}
+.stats b{display:block;font-size:25px;font-weight:880}
+.stats b em{font-style:normal;color:var(--sky)}
+.stats span{font-size:13px;color:var(--muted)}
+.portrait{background:linear-gradient(160deg,#18203a,#101626);border:1px solid var(--line);border-radius:26px;padding:26px;position:relative;overflow:hidden}
+.portrait::before{content:"";position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(56,189,248,.4),transparent 70%);top:-70px;right:-70px}
+.portrait .face{width:120px;height:120px;border-radius:50%;background:linear-gradient(135deg,var(--sky),var(--pink));display:grid;place-items:center;font-size:56px;margin-bottom:16px;position:relative;z-index:2}
+.portrait h3{font-size:21px;position:relative;z-index:2}
+.portrait .loc{font-size:13.5px;color:var(--muted);margin-bottom:16px;position:relative;z-index:2}
+.portrait .tags{display:flex;flex-wrap:wrap;gap:7px;position:relative;z-index:2}
+.portrait .tags span{font-size:12px;background:rgba(255,255,255,.07);border:1px solid var(--line);padding:5px 11px;border-radius:99px;color:#c3cde6}
+section{padding:74px 0}
+.head{margin-bottom:36px}
+.head .kick{display:block;font-size:12.5px;letter-spacing:2px;text-transform:uppercase;color:var(--sky);font-weight:750;margin-bottom:8px}
+.head h2{font-size:clamp(26px,3.8vw,40px);font-weight:880;letter-spacing:-1px;margin-bottom:8px}
+.head p{color:var(--muted);max-width:560px}
+.skills{display:grid;grid-template-columns:1fr 1fr;gap:22px 44px}
+.skill{margin-bottom:4px}
+.skill .top{display:flex;justify-content:space-between;font-size:14px;font-weight:650;margin-bottom:7px}
+.skill .top span:last-child{color:var(--sky)}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--sky),var(--pink));width:0;transition:width 1.1s cubic-bezier(.2,.7,.2,1)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.tab{border:1px solid var(--line);background:rgba(255,255,255,.04);color:#c3cde6;padding:8px 17px;border-radius:99px;font-weight:650;font-size:13.5px}
+.tab.on{background:var(--sky);color:#06121f;border-color:var(--sky)}
+.projects{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.proj{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;cursor:pointer;transition:.25s}
+.proj:hover{transform:translateY(-5px);border-color:rgba(56,189,248,.55);box-shadow:0 20px 46px rgba(0,0,0,.4)}
+.proj .cover{height:170px;display:grid;place-items:center;font-size:56px;position:relative;background:linear-gradient(135deg,#0ea5e9,#6366f1)}
+.proj .cover.p2{background:linear-gradient(135deg,#db2777,#f59e0b)}
+.proj .cover.p3{background:linear-gradient(135deg,#059669,#22d3ee)}
+.proj .cover.p4{background:linear-gradient(135deg,#7c3aed,#f472b6)}
+.proj .cover .yr{position:absolute;top:12px;right:12px;background:rgba(6,9,18,.7);font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:8px}
+.proj .bd{padding:18px 18px 20px}
+.proj .cat{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--pink);font-weight:750}
+.proj h3{font-size:17.5px;margin:3px 0 5px}
+.proj p{font-size:13.5px;color:var(--muted);margin-bottom:12px}
+.proj .stack{display:flex;gap:6px;flex-wrap:wrap}
+.proj .stack span{font-size:11.5px;border:1px solid var(--line);padding:3px 9px;border-radius:99px;color:#aab6d4}
+.timeline{display:flex;flex-direction:column;gap:0;border-left:2px solid var(--line);margin-left:8px}
+.tl{position:relative;padding:0 0 26px 26px}
+.tl:last-child{padding-bottom:0}
+.tl::before{content:"";position:absolute;left:-7px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--sky);box-shadow:0 0 0 4px rgba(56,189,248,.18)}
+.tl .yr{font-size:12.5px;color:var(--sky);font-weight:750;letter-spacing:.5px}
+.tl h3{font-size:16.5px;margin:2px 0 3px}
+.tl p{font-size:13.5px;color:var(--muted)}
+.revs{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.rev{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px}
+.rev .stars{color:#fbbf24;letter-spacing:2px;margin-bottom:10px}
+.rev p{font-size:14.5px;color:#d3dcf0;margin-bottom:16px}
+.rev .who{display:flex;align-items:center;gap:11px}
+.rev .who i{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--sky),var(--pink));display:grid;place-items:center;color:#06121f;font-style:normal;font-weight:800}
+.rev .who b{display:block;font-size:14px}.rev .who small{color:var(--muted);font-size:12.5px}
+.contact{display:grid;grid-template-columns:1fr 1.05fr;gap:34px;align-items:start}
+.cinfo{display:flex;flex-direction:column;gap:14px;margin-top:20px}
+.cinfo .w{display:flex;gap:12px;align-items:center;font-size:14px}
+.cinfo .w i{width:38px;height:38px;border-radius:11px;background:rgba(56,189,248,.12);display:grid;place-items:center;font-style:normal;flex:0 0 auto}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12px;font-weight:750;color:#aab6d4;margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
+.field input,.field select,.field textarea{width:100%;border:1.5px solid var(--line);border-radius:11px;padding:11px 13px;font-size:14.5px;font-family:inherit;background:#0e1424;color:var(--ink);outline:none;color-scheme:dark}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--sky)}
+.field textarea{min-height:86px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.err{color:#f87171;font-size:12.5px;margin-top:4px;display:none}
+.field.bad input,.field.bad select,.field.bad textarea{border-color:#ef4444}
+.field.bad .err{display:block}
+.success{display:none;text-align:center;padding:16px 0}
+.success.on{display:block}
+.tick{width:62px;height:62px;border-radius:50%;background:rgba(34,197,94,.16);color:#4ade80;display:grid;place-items:center;font-size:29px;margin:0 auto 14px}
+.modal{position:fixed;inset:0;background:rgba(4,7,15,.75);z-index:300;display:none;align-items:center;justify-content:center;padding:16px}
+.modal.on{display:flex}
+.modal-card{background:#151c30;border:1px solid var(--line);border-radius:22px;width:min(540px,100%);max-height:92vh;overflow:auto;padding:28px;position:relative}
+.modal-card .x{position:absolute;top:16px;right:16px;background:rgba(255,255,255,.08);border:0;color:#fff;width:34px;height:34px;border-radius:9px;font-size:15px}
+footer{padding:34px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:var(--sky);color:#06121f;padding:11px 20px;border-radius:12px;font-size:13.5px;font-weight:750;z-index:400;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:920px){.hero-grid,.contact,.revs{grid-template-columns:1fr}.links{display:none}.skills{grid-template-columns:1fr}.projects{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<a class="demo-ribbon" href="/?tpl=alex#enquiry"><b>✦ Live demo</b> by ASLAM Software Studio <span>Get this website for your business →</span></a>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="#top"><i>A</i>Alex Mehra</a>
+    <div class="links"><a href="#work">Work</a><a href="#skills">Skills</a><a href="#experience">Experience</a><a href="#testimonials">Testimonials</a><a href="#contact">Contact</a></div>
+    <div style="display:flex;gap:8px">
+      <a class="btn g sm" id="waTop" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="btn p sm" href="#contact">Hire me</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="live"><i></i>Available for freelance projects · Jan 2026</span>
+      <h1>I design &amp; build <span>products people love.</span></h1>
+      <div class="role">Product Designer · Front-End Developer</div>
+      <p class="lead">6+ years helping startups turn rough ideas into fast, beautiful websites and apps. From first wireframe to launch — one person, zero hand-offs.</p>
+      <div class="hero-cta">
+        <a class="btn p" href="#contact">Start a project →</a>
+        <button class="btn g" onclick="downloadResume()">⬇ Download résumé</button>
+      </div>
+      <div class="stats">
+        <div><b>48<em>+</em></b>Projects shipped</div>
+        <div><b>32<em>+</em></b>Happy clients</div>
+        <div><b>4.9<em>★</em></b>Avg. rating</div>
+      </div>
+    </div>
+    <div class="portrait">
+      <div class="face">🧑‍💻</div>
+      <h3>Alex Mehra</h3>
+      <div class="loc">📍 Bengaluru · Working worldwide (IST hours)</div>
+      <div class="tags"><span>UI / UX Design</span><span>Webflow &amp; React</span><span>Landing pages</span><span>Mobile apps</span><span>Design systems</span><span>SEO-ready builds</span></div>
+    </div>
+  </div>
+</header>
+
+<section id="work">
+  <div class="wrap">
+    <div class="head"><span class="kick">Selected work</span><h2>Projects I'm proud of</h2><p>Click any project to see the problem, my role and the result.</p></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="projects" id="projects"></div>
+  </div>
+</section>
+
+<section id="skills" style="background:#0e1424;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <div class="head"><span class="kick">What I bring</span><h2>Skills &amp; tools</h2></div>
+    <div class="skills" id="skills"></div>
+  </div>
+</section>
+
+<section id="experience">
+  <div class="wrap" style="display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start">
+    <div>
+      <div class="head"><span class="kick">Journey</span><h2>Experience</h2></div>
+      <div class="timeline">
+        <div class="tl"><div class="yr">2022 — PRESENT</div><h3>Independent Product Designer &amp; Developer</h3><p>Building websites, dashboards and mobile apps for startups in India, UAE and the US. 30+ projects delivered on time.</p></div>
+        <div class="tl"><div class="yr">2020 — 2022</div><h3>Senior UI/UX Designer · FinPay</h3><p>Led design for a fintech app with 2M+ users. Built the design system and cut onboarding drop-off by 34%.</p></div>
+        <div class="tl"><div class="yr">2018 — 2020</div><h3>Front-End Developer · PixelWorks</h3><p>Converted designs into responsive, accessible interfaces for e-commerce and SaaS clients.</p></div>
+      </div>
+    </div>
+    <div>
+      <div class="head"><span class="kick">Education &amp; certs</span><h2>Learning</h2></div>
+      <div class="timeline">
+        <div class="tl"><div class="yr">2018</div><h3>B.Tech · Computer Science</h3><p>Bangalore Institute of Technology · First class with distinction.</p></div>
+        <div class="tl"><div class="yr">2021</div><h3>Google UX Design Certificate</h3><p>Coursera · Research, wireframing, prototyping and usability testing.</p></div>
+        <div class="tl"><div class="yr">2023</div><h3>Meta Front-End Developer</h3><p>React, accessibility and performance optimisation.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="testimonials" style="background:#0e1424;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <div class="head"><span class="kick">Kind words</span><h2>What clients say</h2></div>
+    <div class="revs">
+      <div class="rev"><div class="stars">★★★★★</div><p>"Alex took our messy idea and gave us a landing page that converts at 9%. He thinks like a founder, not just a designer."</p><div class="who"><i>RS</i><div><b>Rohan Shah</b><small>Founder, TrackEasy</small></div></div></div>
+      <div class="rev"><div class="stars">★★★★★</div><p>"Fast, clear communication and pixel-perfect delivery. Our app store rating went from 3.8 to 4.6 after his redesign."</p><div class="who"><i>NK</i><div><b>Nisha Kapoor</b><small>Product Lead, FinPay</small></div></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="wrap contact">
+    <div>
+      <span class="kick" style="display:block;font-size:12.5px;letter-spacing:2px;text-transform:uppercase;color:var(--sky);font-weight:750;margin-bottom:8px">Let's talk</span>
+      <h2 style="font-size:clamp(26px,3.8vw,38px);font-weight:880;letter-spacing:-1px;margin-bottom:10px">Have a project in mind?</h2>
+      <p style="color:var(--muted)">Tell me what you're building. I reply within 24 hours with ideas, timeline and a clear fixed quote.</p>
+      <div class="cinfo">
+        <div class="w"><i>✉️</i><span>alex.mehra@example.com</span></div>
+        <div class="w"><i>💬</i><span>WhatsApp: +91 98809 91294</span></div>
+        <div class="w"><i>📍</i><span>Bengaluru, India · Remote worldwide</span></div>
+        <div class="w"><i>⏰</i><span>Usually replies in 2–4 hours (IST 10 AM – 8 PM)</span></div>
+      </div>
+    </div>
+    <div class="panel">
+      <form id="cForm" novalidate>
+        <div class="field"><label>Your name *</label><input id="cName" placeholder="e.g. Priya Sharma"/><div class="err">Please enter your name.</div></div>
+        <div class="field"><label>Email / phone *</label><input id="cPhone" placeholder="you@company.com or mobile"/><div class="err">Please enter your email or phone.</div></div>
+        <div class="two">
+          <div class="field"><label>Project type *</label><select id="cType"><option value="">Select</option><option>Website / landing page</option><option>Mobile app</option><option>SaaS dashboard</option><option>Branding &amp; UI kit</option><option>Something else</option></select><div class="err">Please select a project type.</div></div>
+          <div class="field"><label>Budget</label><select id="cBudget"><option>Under ₹25,000</option><option selected>₹25,000 – ₹75,000</option><option>₹75,000 – ₹2,00,000</option><option>₹2,00,000+</option></select></div>
+        </div>
+        <div class="field"><label>Tell me about your project *</label><textarea id="cMsg" placeholder="What are you building, who is it for and when do you need it?"></textarea><div class="err">Please add a few details.</div></div>
+        <button class="btn p" style="width:100%" type="submit">Send message →</button>
+      </form>
+      <div class="success" id="cSuccess">
+        <div class="tick">✓</div>
+        <h3 style="margin-bottom:6px">Message sent!</h3>
+        <p style="color:var(--muted);font-size:14px;margin-bottom:16px">Thanks for reaching out. I'll reply within 24 hours. Want a faster reply? Message me on WhatsApp.</p>
+        <a class="btn wa" id="waAfter" target="_blank" rel="noopener">💬 Continue on WhatsApp</a>
+        <br><br><button class="btn g sm" onclick="resetForm()">Send another message</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="wrap"><span>© 2026 Alex Mehra. Demo website.</span><span>Built by ASLAM Software Studio</span></footer>
+
+<div class="modal" id="detail">
+  <div class="modal-card">
+    <button class="x" onclick="closeDetail()">✕</button>
+    <div id="detailBody"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var WA = "919880991294";
+  function wa(m){ return "https://wa.me/" + WA + "?text=" + encodeURIComponent(m); }
+  document.getElementById("waTop").href = wa("Hi Alex! I saw your portfolio and want to discuss a project.");
+  if (location.protocol !== "file:") document.querySelector(".demo-ribbon").href = "/?tpl=alex#enquiry";
+
+  var PROJECTS = [
+    {id:"p1",cat:"Web",name:"TrackEasy — Fintech Landing Page",em:"💳",v:"",yr:"2025",desc:"Landing page + pricing calculator for a personal finance app. Conversion went from 3.1% to 9.2%.",stack:["Next.js","Figma","Tailwind"],problem:"The old landing page had a 3% signup rate and a confusing pricing table.",role:"User research, wireframes, visual design, front-end build and analytics setup.",result:"Signups tripled in 6 weeks. Page loads in 0.9s on 4G."},
+    {id:"p2",cat:"App",name:"FitTrack — Workout App UI",em:"🏋️",v:"p2",yr:"2024",desc:"End-to-end UI/UX for a fitness app with workout plans, progress charts and streaks.",stack:["Flutter","Figma","Design system"],problem:"Users dropped off on day 3 because logging workouts took too many taps.",role:"UX audit, new onboarding flow, workout logging in 1 tap, full design system.",result:"Day-7 retention improved 41%. App store rating 4.6★."},
+    {id:"p3",cat:"Web",name:"GreenLeaf — Organic Store",em:"🌿",v:"p3",yr:"2024",desc:"E-commerce store with subscriptions, UPI checkout and WhatsApp order updates.",stack:["React","Node","Razorpay"],problem:"A local organic brand was taking all orders on WhatsApp and losing track.",role:"Store design, cart and checkout flow, UPI payments, order dashboard.",result:"₹4.2 L monthly online sales within 3 months."},
+    {id:"p4",cat:"Brand",name:"Nimbus — SaaS Brand &amp; Landing",em:"☁️",v:"p4",yr:"2025",desc:"Complete brand identity, marketing site and product tour for a cloud tool.",stack:["Figma","Webflow","Lottie"],problem:"A new SaaS looked like a side project and struggled to win enterprise trials.",role:"Logo, colour system, marketing site, motion graphics and product walkthrough.",result:"Demo bookings up 2.4× in the first month."}
+  ];
+  var CATS = ["All","Web","App","Brand"];
+  var activeCat = "All";
+  var tabsEl = document.getElementById("tabs"), projEl = document.getElementById("projects");
+  function paintTabs(){ tabsEl.innerHTML = CATS.map(function(c){ return "<button class='tab" + (c===activeCat?" on":"") + "' data-cat='" + c + "'>" + c + "</button>"; }).join(""); }
+  function paintProjects(){
+    projEl.innerHTML = PROJECTS.filter(function(p){ return activeCat === "All" || p.cat === activeCat; }).map(function(p){
+      return "<div class='proj' data-id='" + p.id + "'><div class='cover " + p.v + "'><span class='yr'>" + p.yr + "</span>" + p.em + "</div>" +
+        "<div class='bd'><span class='cat'>" + p.cat + "</span><h3>" + p.name + "</h3><p>" + p.desc + "</p><div class='stack'>" + p.stack.map(function(s){ return "<span>" + s + "</span>"; }).join("") + "</div></div></div>";
+    }).join("");
+  }
+  tabsEl.addEventListener("click", function(e){ var t = e.target.closest(".tab"); if(!t) return; activeCat = t.dataset.cat; paintTabs(); paintProjects(); });
+  projEl.addEventListener("click", function(e){ var c = e.target.closest(".proj"); if(!c) return; openDetail(c.dataset.id); });
+
+  var detail = document.getElementById("detail");
+  function openDetail(id){
+    var p = PROJECTS.filter(function(x){ return x.id === id; })[0]; if (!p) return;
+    document.getElementById("detailBody").innerHTML =
+      "<div style='height:130px;border-radius:16px;display:grid;place-items:center;font-size:58px;background:linear-gradient(135deg,#0ea5e9,#6366f1);margin-bottom:16px'>" + p.em + "</div>" +
+      "<span style='font-size:11.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--pink);font-weight:750'>" + p.cat + " · " + p.yr + "</span>" +
+      "<h3 style='font-size:22px;margin:4px 0 12px'>" + p.name + "</h3>" +
+      "<div style='margin-bottom:12px'><b style='font-size:13px;color:var(--sky);text-transform:uppercase;letter-spacing:.8px'>Problem</b><p style='font-size:14px;color:#c3cde6;margin-top:3px'>" + p.problem + "</p></div>" +
+      "<div style='margin-bottom:12px'><b style='font-size:13px;color:var(--sky);text-transform:uppercase;letter-spacing:.8px'>My role</b><p style='font-size:14px;color:#c3cde6;margin-top:3px'>" + p.role + "</p></div>" +
+      "<div style='margin-bottom:14px;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);border-radius:12px;padding:12px 14px'><b style='font-size:13px;color:#86efac;text-transform:uppercase;letter-spacing:.8px'>Result</b><p style='font-size:14px;color:#d3f5e0;margin-top:3px'>" + p.result + "</p></div>" +
+      "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px'>" + p.stack.map(function(s){ return "<span style='font-size:12px;border:1px solid var(--line);padding:4px 10px;border-radius:99px;color:#aab6d4'>" + s + "</span>"; }).join("") + "</div>" +
+      "<a class='btn p' style='width:100%' href='#contact' onclick='closeDetail()'>Start a project like this →</a>";
+    detail.classList.add("on");
+  }
+  function closeDetail(){ detail.classList.remove("on"); }
+  detail.addEventListener("click", function(e){ if (e.target === detail) closeDetail(); });
+
+  var SKILLS = [["UI / UX Design", 96],["Figma &amp; Prototyping", 94],["HTML / CSS / JavaScript", 92],["React &amp; Next.js", 88],["Webflow &amp; Framer", 90],["Mobile App Design", 85],["SEO &amp; Performance", 82],["Brand Identity", 80]];
+  var skillsEl = document.getElementById("skills");
+  skillsEl.innerHTML = SKILLS.map(function(s){ return "<div class='skill'><div class='top'><span>" + s[0] + "</span><span>" + s[1] + "%</span></div><div class='bar'><i data-w='" + s[1] + "'></i></div></div>"; }).join("");
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if (en.isIntersecting){
+        skillsEl.querySelectorAll(".bar i").forEach(function(b){ b.style.width = b.dataset.w + "%"; });
+        io.disconnect();
+      }
+    });
+  }, { threshold: .25 });
+  io.observe(skillsEl);
+
+  window.downloadResume = function(){
+    toast("Résumé download started (demo)");
+    setTimeout(function(){ toast("Thanks! Connect via the contact form for the full CV."); }, 1800);
+  };
+
+  var toastT;
+  function toast(m){ var el = document.getElementById("toast"); el.textContent = m; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function(){ el.classList.remove("on"); }, 2200); }
+  function bad(id, on){ document.getElementById(id).parentElement.classList.toggle("bad", on); }
+  document.getElementById("cForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = document.getElementById("cName").value.trim(), phone = document.getElementById("cPhone").value.trim();
+    var type = document.getElementById("cType").value, budget = document.getElementById("cBudget").value, msg = document.getElementById("cMsg").value.trim();
+    var ok = true;
+    if (!name){ bad("cName", true); ok = false; } else bad("cName", false);
+    if (!phone){ bad("cPhone", true); ok = false; } else bad("cPhone", false);
+    if (!type){ bad("cType", true); ok = false; } else bad("cType", false);
+    if (!msg){ bad("cMsg", true); ok = false; } else bad("cMsg", false);
+    if (!ok) return;
+    document.getElementById("waAfter").href = wa("Hi Alex! I just sent a project enquiry.\nName: " + name + "\nProject: " + type + "\nBudget: " + budget + "\nDetails: " + msg);
+    document.getElementById("cForm").style.display = "none";
+    document.getElementById("cSuccess").classList.add("on");
+  });
+  window.resetForm = function(){ document.getElementById("cForm").reset(); document.getElementById("cForm").style.display = ""; document.getElementById("cSuccess").classList.remove("on"); };
+
+  paintTabs(); paintProjects();
+})();
+</script>
+</body>
+</html>

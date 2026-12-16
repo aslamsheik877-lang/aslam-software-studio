@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Bright Minds School — Admissions Open 2026–27</title>
+<style>
+:root{--green:#065f46;--green2:#059669;--mint:#34d399;--yellow:#fef08a;--ink:#0f2a22;--muted:#587068;--bg:#f4fbf7;--card:#fff;--line:#d8eee3;--ok:#16a34a}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55;padding-top:42px}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.wrap{width:min(1140px,92%);margin:0 auto}
+.demo-ribbon{position:fixed;top:0;left:0;right:0;z-index:100;height:42px;display:flex;align-items:center;justify-content:center;gap:12px;background:#053b2b;color:#d1fae5;font-size:13px;padding:0 10px;text-align:center}
+.demo-ribbon b{color:var(--yellow)}
+.demo-ribbon span{color:#6ee7b7;font-weight:700}
+nav{position:sticky;top:42px;z-index:50;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;height:70px;gap:14px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:850;font-size:19px}
+.logo i{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--green),var(--green2));display:grid;place-items:center;font-style:normal;font-size:19px}
+.links{display:flex;gap:22px;font-size:14px;font-weight:650;color:#2f5145}
+.links a:hover{color:var(--green2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 20px;font-weight:750;font-size:14.5px;transition:.2s}
+.btn.p{background:var(--green);color:#fff;box-shadow:0 8px 22px rgba(6,95,70,.28)}
+.btn.p:hover{background:#047857;transform:translateY(-1px)}
+.btn.y{background:var(--yellow);color:#3f2d00;font-weight:800}
+.btn.g{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.g:hover{border-color:var(--green2);color:var(--green2)}
+.btn.wa{background:#22c55e;color:#052e16}
+.btn.sm{padding:9px 15px;font-size:13px;border-radius:10px}
+.hero{padding:68px 0 60px;background:linear-gradient(135deg,#e7fbf0 0%,#f4fbf7 50%,#fefce8 100%);position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;width:460px;height:460px;border-radius:50%;background:radial-gradient(circle,rgba(5,150,105,.16),transparent 65%);top:-150px;right:-110px}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;position:relative;z-index:2}
+.kick{display:inline-flex;align-items:center;gap:7px;background:var(--yellow);color:#4a3900;font-weight:800;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;padding:6px 13px;border-radius:99px;margin-bottom:16px}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.08;letter-spacing:-1.1px;font-weight:880;margin-bottom:16px}
+h1 span{color:var(--green2)}
+.lead{color:var(--muted);font-size:17px;margin-bottom:26px;max-width:510px}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+.stats{display:flex;gap:28px;flex-wrap:wrap}
+.stats b{display:block;font-size:24px;font-weight:880;color:var(--green)}
+.stats span{font-size:13px;color:var(--muted)}
+.card-visual{background:#fff;border:1px solid var(--line);border-radius:24px;padding:26px;box-shadow:0 24px 60px rgba(5,150,105,.14)}
+.card-visual h3{font-size:16px;margin-bottom:14px;display:flex;justify-content:space-between}
+.card-visual h3 span{font-size:12px;background:#dcfce7;color:#166534;padding:3px 10px;border-radius:99px}
+.n-item{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+.n-item:last-child{border:0}
+.n-item .dt{background:#ecfdf5;color:var(--green2);font-weight:800;font-size:11.5px;padding:4px 8px;border-radius:7px;flex:0 0 auto;text-align:center;min-width:52px}
+.n-item b{display:block;font-size:13.5px}.n-item small{color:var(--muted);font-size:12.5px}
+section{padding:72px 0}
+.head{text-align:center;max-width:640px;margin:0 auto 38px}
+.head .kick{margin-bottom:8px}
+.head h2{font-size:clamp(25px,3.5vw,37px);font-weight:850;letter-spacing:-.6px;margin-bottom:10px}
+.head p{color:var(--muted)}
+.why-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.why{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px;transition:.2s}
+.why:hover{transform:translateY(-4px);box-shadow:0 16px 36px rgba(5,150,105,.1);border-color:#a7f3d0}
+.why .ic{width:48px;height:48px;border-radius:13px;background:#ecfdf5;display:grid;place-items:center;font-size:23px;margin-bottom:12px}
+.why h3{font-size:16.5px;margin-bottom:5px}
+.why p{font-size:13.5px;color:var(--muted)}
+.prog{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.pgr{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px}
+.pgr .lvl{font-size:11.5px;letter-spacing:1.4px;text-transform:uppercase;font-weight:800;color:var(--green2);margin-bottom:6px}
+.pgr h3{font-size:17px;margin-bottom:6px}
+.pgr p{font-size:13.5px;color:var(--muted);margin-bottom:12px}
+.pgr .tags{display:flex;flex-wrap:wrap;gap:6px}
+.pgr .tags span{font-size:12px;background:#f0fdf7;border:1px solid var(--line);padding:4px 10px;border-radius:99px;color:#2f5145}
+.adm{background:linear-gradient(160deg,#e7fbf0,#f4fbf7);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.adm-grid{display:grid;grid-template-columns:1fr 1.05fr;gap:34px;align-items:start}
+.steps{display:flex;flex-direction:column;gap:15px;margin-top:18px}
+.steps .s{display:flex;gap:12px}
+.steps .s i{width:36px;height:36px;border-radius:10px;background:#d1fae5;color:var(--green);display:grid;place-items:center;font-style:normal;font-weight:800;flex:0 0 auto}
+.steps b{display:block;font-size:15px}
+.steps span{font-size:13.5px;color:var(--muted)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px;box-shadow:0 16px 40px rgba(5,150,105,.07)}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12.5px;font-weight:750;color:#2f5145;margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:11px 13px;font-size:14.5px;font-family:inherit;background:#f8fdfa;outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--green2);background:#fff}
+.field textarea{min-height:72px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.err{color:#dc2626;font-size:12.5px;margin-top:4px;display:none}
+.field.bad input,.field.bad select,.field.bad textarea{border-color:#dc2626}
+.field.bad .err{display:block}
+.success{display:none;text-align:center;padding:16px 0}
+.success.on{display:block}
+.tick{width:62px;height:62px;border-radius:50%;background:#dcfce7;color:var(--ok);display:grid;place-items:center;font-size:29px;margin:0 auto 14px}
+.fees{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:34px}
+.fee{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:22px;text-align:center}
+.fee.hot{border-color:var(--green2);box-shadow:0 14px 34px rgba(5,150,105,.12)}
+.fee h3{font-size:15px;margin-bottom:4px}
+.fee .amt{font-size:26px;font-weight:880;color:var(--green);margin:8px 0 2px}
+.fee small{color:var(--muted);font-size:12.5px}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.tool{background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px}
+.tool h3{font-size:18px;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.tool p{font-size:13.5px;color:var(--muted);margin-bottom:16px}
+.result-box{display:none;margin-top:14px;background:#f0fdf7;border:1px solid var(--line);border-radius:14px;padding:16px}
+.result-box.on{display:block}
+.result-box .big{font-size:26px;font-weight:880;color:var(--green)}
+.marks{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.marks span{font-size:12.5px;background:#fff;border:1px solid var(--line);padding:5px 10px;border-radius:99px}
+.gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.gallery .g{aspect-ratio:4/3;border-radius:18px;background:linear-gradient(145deg,#d1fae5,#fef9c3);display:grid;place-items:center;font-size:44px;border:1px solid var(--line);transition:.2s}
+.gallery .g:hover{transform:scale(1.03)}
+footer{padding:34px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:11px 20px;border-radius:12px;font-size:13.5px;font-weight:650;z-index:400;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:920px){.hero-grid,.adm-grid,.tools{grid-template-columns:1fr}.links{display:none}.why-grid{grid-template-columns:repeat(2,1fr)}.prog,.fees{grid-template-columns:1fr}.gallery{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<a class="demo-ribbon" href="/?tpl=school#enquiry"><b>✦ Live demo</b> by ASLAM Software Studio <span>Get this website for your business →</span></a>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="#top"><i>🎓</i>Bright Minds School</a>
+    <div class="links"><a href="#why">Why us</a><a href="#programs">Programs</a><a href="#admissions">Admissions</a><a href="#fees">Fees</a><a href="#parents">Parents zone</a></div>
+    <div style="display:flex;gap:8px">
+      <a class="btn g sm" id="waTop" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="btn p sm" href="#admissions">Apply now</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="kick">🎓 Admissions open 2026–27 · CBSE affiliated</span>
+      <h1>Where curious kids become <span>confident leaders.</span></h1>
+      <p class="lead">Small classes, caring teachers and a balanced mix of academics, sports and creative arts — from Nursery to Class 12.</p>
+      <div class="hero-cta">
+        <a class="btn p" href="#admissions">Apply for admission →</a>
+        <a class="btn g" href="#parents">Check results / pay fees</a>
+      </div>
+      <div class="stats">
+        <div><b>22+</b><span>Years of excellence</span></div>
+        <div><b>1:18</b><span>Teacher–student ratio</span></div>
+        <div><b>98%</b><span>Board results</span></div>
+        <div><b>12</b><span>Acre green campus</span></div>
+      </div>
+    </div>
+    <div class="card-visual">
+      <h3>📢 Latest notices <span>Updated today</span></h3>
+      <div class="n-item"><div class="dt">DEC 18</div><div><b>Annual Sports Day</b><small>Parents invited · 8:30 AM at the main ground</small></div></div>
+      <div class="n-item"><div class="dt">DEC 22</div><div><b>Class 10 Pre-board exams begin</b><small>Hall ticket available in Parents Zone</small></div></div>
+      <div class="n-item"><div class="dt">JAN 05</div><div><b>School reopens after winter break</b><small>Regular timings · 8:00 AM</small></div></div>
+      <div class="n-item"><div class="dt">JAN 12</div><div><b>Open House for new admissions</b><small>Book a campus tour · 10 AM – 2 PM</small></div></div>
+    </div>
+  </div>
+</header>
+
+<section id="why">
+  <div class="wrap">
+    <div class="head"><span class="kick">Why Bright Minds</span><h2>An education that builds the whole child</h2></div>
+    <div class="why-grid">
+      <div class="why"><div class="ic">👩‍🏫</div><h3>Expert, caring teachers</h3><p>Every teacher is trained in child psychology and activity-based learning.</p></div>
+      <div class="why"><div class="ic">⚽</div><h3>Sports &amp; fitness</h3><p>Cricket, football, swimming, yoga and martial arts on campus every day.</p></div>
+      <div class="why"><div class="ic">🔬</div><h3>Smart labs &amp; library</h3><p>Science, robotics, computer and language labs plus a 12,000-book library.</p></div>
+      <div class="why"><div class="ic">🚌</div><h3>Safe transport</h3><p>GPS-tracked buses with female attendants, covering 20+ routes across the city.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="programs" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <div class="head"><span class="kick">Programs</span><h2>From first steps to Class 12</h2></div>
+    <div class="prog">
+      <div class="pgr"><div class="lvl">Pre-primary</div><h3>Nursery – UKG</h3><p>Play-based early learning with phonics, rhymes, art and confidence building.</p><div class="tags"><span>Age 3–6</span><span>Phonics</span><span>Play area</span></div></div>
+      <div class="pgr"><div class="lvl">Primary &amp; Middle</div><h3>Class 1 – 8</h3><p>Strong fundamentals with activity-based maths, science, coding and languages.</p><div class="tags"><span>Age 6–14</span><span>Coding</span><span>Olympiads</span></div></div>
+      <div class="pgr"><div class="lvl">Senior School</div><h3>Class 9 – 12</h3><p>Science, Commerce and Arts streams with expert NEET/JEE/CA foundation guidance.</p><div class="tags"><span>Science</span><span>Commerce</span><span>Arts</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="adm" id="admissions">
+  <div class="wrap adm-grid">
+    <div>
+      <span class="kick">Admissions 2026–27</span>
+      <h2 style="font-size:clamp(25px,3.5vw,37px);font-weight:850;letter-spacing:-.6px;margin:8px 0 12px">Start your child's journey here</h2>
+      <p style="color:var(--muted)">Fill the form and our admissions counsellor will call you within 2 hours. You can also book a free campus tour on the same call.</p>
+      <div class="steps">
+        <div class="s"><i>1</i><div><b>Submit enquiry form</b><span>Takes less than 2 minutes.</span></div></div>
+        <div class="s"><i>2</i><div><b>Counsellor calls you</b><span>We answer questions and schedule a campus tour.</span></div></div>
+        <div class="s"><i>3</i><div><b>Campus visit &amp; interaction</b><span>Meet teachers, see classrooms and labs.</span></div></div>
+        <div class="s"><i>4</i><div><b>Confirm admission</b><span>Pay the registration fee online or at the office.</span></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <form id="admForm" novalidate>
+        <div class="field"><label>Parent / guardian name *</label><input id="aName" placeholder="e.g. Sunita Deshmukh"/><div class="err">Please enter your name.</div></div>
+        <div class="field"><label>Mobile number *</label><input id="aPhone" inputmode="numeric" placeholder="10-digit mobile number"/><div class="err">Please enter a valid 10-digit number.</div></div>
+        <div class="two">
+          <div class="field"><label>Child's name *</label><input id="aChild" placeholder="Child's full name"/><div class="err">Please enter the child's name.</div></div>
+          <div class="field"><label>Class applying for *</label><select id="aClass"><option value="">Select class</option><option>Nursery</option><option>LKG</option><option>UKG</option><option>Class 1</option><option>Class 5</option><option>Class 6</option><option>Class 9</option><option>Class 11</option></select><div class="err">Please select a class.</div></div>
+        </div>
+        <div class="field"><label>Child's date of birth</label><input id="aDob" type="date"/></div>
+        <div class="field"><label>Any questions or special notes</label><textarea id="aNote" placeholder="e.g. We are looking for Science stream in Class 11 / bus route info"></textarea></div>
+        <button class="btn p" style="width:100%" type="submit">Submit admission enquiry →</button>
+      </form>
+      <div class="success" id="admSuccess">
+        <div class="tick">✓</div>
+        <h3 style="margin-bottom:6px">Enquiry received!</h3>
+        <p style="color:var(--muted);font-size:14px;margin-bottom:4px" id="admSum"></p>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Enquiry ID: <b id="admId" style="color:var(--green2)"></b> · Our counsellor will call within 2 hours.</p>
+        <a class="btn wa" id="waAdm" target="_blank" rel="noopener">💬 Send details on WhatsApp</a>
+        <br><br><button class="btn g sm" onclick="resetAdm()">Submit another enquiry</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="fees">
+  <div class="wrap">
+    <div class="head"><span class="kick">Fee structure</span><h2>Transparent fees, no hidden charges</h2><p>Tuition fee can be paid annually, per term or monthly. Sibling discount 10%.</p></div>
+    <div class="fees">
+      <div class="fee"><h3>Pre-Primary</h3><div class="amt">₹38,000</div><small>per year · Nursery – UKG</small></div>
+      <div class="fee hot"><h3>Primary &amp; Middle</h3><div class="amt">₹52,000</div><small>per year · Class 1 – 8</small></div>
+      <div class="fee"><h3>Senior School</h3><div class="amt">₹68,000</div><small>per year · Class 9 – 12</small></div>
+    </div>
+
+    <div class="tools">
+      <div class="tool" id="parents">
+        <h3>📊 Check exam result</h3>
+        <p>Enter the student's roll number and date of birth to view the report card.</p>
+        <div class="field"><input id="rRoll" placeholder="Roll number (try 2026-104)"/></div>
+        <div class="field"><input id="rDob" type="date"/></div>
+        <button class="btn p sm" onclick="checkResult()">View result →</button>
+        <div class="result-box" id="resBox"></div>
+      </div>
+      <div class="tool">
+        <h3>💳 Pay school fees online</h3>
+        <p>Pay term fees securely by UPI or card. Receipt is sent instantly on WhatsApp.</p>
+        <div class="field"><label>Student ID *</label><input id="pSid" placeholder="e.g. BMS-2041"/></div>
+        <div class="field"><label>Select term</label><select id="pTerm"><option value="12000">Term 1 · ₹12,000</option><option value="12000">Term 2 · ₹12,000</option><option value="18000">Term 3 · ₹18,000</option></select></div>
+        <div class="field"><label>Payment method</label>
+          <div style="display:flex;gap:8px">
+            <label style="flex:1;border:1.5px solid var(--line);border-radius:10px;padding:9px;font-size:12.5px;font-weight:750;text-align:center;cursor:pointer"><input type="radio" name="fpay" value="UPI" checked style="display:none"/> UPI</label>
+            <label style="flex:1;border:1.5px solid var(--line);border-radius:10px;padding:9px;font-size:12.5px;font-weight:750;text-align:center;cursor:pointer"><input type="radio" name="fpay" value="Card" style="display:none"/> Card</label>
+          </div>
+        </div>
+        <button class="btn p sm" id="feeBtn" onclick="payFee()">Pay fees now →</button>
+        <div class="result-box" id="feeBox"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="head"><span class="kick">Campus life</span><h2>Learning beyond the classroom</h2></div>
+    <div class="gallery">
+      <div class="g">🔬</div><div class="g">📚</div><div class="g">⚽</div><div class="g">🎨</div>
+      <div class="g">🎭</div><div class="g">🤖</div><div class="g">🎵</div><div class="g">🏊</div>
+    </div>
+  </div>
+</section>
+
+<footer class="wrap"><span>© 2026 Bright Minds School. Demo website.</span><span>Built by ASLAM Software Studio</span></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var WA = "919880991294";
+  function wa(m){ return "https://wa.me/" + WA + "?text=" + encodeURIComponent(m); }
+  document.getElementById("waTop").href = wa("Hi Bright Minds School! I want admission information for my child.");
+  if (location.protocol !== "file:") document.querySelector(".demo-ribbon").href = "/?tpl=school#enquiry";
+
+  function bad(id, on){ document.getElementById(id).parentElement.classList.toggle("bad", on); }
+  document.getElementById("admForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = document.getElementById("aName").value.trim(), phone = document.getElementById("aPhone").value.replace(/\D/g,"");
+    var child = document.getElementById("aChild").value.trim(), cls = document.getElementById("aClass").value, note = document.getElementById("aNote").value.trim();
+    var ok = true;
+    if (!name){ bad("aName", true); ok = false; } else bad("aName", false);
+    if (phone.length < 10){ bad("aPhone", true); ok = false; } else bad("aPhone", false);
+    if (!child){ bad("aChild", true); ok = false; } else bad("aChild", false);
+    if (!cls){ bad("aClass", true); ok = false; } else bad("aClass", false);
+    if (!ok) return;
+    var id = "ADM-" + Math.floor(10000 + Math.random()*90000);
+    document.getElementById("admId").textContent = id;
+    document.getElementById("admSum").textContent = "Child: " + child + " · Applying for " + cls + " · Callback on " + phone;
+    document.getElementById("waAdm").href = wa("Hi Bright Minds School! Admission enquiry " + id + "\nParent: " + name + "\nChild: " + child + "\nClass: " + cls + (note ? "\nNotes: " + note : ""));
+    document.getElementById("admForm").style.display = "none";
+    document.getElementById("admSuccess").classList.add("on");
+  });
+  window.resetAdm = function(){ document.getElementById("admForm").reset(); document.getElementById("admForm").style.display = ""; document.getElementById("admSuccess").classList.remove("on"); };
+
+  window.checkResult = function(){
+    var roll = document.getElementById("rRoll").value.trim().toUpperCase(), dob = document.getElementById("rDob").value;
+    var box = document.getElementById("resBox");
+    if (!roll || !dob){ toast("Enter roll number and date of birth"); return; }
+    box.classList.add("on");
+    box.innerHTML = "<div style='font-size:12.5px;color:var(--muted);font-weight:700;letter-spacing:.6px'>TERM 2 REPORT CARD · CLASS 8-A</div>" +
+      "<div style='font-size:15px;font-weight:750;margin:4px 0 6px'>" + (roll === "2026-104" ? "Aarav Deshmukh" : "Student " + roll) + "</div>" +
+      "<div class='big'>92.4% <span style='font-size:13px;font-weight:600;color:var(--ok);background:#dcfce7;padding:3px 10px;border-radius:99px;margin-left:6px'>Grade A1</span></div>" +
+      "<div class='marks'><span>Maths 96</span><span>Science 94</span><span>English 91</span><span>Hindi 88</span><span>SST 93</span><span>Computer 98</span></div>" +
+      "<div style='margin-top:12px;font-size:13px;color:var(--muted)'>Class rank: <b style='color:var(--ink)'>3 / 42</b> · Attendance: <b style='color:var(--ink)'>96%</b> · Remarks: Excellent in academics and sports.</div>" +
+      "<button class='btn g sm' style='margin-top:12px' onclick=\"toast('Result PDF sent on WhatsApp (demo)')\">📄 Download report card</button>";
+  };
+
+  function markPayLabels(){
+    document.querySelectorAll("input[name=fpay]").forEach(function(r){
+      var l = r.parentElement;
+      l.style.borderColor = r.checked ? "var(--green2)" : "var(--line)";
+      l.style.background = r.checked ? "#ecfdf5" : "#fff";
+      l.style.color = r.checked ? "var(--green)" : "var(--ink)";
+      r.onchange = markPayLabels;
+    });
+  }
+  markPayLabels();
+  window.payFee = function(){
+    var sid = document.getElementById("pSid").value.trim(), term = document.getElementById("pTerm").value;
+    var amt = Number(term), pay = (document.querySelector("input[name=fpay]:checked") || {}).value || "UPI";
+    var box = document.getElementById("feeBox");
+    if (!sid){ box.classList.add("on"); box.innerHTML = "<b style='color:#dc2626'>Please enter a student ID first.</b>"; return; }
+    var btn = document.getElementById("feeBtn"); btn.disabled = true; btn.textContent = "Processing " + pay + " payment…";
+    setTimeout(function(){
+      btn.disabled = false; btn.textContent = "Pay fees now →";
+      var txn = "FEE-" + Math.floor(100000 + Math.random()*900000);
+      box.classList.add("on");
+      box.innerHTML = "<div style='font-weight:800;color:var(--green);font-size:16px'>✓ Payment successful</div>" +
+        "<div style='font-size:14px;margin:4px 0'>₹" + amt.toLocaleString("en-IN") + " paid via " + pay + " for student <b>" + sid.toUpperCase() + "</b></div>" +
+        "<div style='font-size:12.5px;color:var(--muted)'>Receipt No: " + txn + " · A receipt has been sent on WhatsApp.</div>" +
+        "<div style='margin-top:10px;display:flex;gap:8px;flex-wrap:wrap'><a class='btn wa sm' target='_blank' rel='noopener' href='" + wa("Hi Bright Minds School! Fee payment done. Receipt " + txn + ", Student ID " + sid.toUpperCase() + ", Amount ₹" + amt.toLocaleString("en-IN") + " via " + pay) + "'>💬 Get receipt on WhatsApp</a></div>";
+    }, 900);
+  };
+
+  var toastT;
+  window.toast = function(m){ var el = document.getElementById("toast"); el.textContent = m; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function(){ el.classList.remove("on"); }, 1800); };
+})();
+</script>
+</body>
+</html>

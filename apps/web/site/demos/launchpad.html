@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>LaunchPad — Run Your Whole Business From One Dashboard</title>
+<style>
+:root{--bg:#070a1a;--bg2:#0c1128;--card:#111737;--ink:#eef2ff;--muted:#98a2c8;--indigo:#6366f1;--cyan:#22d3ee;--mint:#a7f3d0;--line:rgba(255,255,255,.1);--ok:#22c55e}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;padding-top:42px;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.wrap{width:min(1140px,92%);margin:0 auto}
+.demo-ribbon{position:fixed;top:0;left:0;right:0;z-index:100;height:42px;display:flex;align-items:center;justify-content:center;gap:12px;background:#05070f;border-bottom:1px solid var(--line);color:#c7d2ea;font-size:13px;padding:0 10px;text-align:center}
+.demo-ribbon b{color:var(--mint)}
+.demo-ribbon span{color:var(--cyan);font-weight:700}
+nav{position:sticky;top:42px;z-index:50;background:rgba(7,10,26,.85);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;height:70px;gap:14px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:850;font-size:19px}
+.logo i{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--indigo),var(--cyan));display:grid;place-items:center;font-style:normal;font-size:18px}
+.links{display:flex;gap:24px;font-size:14.5px;font-weight:600;color:#c3cde6}
+.links a:hover{color:var(--cyan)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 22px;font-weight:750;font-size:14.5px;transition:.2s}
+.btn.p{background:linear-gradient(135deg,var(--indigo),var(--cyan));color:#06101f;box-shadow:0 10px 28px rgba(99,102,241,.35)}
+.btn.p:hover{transform:translateY(-2px)}
+.btn.g{background:rgba(255,255,255,.05);color:var(--ink);border:1px solid var(--line)}
+.btn.g:hover{border-color:var(--cyan);color:var(--cyan)}
+.btn.wa{background:#22c55e;color:#052e16}
+.btn.sm{padding:9px 15px;font-size:13px;border-radius:10px}
+.hero{padding:78px 0 60px;text-align:center;position:relative;overflow:hidden;background:radial-gradient(700px 400px at 50% 0%,rgba(99,102,241,.3),transparent 65%),radial-gradient(500px 300px at 85% 70%,rgba(34,211,238,.14),transparent 65%)}
+.hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:54px 54px;mask-image:radial-gradient(circle at 50% 25%,#000 25%,transparent 70%)}
+.hero-in{position:relative;z-index:2;max-width:800px;margin:0 auto}
+.kick{display:inline-flex;align-items:center;gap:8px;background:rgba(167,243,208,.1);border:1px solid rgba(167,243,208,.35);color:var(--mint);font-weight:700;font-size:12.5px;letter-spacing:1px;padding:6px 14px;border-radius:99px;margin-bottom:18px}
+h1{font-size:clamp(34px,5.4vw,60px);line-height:1.04;font-weight:880;letter-spacing:-1.8px;margin-bottom:18px}
+h1 span{background:linear-gradient(95deg,var(--indigo),var(--cyan) 50%,var(--mint));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--muted);font-size:17.5px;margin:0 auto 28px;max-width:600px}
+.hero-cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+.hero-note{font-size:13px;color:var(--muted)}
+.hero-mock{margin:46px auto 0;max-width:940px;background:linear-gradient(160deg,#141b40,#0c1230);border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:14px;box-shadow:0 40px 90px rgba(0,0,0,.55);position:relative;z-index:2;text-align:left}
+.mock-top{display:flex;gap:6px;align-items:center;padding:4px 6px 12px}
+.mock-top i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.25)}
+.mock-top span{margin-left:auto;font-size:11.5px;color:var(--muted);background:rgba(255,255,255,.06);padding:4px 12px;border-radius:8px}
+.mock-body{display:grid;grid-template-columns:170px 1fr;gap:12px}
+.mock-side{background:rgba(255,255,255,.04);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.mock-side .m-link{font-size:12px;color:#b7c2e2;padding:7px 9px;border-radius:8px}
+.mock-side .m-link.on{background:rgba(99,102,241,.3);color:#fff;font-weight:700}
+.mock-main{display:flex;flex-direction:column;gap:10px}
+.mock-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kpi{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpi small{font-size:11px;color:var(--muted);display:block}
+.kpi b{font-size:19px;font-weight:850}
+.kpi em{font-style:normal;font-size:11px;color:#4ade80;font-weight:700}
+.mock-chart{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:14px;height:130px;display:flex;align-items:flex-end;gap:8px}
+.mock-chart i{flex:1;border-radius:6px 6px 0 0;background:linear-gradient(180deg,var(--cyan),var(--indigo));opacity:.85;animation:grow 1.2s ease both}
+@keyframes grow{from{height:0 !important}}
+section{padding:76px 0}
+.head{text-align:center;max-width:640px;margin:0 auto 40px}
+.head .kick{margin-bottom:8px}
+.head h2{font-size:clamp(27px,4vw,42px);font-weight:880;letter-spacing:-1.1px;margin-bottom:10px}
+.head p{color:var(--muted)}
+.logos{display:flex;justify-content:center;gap:34px;flex-wrap:wrap;color:#7c88ad;font-weight:800;font-size:16px;letter-spacing:.5px;padding:22px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.feat{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;transition:.22s}
+.feat:hover{border-color:rgba(34,211,238,.45);transform:translateY(-4px)}
+.feat .ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:22px;background:rgba(99,102,241,.16);margin-bottom:12px}
+.feat h3{font-size:16.5px;margin-bottom:5px}
+.feat p{font-size:13.5px;color:var(--muted)}
+.video-box{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:34px}
+.video-box h2{font-size:clamp(24px,3.2vw,34px);font-weight:880;letter-spacing:-.8px;margin-bottom:10px}
+.video-box p{color:var(--muted);font-size:15px;margin-bottom:18px}
+.vplay{aspect-ratio:16/10;border-radius:18px;border:1px solid var(--line);background:radial-gradient(circle at 50% 50%,rgba(99,102,241,.4),#0a0f26 70%);display:grid;place-items:center;cursor:pointer;position:relative;overflow:hidden}
+.vplay .btnp{width:74px;height:74px;border-radius:50%;background:rgba(255,255,255,.95);color:#111;display:grid;place-items:center;font-size:26px;box-shadow:0 0 0 12px rgba(255,255,255,.12)}
+.vplay span{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-size:12.5px;color:#c3cde6}
+.checklist{list-style:none;margin-top:8px}
+.checklist li{padding:6px 0 6px 26px;position:relative;font-size:14px;color:#c3cde6}
+.checklist li::before{content:"✓";position:absolute;left:0;color:var(--mint);font-weight:800}
+.toggle-wrap{text-align:center;margin-bottom:28px}
+.toggle{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px;gap:2px}
+.toggle button{border:0;background:transparent;color:var(--muted);padding:8px 20px;border-radius:99px;font-weight:700;font-size:13.5px}
+.toggle button.on{background:var(--cyan);color:#06101f}
+.toggle .save{font-size:11px;background:rgba(167,243,208,.18);color:var(--mint);padding:2px 7px;border-radius:99px;margin-left:5px}
+.pricing{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:stretch}
+.price-card{background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:28px 24px;display:flex;flex-direction:column;position:relative;transition:.25s}
+.price-card:hover{transform:translateY(-5px)}
+.price-card.hot{border-color:var(--indigo);background:linear-gradient(170deg,#1a2050,#111737)}
+.price-card .badge{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,var(--indigo),var(--cyan));color:#06101f;font-size:11px;font-weight:850;text-transform:uppercase;letter-spacing:1px;padding:5px 13px;border-radius:99px;white-space:nowrap}
+.price-card h3{font-size:17px;margin-bottom:3px}
+.price-card .sub{font-size:13px;color:var(--muted);margin-bottom:16px}
+.price-card .amt{font-size:36px;font-weight:880;line-height:1;margin-bottom:2px}
+.price-card .amt small{font-size:14px;font-weight:600;color:var(--muted)}
+.price-card .billnote{font-size:12.5px;color:var(--mint);min-height:18px;margin-bottom:16px}
+.price-card ul{list-style:none;margin-bottom:22px;flex:1}
+.price-card li{font-size:13.5px;padding:6px 0 6px 24px;position:relative;color:#c9d3ec;border-bottom:1px solid rgba(255,255,255,.05)}
+.price-card li::before{content:"✓";position:absolute;left:0;color:var(--cyan);font-weight:800}
+.price-card li.off{color:#5d6785}
+.price-card li.off::before{content:"✕";color:#4b536b}
+.faq{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.qa{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.qa button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;background:transparent;border:0;color:var(--ink);font-weight:700;font-size:15px;padding:16px 20px;text-align:left}
+.qa .ans{max-height:0;overflow:hidden;transition:.3s;padding:0 20px;color:var(--muted);font-size:14px}
+.qa.open .ans{max-height:200px;padding-bottom:16px}
+.qa .plus{color:var(--cyan);font-size:20px;transition:.25s}
+.qa.open .plus{transform:rotate(45deg)}
+.cta-band{background:linear-gradient(135deg,#1b1f5e,#0b2a4a);border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:44px 34px;text-align:center}
+.cta-band h2{font-size:clamp(26px,3.6vw,38px);font-weight:880;letter-spacing:-1px;margin-bottom:10px}
+.cta-band p{color:#b7c2e2;margin-bottom:22px}
+.modal{position:fixed;inset:0;background:rgba(3,6,15,.78);z-index:300;display:none;align-items:center;justify-content:center;padding:16px}
+.modal.on{display:flex}
+.modal-card{background:#111737;border:1px solid var(--line);border-radius:22px;width:min(480px,100%);max-height:92vh;overflow:auto;padding:28px;position:relative}
+.modal-card .x{position:absolute;top:16px;right:16px;background:rgba(255,255,255,.08);border:0;color:#fff;width:34px;height:34px;border-radius:9px;font-size:15px}
+.modal-card.wide{width:min(760px,100%);padding:18px}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12px;font-weight:750;color:#aab6d4;margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
+.field input,.field select{width:100%;border:1.5px solid var(--line);border-radius:11px;padding:11px 13px;font-size:14.5px;font-family:inherit;background:#0c1230;color:var(--ink);outline:none}
+.field input:focus,.field select:focus{border-color:var(--cyan)}
+.err{color:#f87171;font-size:12.5px;margin-top:4px;display:none}
+.field.bad input{border-color:#ef4444}
+.field.bad .err{display:block}
+.pay-opt{display:flex;gap:8px;margin-bottom:14px}
+.pay-opt label{flex:1;border:1.5px solid var(--line);border-radius:11px;padding:9px;font-size:12.5px;font-weight:750;text-align:center;cursor:pointer;margin:0}
+.pay-opt input{display:none}
+.pay-opt label:has(input:checked){border-color:var(--cyan);background:rgba(34,211,238,.1);color:var(--cyan)}
+.success{display:none;text-align:center;padding:16px 0}
+.success.on{display:block}
+.tick{width:62px;height:62px;border-radius:50%;background:rgba(34,197,94,.16);color:#4ade80;display:grid;place-items:center;font-size:29px;margin:0 auto 14px}
+footer{padding:34px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:var(--cyan);color:#06101f;padding:11px 20px;border-radius:12px;font-size:13.5px;font-weight:750;z-index:400;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:920px){.links{display:none}.mock-side{display:none}.mock-body{grid-template-columns:1fr}.feats,.pricing{grid-template-columns:1fr}.video-box{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<a class="demo-ribbon" href="/?tpl=launchpad#enquiry"><b>✦ Live demo</b> by ASLAM Software Studio <span>Get this website for your business →</span></a>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="#top"><i>🚀</i>LaunchPad</a>
+    <div class="links"><a href="#features">Features</a><a href="#tour">Product tour</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></div>
+    <div style="display:flex;gap:8px">
+      <a class="btn g sm" id="waTop" target="_blank" rel="noopener">WhatsApp</a>
+      <button class="btn p sm" onclick="openSignup('Starter','Free')">Start free →</button>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-in">
+    <span class="kick">⚡ New · AI insights in every report</span>
+    <h1>Run your whole business from <span>one simple dashboard.</span></h1>
+    <p class="lead">Invoices, payments, customers, inventory and reports — all in one place. Set up in 5 minutes. No accountant needed to get started.</p>
+    <div class="hero-cta">
+      <button class="btn p" onclick="openSignup('Pro','₹1,499/mo')">Start 14-day free trial →</button>
+      <button class="btn g" onclick="openVideo()">▶ Watch 2-min demo</button>
+    </div>
+    <div class="hero-note">No credit card required · Cancel anytime · Free migration from Excel/Tally</div>
+  </div>
+  <div class="wrap hero-mock">
+    <div class="mock-top"><i></i><i></i><i></i><span>app.launchpad.example/dashboard</span></div>
+    <div class="mock-body">
+      <div class="mock-side">
+        <div class="m-link on">📊 Dashboard</div>
+        <div class="m-link">🧾 Invoices</div>
+        <div class="m-link">💰 Payments</div>
+        <div class="m-link">👥 Customers</div>
+        <div class="m-link">📦 Inventory</div>
+        <div class="m-link">📈 Reports</div>
+      </div>
+      <div class="mock-main">
+        <div class="mock-kpis">
+          <div class="kpi"><small>Revenue this month</small><b>₹8,42,500</b><br/><em>▲ 18% vs last month</em></div>
+          <div class="kpi"><small>Pending payments</small><b>₹1,25,000</b><br/><em>4 invoices</em></div>
+          <div class="kpi"><small>Active customers</small><b>238</b><br/><em>▲ 12 new</em></div>
+        </div>
+        <div class="mock-chart">
+          <i style="height:45%"></i><i style="height:60%"></i><i style="height:52%"></i><i style="height:72%"></i><i style="height:66%"></i><i style="height:84%"></i><i style="height:78%"></i><i style="height:95%"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="logos"><span>TrackEasy</span><span>GreenLeaf</span><span>Nimbus</span><span>FinPay</span><span>UrbanNest</span><span>SpiceRoute</span></div>
+</div>
+
+<section id="features">
+  <div class="wrap">
+    <div class="head"><span class="kick">Everything included</span><h2>Built for how small businesses really work</h2><p>Stop juggling Excel sheets, WhatsApp orders and paper bills. LaunchPad brings it all together.</p></div>
+    <div class="feats">
+      <div class="feat"><div class="ic">🧾</div><h3>Smart invoicing</h3><p>Create GST invoices in 10 seconds, send on WhatsApp and track when they are paid.</p></div>
+      <div class="feat"><div class="ic">💳</div><h3>Online payments</h3><p>Accept UPI, cards and netbanking with auto-reconciliation. Money reaches you next day.</p></div>
+      <div class="feat"><div class="ic">👥</div><h3>Customer records</h3><p>Every customer's orders, payments and notes in one place — never ask "who is this?" again.</p></div>
+      <div class="feat"><div class="ic">📦</div><h3>Inventory tracking</h3><p>Live stock levels with low-stock alerts. Know what to reorder before it runs out.</p></div>
+      <div class="feat"><div class="ic">📊</div><h3>AI reports</h3><p>Daily summary on WhatsApp: sales, dues, top products and what needs your attention.</p></div>
+      <div class="feat"><div class="ic">🤝</div><h3>Team access</h3><p>Add staff with limited permissions. You see everything they do in the activity log.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="tour" style="padding-top:0">
+  <div class="wrap">
+    <div class="video-box">
+      <div class="vplay" onclick="openVideo()"><div class="btnp">▶</div><span>Watch the 2-minute product tour</span></div>
+      <div>
+        <span class="kick">Product tour</span>
+        <h2>See LaunchPad in action</h2>
+        <p>From your first invoice to your monthly report — here's how a real shop owner runs everything in 2 minutes a day.</p>
+        <ul class="checklist">
+          <li>Create and send a GST invoice on WhatsApp</li>
+          <li>Collect payment via UPI with auto-matching</li>
+          <li>Check live stock and low-stock alerts</li>
+          <li>Get a morning summary on WhatsApp</li>
+        </ul>
+        <br/><button class="btn p" onclick="openSignup('Pro','₹1,499/mo')">Try it free for 14 days →</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pricing" style="background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <div class="head"><span class="kick">Simple pricing</span><h2>Plans that grow with you</h2><p>All plans include unlimited invoices, free updates and WhatsApp support.</p></div>
+    <div class="toggle-wrap">
+      <div class="toggle" id="toggle">
+        <button data-b="m" class="on">Monthly</button>
+        <button data-b="y">Yearly <span class="save">Save 20%</span></button>
+      </div>
+    </div>
+    <div class="pricing" id="pricingGrid"></div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="head"><span class="kick">Questions</span><h2>Frequently asked questions</h2></div>
+    <div class="faq" id="faqList"></div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="cta-band">
+      <h2>Ready to simplify your business?</h2>
+      <p>Join 2,000+ businesses running on LaunchPad. Set up in 5 minutes — free for 14 days.</p>
+      <div class="hero-cta" style="margin-bottom:0">
+        <button class="btn p" onclick="openSignup('Pro','₹1,499/mo')">Start free trial →</button>
+        <a class="btn wa" id="waBand" target="_blank" rel="noopener">💬 Talk to sales</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="wrap"><span>© 2026 LaunchPad. Demo website.</span><span>Built by ASLAM Software Studio</span></footer>
+
+<div class="modal" id="signup">
+  <div class="modal-card">
+    <button class="x" onclick="closeSignup()">✕</button>
+    <h3 style="margin-bottom:4px">Start your free trial</h3>
+    <p style="color:var(--muted);font-size:13.5px;margin-bottom:16px">Plan: <b id="planName" style="color:var(--cyan)"></b> · 14 days free · Cancel anytime</p>
+    <form id="signForm" novalidate>
+      <div class="field"><label>Your name *</label><input id="sName" placeholder="e.g. Rohan Shah"/><div class="err">Please enter your name.</div></div>
+      <div class="field"><label>Business name *</label><input id="sBiz" placeholder="e.g. Shah Traders"/><div class="err">Please enter your business name.</div></div>
+      <div class="field"><label>Mobile / WhatsApp *</label><input id="sPhone" inputmode="numeric" placeholder="10-digit mobile number"/><div class="err">Please enter a valid 10-digit number.</div></div>
+      <div class="field"><label>Email</label><input id="sEmail" placeholder="you@business.com"/></div>
+      <div class="field"><label>Payment method</label>
+        <div class="pay-opt"><label><input type="radio" name="pay" value="UPI" checked/><span>UPI / GPay</span></label><label><input type="radio" name="pay" value="Card"/><span>Card</span></label><label><input type="radio" name="pay" value="Pay after trial"/><span>Pay after trial</span></label></div>
+      </div>
+      <button class="btn p" style="width:100%" type="submit" id="signBtn">Start free trial →</button>
+      <p style="font-size:12px;color:var(--muted);margin-top:10px;text-align:center">You will not be charged until the 14-day trial ends.</p>
+    </form>
+    <div class="success" id="signSuccess">
+      <div class="tick">✓</div>
+      <h3 style="margin-bottom:6px">You're in! 🚀</h3>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:4px" id="signSum"></p>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Workspace ID: <b id="signId" style="color:var(--cyan)"></b></p>
+      <a class="btn wa" id="waSign" target="_blank" rel="noopener">💬 Get setup help on WhatsApp</a>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="video">
+  <div class="modal-card wide">
+    <button class="x" onclick="closeVideo()">✕</button>
+    <div style="aspect-ratio:16/9;border-radius:16px;background:linear-gradient(135deg,#131a44,#0a2a44);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;position:relative;overflow:hidden">
+      <div style="font-size:54px;margin-bottom:10px">🎬</div>
+      <h3 style="font-size:20px;margin-bottom:6px">LaunchPad in 2 minutes</h3>
+      <p style="color:var(--muted);font-size:13.5px;max-width:400px">Invoices → payments → stock → AI reports. This is a demo video placeholder — the final website will have your own product video here.</p>
+      <div style="position:absolute;bottom:14px;left:0;right:0;padding:0 20px">
+        <div style="height:5px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden"><div style="width:38%;height:100%;background:var(--cyan);border-radius:99px"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var WA = "919880991294";
+  function wa(m){ return "https://wa.me/" + WA + "?text=" + encodeURIComponent(m); }
+  document.getElementById("waTop").href = wa("Hi LaunchPad! I want to know more about your software.");
+  document.getElementById("waBand").href = wa("Hi LaunchPad! I want a demo / to talk to sales.");
+  if (location.protocol !== "file:") document.querySelector(".demo-ribbon").href = "/?tpl=launchpad#enquiry";
+
+  var PLANS = [
+    {id:"starter",name:"Starter",sub:"For solo founders &amp; new shops",m:0,y:0,feats:[["Unlimited invoices",1],["50 customers",1],["UPI payment links",1],["WhatsApp sharing",1],["Inventory tracking",0],["AI reports &amp; team access",0]],cta:"Start free"},
+    {id:"pro",name:"Pro",sub:"For growing shops &amp; small teams",m:1499,y:14390,hot:1,feats:[["Everything in Starter",1],["Unlimited customers",1],["Inventory + low-stock alerts",1],["Daily AI summary on WhatsApp",1],["Team access (5 users)",1],["Priority WhatsApp support",1]],cta:"Start free trial"},
+    {id:"business",name:"Business",sub:"For multi-branch &amp; wholesale",m:3999,y:38390,feats:[["Everything in Pro",1],["Unlimited team users",1],["Multi-branch &amp; warehouse",1],["Custom reports &amp; exports",1],["API access &amp; integrations",1],["Dedicated account manager",1]],cta:"Start free trial"}
+  ];
+  var bill = "m";
+  var grid = document.getElementById("pricingGrid");
+  function fmt(n){ return "₹" + n.toLocaleString("en-IN"); }
+  function priceStr(p){
+    if (p.m === 0) return "₹0";
+    return fmt(bill === "m" ? p.m : p.y);
+  }
+  function paintPricing(){
+    grid.innerHTML = PLANS.map(function(p){
+      var per = p.m === 0 ? "forever" : (bill === "m" ? "/month" : "/year");
+      var note = p.m === 0 ? "Free forever · no card needed" : (bill === "y" ? "Billed yearly · save " + fmt(p.m * 12 - p.y) : "Billed monthly · cancel anytime");
+      return "<div class='price-card" + (p.hot ? " hot" : "") + "'>" + (p.hot ? "<span class='badge'>Most popular</span>" : "") +
+        "<h3>" + p.name + "</h3><div class='sub'>" + p.sub + "</div><div class='amt'>" + priceStr(p) + " <small>" + per + "</small></div><div class='billnote'>" + note + "</div><ul>" +
+        p.feats.map(function(f){ return "<li class='" + (f[1] ? "" : "off") + "'>" + f[0] + "</li>"; }).join("") +
+        "</ul><button class='btn " + (p.hot ? "p" : "g") + "' data-plan='" + p.id + "'>" + p.cta + " →</button></div>";
+    }).join("");
+  }
+  document.getElementById("toggle").addEventListener("click", function(e){
+    var b = e.target.closest("button"); if (!b) return;
+    bill = b.dataset.b;
+    document.querySelectorAll("#toggle button").forEach(function(x){ x.classList.toggle("on", x === b); });
+    paintPricing();
+  });
+  grid.addEventListener("click", function(e){
+    var b = e.target.closest("[data-plan]"); if (!b) return;
+    var p = PLANS.filter(function(x){ return x.id === b.dataset.plan; })[0]; if (!p) return;
+    openSignup(p.name, p.m === 0 ? "Free forever" : priceStr(p) + (bill === "m" ? "/month" : "/year"));
+  });
+
+  var signup = document.getElementById("signup");
+  window.openSignup = function(name, price){
+    document.getElementById("planName").textContent = name + " (" + price + ")";
+    document.getElementById("signForm").style.display = "";
+    document.getElementById("signSuccess").classList.remove("on");
+    document.getElementById("signForm").dataset.plan = name + " · " + price;
+    signup.classList.add("on");
+  };
+  window.closeSignup = function(){ signup.classList.remove("on"); };
+  signup.addEventListener("click", function(e){ if (e.target === signup) closeSignup(); });
+
+  var videoM = document.getElementById("video");
+  window.openVideo = function(){ videoM.classList.add("on"); };
+  window.closeVideo = function(){ videoM.classList.remove("on"); };
+  videoM.addEventListener("click", function(e){ if (e.target === videoM) closeVideo(); });
+
+  function bad(id, on){ document.getElementById(id).parentElement.classList.toggle("bad", on); }
+  document.getElementById("signForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = document.getElementById("sName").value.trim(), biz = document.getElementById("sBiz").value.trim(), phone = document.getElementById("sPhone").value.replace(/\D/g,"");
+    var email = document.getElementById("sEmail").value.trim();
+    var ok = true;
+    if (!name){ bad("sName", true); ok = false; } else bad("sName", false);
+    if (!biz){ bad("sBiz", true); ok = false; } else bad("sBiz", false);
+    if (phone.length < 10){ bad("sPhone", true); ok = false; } else bad("sPhone", false);
+    if (!ok) return;
+    var pay = (document.querySelector("input[name=pay]:checked") || {}).value || "UPI";
+    var plan = document.getElementById("signForm").dataset.plan || "Pro";
+    var btn = document.getElementById("signBtn"); btn.disabled = true; btn.textContent = pay === "Pay after trial" ? "Creating workspace…" : "Setting up payment method…";
+    setTimeout(function(){
+      btn.disabled = false; btn.textContent = "Start free trial →";
+      var id = "LP-" + Math.floor(10000 + Math.random()*90000);
+      document.getElementById("signId").textContent = id;
+      document.getElementById("signSum").textContent = plan + " · " + biz + " · 14-day free trial · " + pay + " · Setup email sent";
+      document.getElementById("waSign").href = wa("Hi LaunchPad! I started a trial.\nWorkspace: " + id + "\nName: " + name + "\nBusiness: " + biz + "\nPlan: " + plan + "\nPayment: " + pay + "\nPlease help me set up.");
+      document.getElementById("signForm").style.display = "none";
+      document.getElementById("signSuccess").classList.add("on");
+    }, 800);
+  });
+
+  var FAQS = [
+    ["Do I need a credit card for the free trial?","No. You can start the 14-day trial without any card. We remind you 3 days before the trial ends."],
+    ["Can I move my data from Excel or Tally?","Yes. Our team migrates your customers, products and opening balances for free within 48 hours."],
+    ["Does it work on mobile?","Yes. LaunchPad works on any phone browser and we send daily summaries on WhatsApp so you don't even need to open an app."],
+    ["Is my data safe?","Your data is encrypted, backed up daily and stored on servers in India. Only you and your team can see it."],
+    ["Can I cancel anytime?","Yes. There is no lock-in. Cancel from settings and your data stays exportable for 30 days."]
+  ];
+  document.getElementById("faqList").innerHTML = FAQS.map(function(f){
+    return "<div class='qa'><button type='button'><span>" + f[0] + "</span><span class='plus'>+</span></button><div class='ans'>" + f[1] + "</div></div>";
+  }).join("");
+  document.getElementById("faqList").addEventListener("click", function(e){
+    var btn = e.target.closest("button"); if (!btn) return;
+    btn.parentElement.classList.toggle("open");
+  });
+
+  var toastT;
+  function toast(m){ var el = document.getElementById("toast"); el.textContent = m; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function(){ el.classList.remove("on"); }, 1800); }
+  paintPricing();
+})();
+</script>
+</body>
+</html>

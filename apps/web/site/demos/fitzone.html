@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>FitZone Gym — Membership Plans, Trainers &amp; Free Trial</title>
+<style>
+:root{--bg:#0b0d12;--bg2:#12151d;--card:#171b26;--ink:#f4f6fb;--muted:#9aa3b8;--red:#dc2626;--red2:#ef4444;--yellow:#facc15;--line:rgba(255,255,255,.1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;padding-top:42px}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.wrap{width:min(1140px,92%);margin:0 auto}
+.demo-ribbon{position:fixed;top:0;left:0;right:0;z-index:100;height:42px;display:flex;align-items:center;justify-content:center;gap:12px;background:#000;border-bottom:1px solid var(--line);color:#d1d5db;font-size:13px;padding:0 10px;text-align:center}
+.demo-ribbon b{color:var(--yellow)}
+.demo-ribbon span{color:#f87171;font-weight:700}
+nav{position:sticky;top:42px;z-index:50;background:rgba(11,13,18,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;height:70px;gap:14px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;letter-spacing:.5px;text-transform:uppercase}
+.logo i{width:38px;height:38px;border-radius:10px;background:var(--red);display:grid;place-items:center;font-style:normal;font-size:19px}
+.links{display:flex;gap:24px;font-size:14px;font-weight:700;color:#c7cede;text-transform:uppercase;letter-spacing:.4px}
+.links a:hover{color:var(--yellow)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:9px;padding:12px 22px;font-weight:800;font-size:14px;text-transform:uppercase;letter-spacing:.5px;transition:.2s}
+.btn.p{background:var(--red);color:#fff;box-shadow:0 10px 26px rgba(220,38,38,.35)}
+.btn.p:hover{background:var(--red2);transform:translateY(-2px)}
+.btn.y{background:var(--yellow);color:#111;box-shadow:0 10px 26px rgba(250,204,21,.28)}
+.btn.y:hover{transform:translateY(-2px)}
+.btn.g{background:transparent;color:var(--ink);border:1px solid rgba(255,255,255,.22)}
+.btn.g:hover{border-color:var(--yellow);color:var(--yellow)}
+.btn.wa{background:#22c55e;color:#052e16}
+.btn.sm{padding:9px 15px;font-size:12.5px}
+.hero{padding:76px 0 64px;background:radial-gradient(600px 360px at 85% 20%,rgba(220,38,38,.3),transparent 65%),radial-gradient(500px 320px at 5% 90%,rgba(250,204,21,.12),transparent 65%);position:relative}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center}
+.kick{display:inline-flex;align-items:center;gap:8px;background:rgba(250,204,21,.12);border:1px solid rgba(250,204,21,.35);color:var(--yellow);font-weight:800;font-size:12px;letter-spacing:1.6px;text-transform:uppercase;padding:6px 13px;border-radius:6px;margin-bottom:18px}
+h1{font-size:clamp(36px,5.4vw,64px);line-height:.98;font-weight:900;text-transform:uppercase;letter-spacing:-1px;margin-bottom:18px}
+h1 span{color:var(--red2);display:block}
+.lead{color:var(--muted);font-size:17px;margin-bottom:26px;max-width:500px}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:28px}
+.trust{display:flex;gap:26px;flex-wrap:wrap}
+.trust b{display:block;font-size:24px;font-weight:900;color:var(--yellow)}
+.trust span{font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.power{background:linear-gradient(150deg,#1d222e,#12151d);border:1px solid var(--line);border-radius:22px;padding:26px;position:relative;overflow:hidden}
+.power::before{content:"";position:absolute;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(220,38,38,.45),transparent 70%);top:-80px;right:-80px}
+.power h3{font-size:14px;text-transform:uppercase;letter-spacing:1.4px;color:var(--muted);margin-bottom:14px;position:relative;z-index:2}
+.bmi-row{display:flex;gap:10px;margin-bottom:12px;position:relative;z-index:2}
+.bmi-row input{flex:1;background:#0b0d12;border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;color:var(--ink);font-size:14.5px;font-family:inherit;outline:none;min-width:0}
+.bmi-row input:focus{border-color:var(--red)}
+.bmi-result{position:relative;z-index:2;background:rgba(255,255,255,.04);border-radius:12px;padding:14px;text-align:center;margin-top:6px}
+.bmi-result b{display:block;font-size:30px;font-weight:900;color:var(--yellow)}
+.bmi-result span{font-size:13px;color:var(--muted)}
+section{padding:74px 0}
+.head{text-align:center;max-width:640px;margin:0 auto 40px}
+.head .kick{margin-bottom:10px}
+.head h2{font-size:clamp(28px,4vw,44px);font-weight:900;text-transform:uppercase;letter-spacing:-.5px;line-height:1.05;margin-bottom:10px}
+.head h2 em{font-style:normal;color:var(--red2)}
+.head p{color:var(--muted);font-size:15.5px}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:stretch}
+.plan{background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:28px 24px;display:flex;flex-direction:column;position:relative;transition:.25s}
+.plan:hover{transform:translateY(-5px);border-color:rgba(250,204,21,.5)}
+.plan.hot{border-color:var(--red);background:linear-gradient(170deg,#241318,#171b26)}
+.plan .badge{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;padding:4px 12px;border-radius:99px;white-space:nowrap}
+.plan h3{font-size:17px;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.plan .sub{font-size:13px;color:var(--muted);margin-bottom:16px}
+.plan .price{font-size:38px;font-weight:900;line-height:1;margin-bottom:2px}
+.plan .price small{font-size:14px;font-weight:600;color:var(--muted)}
+.plan .save{font-size:12.5px;color:var(--yellow);font-weight:700;margin-bottom:18px;min-height:18px}
+.plan ul{list-style:none;margin-bottom:22px;flex:1}
+.plan li{font-size:13.5px;padding:6px 0 6px 24px;position:relative;color:#d4d9e6;border-bottom:1px solid rgba(255,255,255,.05)}
+.plan li::before{content:"✓";position:absolute;left:0;color:var(--red2);font-weight:900}
+.plan li.off{color:#5f677a}
+.plan li.off::before{content:"✕";color:#4b5263}
+.bill-toggle{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px;margin-bottom:28px;gap:2px}
+.bill-toggle button{border:0;background:transparent;color:var(--muted);padding:8px 18px;border-radius:99px;font-weight:700;font-size:13px}
+.bill-toggle button.on{background:var(--yellow);color:#111}
+.bill-wrap{text-align:center}
+.trainers{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.trainer{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;text-align:center;transition:.22s}
+.trainer:hover{border-color:var(--red);transform:translateY(-4px)}
+.trainer .av{width:78px;height:78px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;font-size:36px;background:linear-gradient(135deg,#2a2f3e,#151922)}
+.trainer h3{font-size:16px}
+.trainer .role{font-size:12.5px;color:var(--red2);font-weight:800;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px}
+.trainer p{font-size:13px;color:var(--muted)}
+.sched{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.cls{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:flex;gap:14px;align-items:center}
+.cls .time{font-weight:900;font-size:15px;color:var(--yellow);min-width:74px;line-height:1.2}
+.cls .time small{display:block;font-size:11.5px;color:var(--muted);font-weight:600}
+.cls b{display:block;font-size:15px}
+.cls span{font-size:12.5px;color:var(--muted)}
+.trial{background:linear-gradient(160deg,#1f1216,#0f1117);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.trial-grid{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:start}
+.trial-points{display:flex;flex-direction:column;gap:16px;margin-top:18px}
+.trial-points .w{display:flex;gap:12px}
+.trial-points i{width:38px;height:38px;border-radius:10px;background:rgba(220,38,38,.18);color:var(--red2);display:grid;place-items:center;font-style:normal;flex:0 0 auto}
+.trial-points b{display:block;font-size:15px}
+.trial-points span{font-size:13.5px;color:var(--muted)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;background:#0e1118;border:1.5px solid var(--line);border-radius:10px;padding:11px 13px;color:var(--ink);font-size:14.5px;font-family:inherit;outline:none;color-scheme:dark}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--red)}
+.field textarea{min-height:76px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.err{color:#f87171;font-size:12.5px;margin-top:4px;display:none}
+.field.bad input,.field.bad select{border-color:#ef4444}
+.field.bad .err{display:block}
+.pay-opt{display:flex;gap:8px;margin-bottom:14px}
+.pay-opt label{flex:1;border:1.5px solid var(--line);border-radius:10px;padding:9px;font-size:12.5px;font-weight:700;text-align:center;cursor:pointer;color:var(--muted)}
+.pay-opt input{display:none}
+.pay-opt label:has(input:checked){border-color:var(--yellow);background:rgba(250,204,21,.1);color:var(--yellow)}
+.success{display:none;text-align:center;padding:16px 0}
+.success.on{display:block}
+.tick{width:62px;height:62px;border-radius:50%;background:rgba(34,197,94,.18);color:#4ade80;display:grid;place-items:center;font-size:29px;margin:0 auto 14px}
+.revs{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.rev{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.stars{color:var(--yellow);letter-spacing:2px;margin-bottom:8px}
+.rev p{font-size:14px;color:#d4d9e6;margin-bottom:14px}
+.rev b{font-size:13.5px;display:block}.rev small{color:var(--muted);font-size:12px}
+footer{padding:36px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:var(--yellow);color:#111;padding:11px 20px;border-radius:10px;font-size:13.5px;font-weight:800;z-index:400;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:920px){.hero-grid,.trial-grid{grid-template-columns:1fr}.links{display:none}.plans,.sched{grid-template-columns:1fr}.trainers{grid-template-columns:repeat(2,1fr)}.revs{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<a class="demo-ribbon" href="/?tpl=fitzone#enquiry"><b>✦ Live demo</b> by ASLAM Software Studio <span>Get this website for your business →</span></a>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="#top"><i>💪</i>FitZone</a>
+    <div class="links"><a href="#plans">Plans</a><a href="#trainers">Trainers</a><a href="#schedule">Schedule</a><a href="#trial">Free trial</a><a href="#reviews">Reviews</a></div>
+    <div style="display:flex;gap:8px">
+      <a class="btn g sm" id="waTop" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="btn y sm" href="#trial">Free trial</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="kick">🔥 Bengaluru's #1 strength &amp; fitness studio</span>
+      <h1>Train hard.<br/>Get results.<span>No excuses.</span></h1>
+      <p class="lead">Certified coaches, modern equipment and a plan made for your body. Start with a 3-day free trial — no card needed.</p>
+      <div class="hero-cta">
+        <a class="btn p" href="#trial">Claim free trial →</a>
+        <a class="btn g" href="#plans">See plans</a>
+      </div>
+      <div class="trust">
+        <div><b>1,200+</b><span>Active members</span></div>
+        <div><b>18</b><span>Expert trainers</span></div>
+        <div><b>6 AM–11 PM</b><span>Open every day</span></div>
+      </div>
+    </div>
+    <div class="power">
+      <h3>💡 Free BMI check — know where you stand</h3>
+      <div class="bmi-row">
+        <input id="bmiH" type="number" inputmode="decimal" placeholder="Height (cm)" value="170"/>
+        <input id="bmiW" type="number" inputmode="decimal" placeholder="Weight (kg)" value="72"/>
+      </div>
+      <button class="btn y" style="width:100%" onclick="calcBmi()">Check my BMI</button>
+      <div class="bmi-result" id="bmiBox"><b id="bmiVal">24.9</b><span id="bmiTxt">Normal weight — great starting point. Let's build strength!</span></div>
+    </div>
+  </div>
+</header>
+
+<section id="plans">
+  <div class="wrap" style="text-align:center">
+    <div class="head"><span class="kick">Membership plans</span><h2>Pick your <em>power plan</em></h2><p>No hidden charges. Freeze your membership anytime. Cancel with 7-day notice.</p></div>
+    <div class="bill-wrap">
+      <div class="bill-toggle" id="billToggle">
+        <button data-b="m" class="on">Monthly</button>
+        <button data-b="y">Yearly · Save 25%</button>
+      </div>
+    </div>
+    <div class="plans" id="plansGrid" style="text-align:left"></div>
+  </div>
+</section>
+
+<section id="trainers" style="background:#0f1219;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <div class="head"><span class="kick">The team</span><h2>Coaches who <em>push you right</em></h2></div>
+    <div class="trainers">
+      <div class="trainer"><div class="av">🧔</div><h3>Arjun Rao</h3><div class="role">Strength &amp; Conditioning</div><p>10 yrs · Certified ACE · Powerlifting record holder</p></div>
+      <div class="trainer"><div class="av">👩</div><h3>Sneha Kulkarni</h3><div class="role">Weight Loss Specialist</div><p>8 yrs · ISSA certified · 200+ transformations</p></div>
+      <div class="trainer"><div class="av">🧑</div><h3>Rahul Nair</h3><div class="role">Functional &amp; CrossFit</div><p>6 yrs · CrossFit L2 · Sports injury rehab</p></div>
+      <div class="trainer"><div class="av">👩‍🦱</div><h3>Divya Menon</h3><div class="role">Yoga &amp; Mobility</div><p>12 yrs · RYT-500 · Prenatal yoga certified</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="schedule">
+  <div class="wrap">
+    <div class="head"><span class="kick">Class schedule</span><h2>Group classes included in every plan</h2><p>Book your spot at the front desk or on WhatsApp. Max 12 people per class.</p></div>
+    <div class="sched">
+      <div class="cls"><div class="time">6:00 AM<small>Mon · Wed · Fri</small></div><div><b>HIIT Blast</b><span>Arjun Rao · 45 min</span></div></div>
+      <div class="cls"><div class="time">7:30 AM<small>Tue · Thu · Sat</small></div><div><b>Strength Circuit</b><span>Arjun Rao · 50 min</span></div></div>
+      <div class="cls"><div class="time">8:30 AM<small>Daily</small></div><div><b>Morning Yoga</b><span>Divya Menon · 45 min</span></div></div>
+      <div class="cls"><div class="time">6:00 PM<small>Mon · Wed · Fri</small></div><div><b>Fat Burn Bootcamp</b><span>Sneha Kulkarni · 45 min</span></div></div>
+      <div class="cls"><div class="time">7:00 PM<small>Tue · Thu</small></div><div><b>CrossFit WOD</b><span>Rahul Nair · 60 min</span></div></div>
+      <div class="cls"><div class="time">8:00 PM<small>Mon – Sat</small></div><div><b>Zumba Dance</b><span>Guest coach · 45 min</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="trial" id="trial">
+  <div class="wrap trial-grid">
+    <div>
+      <span class="kick">3-day free trial</span>
+      <h2 style="font-size:clamp(30px,4.2vw,46px);font-weight:900;text-transform:uppercase;line-height:1.02;margin:8px 0 12px">Try FitZone free for <span style="color:var(--yellow)">3 days</span></h2>
+      <p style="color:var(--muted)">No payment, no pressure. Experience the gym, meet a coach and get a free body composition check. After 3 days you decide.</p>
+      <div class="trial-points">
+        <div class="w"><i>🧊</i><div><b>Full gym + group classes access</b><span>Use every machine and join any class.</span></div></div>
+        <div class="w"><i>📋</i><div><b>Free fitness assessment</b><span>BMI, body fat, strength baseline and goals.</span></div></div>
+        <div class="w"><i>🥗</i><div><b>Personalised diet starter</b><span>Simple Indian meal plan from our nutritionist.</span></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <form id="trialForm" novalidate>
+        <div class="field"><label>Your name *</label><input id="fName" placeholder="e.g. Karan Mehta"/><div class="err">Please enter your name.</div></div>
+        <div class="field"><label>Mobile number *</label><input id="fPhone" inputmode="numeric" placeholder="10-digit mobile number"/><div class="err">Please enter a valid 10-digit number.</div></div>
+        <div class="two">
+          <div class="field"><label>Goal</label><select id="fGoal"><option>Lose weight</option><option>Build muscle</option><option>Get fitter</option><option>Improve stamina</option></select></div>
+          <div class="field"><label>Preferred time</label><select id="fTime"><option>Morning (6–10 AM)</option><option>Afternoon (12–4 PM)</option><option>Evening (5–10 PM)</option></select></div>
+        </div>
+        <div class="field"><label>Choose your plan *</label><select id="fPlan"></select></div>
+        <div class="field"><label>Payment</label>
+          <div class="pay-opt"><label><input type="radio" name="pay" value="UPI" checked/><span>UPI / GPay</span></label><label><input type="radio" name="pay" value="Card"/><span>Card</span></label><label><input type="radio" name="pay" value="Cash at gym"/><span>Cash at gym</span></label></div>
+        </div>
+        <button class="btn p" style="width:100%" type="submit" id="joinBtn">Start my 3-day free trial →</button>
+        <p style="font-size:12px;color:var(--muted);margin-top:10px;text-align:center">Trial is free. You only pay if you continue after 3 days.</p>
+      </form>
+      <div class="success" id="trialSuccess">
+        <div class="tick">✓</div>
+        <h3 style="margin-bottom:6px;text-transform:uppercase">You're in! 💪</h3>
+        <p style="color:var(--muted);font-size:14px;margin-bottom:4px" id="trialSum"></p>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Member ID: <b id="trialId" style="color:var(--yellow)"></b></p>
+        <a class="btn wa" id="waTrial" target="_blank" rel="noopener">💬 Confirm on WhatsApp</a>
+        <br><br><button class="btn g sm" onclick="resetTrial()">Register another person</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="reviews">
+  <div class="wrap">
+    <div class="head"><span class="kick">Member results</span><h2>Real people, <em>real transformations</em></h2></div>
+    <div class="revs">
+      <div class="rev"><div class="stars">★★★★★</div><p>"Lost 14 kg in 5 months with Sneha's plan. The diet tips were simple Indian food, not boring salads."</p><b>Pooja Reddy</b><small>Member since 2024</small></div>
+      <div class="rev"><div class="stars">★★★★★</div><p>"Best gym in the area. Equipment is new, it's clean and trainers actually correct your form."</p><b>Imran Shaikh</b><small>Member since 2023</small></div>
+      <div class="rev"><div class="stars">★★★★★</div><p>"The 6 AM HIIT class with Arjun is brutal in the best way. I've never been this consistent."</p><b>Nikhil Jain</b><small>Member since 2025</small></div>
+    </div>
+  </div>
+</section>
+
+<footer class="wrap"><span>© 2026 FitZone Gym. Demo website.</span><span>Built by ASLAM Software Studio</span></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var WA = "919880991294";
+  function wa(m){ return "https://wa.me/" + WA + "?text=" + encodeURIComponent(m); }
+  document.getElementById("waTop").href = wa("Hi FitZone! I want to know about your membership plans.");
+  if (location.protocol !== "file:") document.querySelector(".demo-ribbon").href = "/?tpl=fitzone#enquiry";
+
+  var PLANS = [
+    {id:"basic",name:"Basic",sub:"For self-driven lifters",m:1499,y:13499,feats:[["Full gym access",1],["Locker & shower",1],["Free fitness assessment",1],["Group classes",0],["Personal trainer sessions",0],["Diet plan",0]]},
+    {id:"pro",name:"Pro",sub:"Most popular — gym + classes",m:2499,y:22499,hot:1,feats:[["Full gym access",1],["Locker & shower",1],["Free fitness assessment",1],["All group classes",1],["2 PT sessions / month",1],["Monthly diet review",1]]},
+    {id:"elite",name:"Elite",sub:"1-on-1 coaching, fast results",m:4999,y:44999,feats:[["Full gym access",1],["Locker & shower",1],["Free fitness assessment",1],["All group classes",1],["12 PT sessions / month",1],["Custom diet + weekly check-in",1]]}
+  ];
+  var bill = "m";
+  var grid = document.getElementById("plansGrid");
+  function fmt(n){ return "₹" + n.toLocaleString("en-IN"); }
+  function paintPlans(){
+    grid.innerHTML = PLANS.map(function(p){
+      var price = bill === "m" ? p.m : p.y, per = bill === "m" ? "/month" : "/year";
+      var save = bill === "y" ? "Save " + fmt(p.m * 12 - p.y) + " vs monthly" : "";
+      return "<div class='plan" + (p.hot ? " hot" : "") + "'>" + (p.hot ? "<span class='badge'>Most popular</span>" : "") +
+        "<h3>" + p.name + "</h3><div class='sub'>" + p.sub + "</div>" +
+        "<div class='price'>" + fmt(price) + " <small>" + per + "</small></div><div class='save'>" + save + "</div><ul>" +
+        p.feats.map(function(f){ return "<li class='" + (f[1] ? "" : "off") + "'>" + f[0] + "</li>"; }).join("") +
+        "</ul><button class='btn " + (p.hot ? "p" : "y") + "' data-plan='" + p.id + "'>Join " + p.name + " →</button></div>";
+    }).join("");
+  }
+  document.getElementById("billToggle").addEventListener("click", function(e){
+    var b = e.target.closest("button"); if (!b) return;
+    bill = b.dataset.b;
+    document.querySelectorAll("#billToggle button").forEach(function(x){ x.classList.toggle("on", x === b); });
+    paintPlans(); fillPlanSelect();
+  });
+  grid.addEventListener("click", function(e){
+    var b = e.target.closest("[data-plan]"); if (!b) return;
+    fillPlanSelect(b.dataset.plan);
+    document.getElementById("trial").scrollIntoView({behavior:"smooth"});
+    toast("Plan selected — fill the form to start");
+  });
+
+  var planSel = document.getElementById("fPlan");
+  function fillPlanSelect(selected){
+    planSel.innerHTML = PLANS.map(function(p){
+      var price = bill === "m" ? p.m + "/month" : p.y + "/year";
+      return "<option value='" + p.id + "'>" + p.name + " — " + fmt(bill === "m" ? p.m : p.y) + " " + (bill === "m" ? "/month" : "/year") + "</option>";
+    }).join("") + "<option value='trial'>Only free 3-day trial for now</option>";
+    if (selected) planSel.value = selected;
+  }
+
+  window.calcBmi = function(){
+    var h = parseFloat(document.getElementById("bmiH").value), w = parseFloat(document.getElementById("bmiW").value);
+    if (!h || !w || h < 80 || h > 250 || w < 20 || w > 300){ toast("Enter a valid height and weight"); return; }
+    var bmi = w / Math.pow(h/100, 2);
+    var txt = bmi < 18.5 ? "Underweight — our coaches can help you gain healthy weight." : bmi < 25 ? "Normal weight — great starting point. Let's build strength!" : bmi < 30 ? "Overweight — a 12-week plan can change this." : "Obese — start slow with guided coaching and diet support.";
+    document.getElementById("bmiVal").textContent = bmi.toFixed(1);
+    document.getElementById("bmiTxt").textContent = txt;
+  };
+
+  function bad(id, on){ document.getElementById(id).parentElement.classList.toggle("bad", on); }
+  document.getElementById("trialForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = document.getElementById("fName").value.trim(), phone = document.getElementById("fPhone").value.replace(/\D/g,"");
+    var goal = document.getElementById("fGoal").value, time = document.getElementById("fTime").value, planId = planSel.value;
+    var ok = true;
+    if (!name){ bad("fName", true); ok = false; } else bad("fName", false);
+    if (phone.length < 10){ bad("fPhone", true); ok = false; } else bad("fPhone", false);
+    if (!ok) return;
+    var pay = (document.querySelector("input[name=pay]:checked") || {}).value || "UPI";
+    var plan = PLANS.filter(function(p){ return p.id === planId; })[0];
+    var btn = document.getElementById("joinBtn");
+    var isTrialOnly = planId === "trial";
+    btn.disabled = true; btn.textContent = isTrialOnly ? "Booking your trial…" : "Processing " + pay + " payment…";
+    setTimeout(function(){
+      btn.disabled = false; btn.textContent = "Start my 3-day free trial →";
+      var id = "FZ-" + Math.floor(10000 + Math.random()*90000);
+      document.getElementById("trialId").textContent = id;
+      var planTxt = isTrialOnly ? "3-day free trial" : (plan ? plan.name + " plan · " + fmt(bill === "m" ? plan.m : plan.y) + (bill === "m" ? "/month" : "/year") + " · Paid via " + pay + " · First 3 days free" : "");
+      document.getElementById("trialSum").textContent = planTxt + " · Goal: " + goal + " · " + time;
+      document.getElementById("waTrial").href = wa("Hi FitZone! I registered for a trial.\nID: " + id + "\nName: " + name + "\nPlan: " + planTxt + "\nGoal: " + goal + "\nPreferred time: " + time);
+      document.getElementById("trialForm").style.display = "none";
+      document.getElementById("trialSuccess").classList.add("on");
+    }, isTrialOnly ? 500 : 1000);
+  });
+  window.resetTrial = function(){ document.getElementById("trialForm").reset(); document.getElementById("trialForm").style.display = ""; document.getElementById("trialSuccess").classList.remove("on"); };
+
+  var toastT;
+  function toast(m){ var el = document.getElementById("toast"); el.textContent = m; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function(){ el.classList.remove("on"); }, 1800); }
+  paintPlans(); fillPlanSelect("pro");
+})();
+</script>
+</body>
+</html>

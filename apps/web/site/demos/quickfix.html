@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>QuickFix Services — Home Repair &amp; Maintenance, Same-Day Visit</title>
+<style>
+:root{--blue:#1d4ed8;--blue2:#2563eb;--orange:#f97316;--ink:#111c36;--muted:#5b6885;--bg:#f3f6fd;--card:#fff;--line:#dfe7f6;--ok:#16a34a}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55;padding-top:42px}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.wrap{width:min(1140px,92%);margin:0 auto}
+.demo-ribbon{position:fixed;top:0;left:0;right:0;z-index:100;height:42px;display:flex;align-items:center;justify-content:center;gap:12px;background:#0d1730;color:#dbe6fb;font-size:13px;padding:0 10px;text-align:center}
+.demo-ribbon b{color:#fdba74}
+.demo-ribbon span{color:#93c5fd;font-weight:700}
+nav{position:sticky;top:42px;z-index:50;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;height:70px;gap:14px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:850;font-size:19px}
+.logo i{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--blue),var(--orange));display:grid;place-items:center;font-style:normal;font-size:18px}
+.links{display:flex;gap:24px;font-size:14.5px;font-weight:650;color:#36507a}
+.links a:hover{color:var(--blue)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 20px;font-weight:750;font-size:14.5px;transition:.2s}
+.btn.p{background:var(--blue);color:#fff;box-shadow:0 8px 22px rgba(29,78,216,.28)}
+.btn.p:hover{background:#1e40af;transform:translateY(-1px)}
+.btn.o{background:var(--orange);color:#fff;box-shadow:0 8px 22px rgba(249,115,22,.3)}
+.btn.o:hover{background:#ea580c;transform:translateY(-1px)}
+.btn.g{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.g:hover{border-color:var(--blue);color:var(--blue)}
+.btn.wa{background:#22c55e;color:#052e16}
+.btn.sm{padding:9px 15px;font-size:13px;border-radius:10px}
+.hero{padding:70px 0 62px;background:linear-gradient(135deg,#e8f0ff 0%,#f3f6fd 55%,#fff1e6 100%);position:relative;overflow:hidden}
+.hero-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:42px;align-items:center}
+.kick{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);color:var(--blue);font-weight:750;font-size:12.5px;padding:6px 14px;border-radius:99px;margin-bottom:16px}
+h1{font-size:clamp(32px,4.6vw,52px);line-height:1.06;letter-spacing:-1.2px;font-weight:880;margin-bottom:16px}
+h1 span{color:var(--orange)}
+.lead{color:var(--muted);font-size:17px;margin-bottom:26px;max-width:510px}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:26px}
+.trust{display:flex;gap:26px;flex-wrap:wrap}
+.trust b{display:block;font-size:23px;font-weight:880;color:var(--blue)}
+.trust span{font-size:13px;color:var(--muted)}
+.quote-card{background:#fff;border:1px solid var(--line);border-radius:24px;padding:26px;box-shadow:0 24px 60px rgba(29,78,216,.14)}
+.quote-card h3{font-size:16px;margin-bottom:4px}
+.quote-card p{font-size:13px;color:var(--muted);margin-bottom:14px}
+.qrow{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.qrow:last-of-type{border:0}
+.qrow .ic{width:40px;height:40px;border-radius:11px;background:#eef4ff;display:grid;place-items:center;font-size:19px;flex:0 0 auto}
+.qrow b{display:block;font-size:14px;font-weight:700}.qrow small{color:var(--muted);font-size:12.5px}
+.qrow .pr{margin-left:auto;font-weight:800;color:var(--blue)}
+.quote-card .note{margin-top:12px;background:#fff7ed;border:1px solid #fed7aa;border-radius:11px;padding:10px 13px;font-size:12.5px;color:#9a3412}
+section{padding:72px 0}
+.head{text-align:center;max-width:640px;margin:0 auto 38px}
+.head .kick{margin-bottom:8px}
+.head h2{font-size:clamp(26px,3.6vw,38px);font-weight:860;letter-spacing:-.7px;margin-bottom:10px}
+.head p{color:var(--muted)}
+.svcs{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.svc{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:22px;cursor:pointer;transition:.22s;position:relative}
+.svc:hover{border-color:var(--blue2);transform:translateY(-4px);box-shadow:0 16px 36px rgba(29,78,216,.1)}
+.svc.on{border-color:var(--orange);background:#fff8f1}
+.svc .ic{font-size:28px;margin-bottom:8px}
+.svc h3{font-size:16px;margin-bottom:4px}
+.svc p{font-size:13px;color:var(--muted);margin-bottom:12px;min-height:38px}
+.svc .ft{display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.svc .ft b{color:var(--blue);font-size:15px}
+.svc .ft span{font-weight:750;color:var(--orange);font-size:12.5px}
+.svc .pick{position:absolute;top:12px;right:12px;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:12px;background:#fff}
+.svc.on .pick{background:var(--orange);border-color:var(--orange);color:#fff}
+.why{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.why-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.w{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:22px}
+.w .n{width:40px;height:40px;border-radius:11px;background:#e8f0ff;display:grid;place-items:center;font-size:19px;margin-bottom:10px}
+.w h3{font-size:16px;margin-bottom:4px}
+.w p{font-size:13.5px;color:var(--muted)}
+.book{background:linear-gradient(160deg,#e8f0ff,#f3f6fd);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.book-grid{display:grid;grid-template-columns:1fr 1.05fr;gap:34px;align-items:start}
+.bpoints{display:flex;flex-direction:column;gap:15px;margin-top:18px}
+.bp{display:flex;gap:12px}
+.bp i{width:38px;height:38px;border-radius:11px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font-style:normal;flex:0 0 auto}
+.bp b{display:block;font-size:15px}
+.bp span{font-size:13.5px;color:var(--muted)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px;box-shadow:0 16px 40px rgba(29,78,216,.08)}
+.chosen{background:#f0f5ff;border:1px solid var(--line);border-radius:13px;padding:12px 15px;margin-bottom:14px;font-size:13.5px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.chosen b{font-size:17px;color:var(--blue);white-space:nowrap}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12.5px;font-weight:750;color:#36507a;margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;border:1.5px solid var(--line);border-radius:11px;padding:11px 13px;font-size:14.5px;font-family:inherit;background:#f8faff;outline:none;color:var(--ink)}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--blue2);background:#fff}
+.field textarea{min-height:70px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.slots{display:flex;flex-wrap:wrap;gap:8px}
+.slot{border:1.5px solid var(--line);background:#f8faff;border-radius:10px;padding:8px 14px;font-size:13px;font-weight:700;color:#36507a}
+.slot.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.err{color:#dc2626;font-size:12.5px;margin-top:4px;display:none}
+.field.bad input,.field.bad select{border-color:#dc2626}
+.field.bad .err{display:block}
+.pay-opt{display:flex;gap:8px;margin-bottom:14px}
+.pay-opt label{flex:1;border:1.5px solid var(--line);border-radius:11px;padding:9px;font-size:12.5px;font-weight:750;text-align:center;cursor:pointer;margin:0;color:var(--ink)}
+.pay-opt input{display:none}
+.pay-opt label:has(input:checked){border-color:var(--blue2);background:#e8f0ff;color:var(--blue)}
+.success{display:none;text-align:center;padding:16px 0}
+.success.on{display:block}
+.tick{width:62px;height:62px;border-radius:50%;background:#dcfce7;color:var(--ok);display:grid;place-items:center;font-size:29px;margin:0 auto 14px}
+.revs{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.rev{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px}
+.stars{color:#d97706;letter-spacing:2px;margin-bottom:8px}
+.rev p{font-size:14px;color:#33425f;margin-bottom:14px}
+.rev b{display:block;font-size:13.5px}.rev small{color:var(--muted);font-size:12px}
+footer{padding:34px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:11px 20px;border-radius:12px;font-size:13.5px;font-weight:650;z-index:400;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:920px){.hero-grid,.book-grid{grid-template-columns:1fr}.links{display:none}.svcs{grid-template-columns:repeat(2,1fr)}.why-grid{grid-template-columns:repeat(2,1fr)}.revs{grid-template-columns:1fr}}
+@media(max-width:560px){.svcs{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<a class="demo-ribbon" href="/?tpl=quickfix#enquiry"><b>✦ Live demo</b> by ASLAM Software Studio <span>Get this website for your business →</span></a>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="#top"><i>🔧</i>QuickFix</a>
+    <div class="links"><a href="#services">Services</a><a href="#why">Why us</a><a href="#book">Book a visit</a><a href="#reviews">Reviews</a></div>
+    <div style="display:flex;gap:8px">
+      <a class="btn g sm" id="waTop" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="btn o sm" href="#book">Book now</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="kick">⚡ Verified professionals · 60-min response</span>
+      <h1>Home repairs fixed <span>today, not next week.</span></h1>
+      <p class="lead">Plumbing, electrical, AC service, cleaning and carpentry at your doorstep. Fixed prices before we start — no surprise bills.</p>
+      <div class="hero-cta">
+        <a class="btn o" href="#book">Book a service →</a>
+        <a class="btn g" href="tel:+919880991294">📞 Call now</a>
+      </div>
+      <div class="trust">
+        <div><b>12,000+</b>jobs done</div>
+        <div><b>4.8 ★</b>customer rating</div>
+        <div><b>30-day</b>service warranty</div>
+      </div>
+    </div>
+    <div class="quote-card">
+      <h3>Popular services &amp; prices</h3>
+      <p>Transparent starting prices. Final quote before work begins.</p>
+      <div class="qrow"><div class="ic">🔧</div><div><b>Plumbing repair</b><small>Tap, pipe leak, blockage</small></div><div class="pr">₹299</div></div>
+      <div class="qrow"><div class="ic">⚡</div><div><b>Electrician visit</b><small>Switch, socket, fan, light</small></div><div class="pr">₹249</div></div>
+      <div class="qrow"><div class="ic">❄️</div><div><b>AC service &amp; gas fill</b><small>Split / window AC</small></div><div class="pr">₹599</div></div>
+      <div class="qrow"><div class="ic">🧹</div><div><b>Deep home cleaning</b><small>1BHK / 2BHK / 3BHK</small></div><div class="pr">₹1,999</div></div>
+      <div class="note">💡 Select services below to see a live estimate before booking.</div>
+    </div>
+  </div>
+</header>
+
+<section id="services">
+  <div class="wrap">
+    <div class="head"><span class="kick">Our services</span><h2>Pick what you need fixed</h2><p>Tap one or more services. The visit estimate updates instantly.</p></div>
+    <div class="svcs" id="svcs"></div>
+  </div>
+</section>
+
+<section class="why" id="why">
+  <div class="wrap">
+    <div class="head"><span class="kick">Why QuickFix</span><h2>Repairs without the stress</h2></div>
+    <div class="why-grid">
+      <div class="w"><div class="n">🛡️</div><h3>Verified &amp; background-checked</h3><p>Every technician is ID-verified, trained and insured for your safety.</p></div>
+      <div class="w"><div class="n">⏱️</div><h3>60-minute response</h3><p>Emergency bookings in the city reach you within an hour.</p></div>
+      <div class="w"><div class="n">💵</div><h3>Fixed price upfront</h3><p>You approve the price before work starts. Pay only after you're happy.</p></div>
+      <div class="w"><div class="n">✅</div><h3>30-day warranty</h3><p>If the same problem returns within 30 days, we fix it again for free.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="book" id="book">
+  <div class="wrap book-grid">
+    <div>
+      <span class="kick">Book a visit</span>
+      <h2 style="font-size:clamp(26px,3.6vw,38px);font-weight:860;letter-spacing:-.7px;margin:8px 0 12px">Book a technician in 60 seconds</h2>
+      <p style="color:var(--muted)">Choose services, a time slot and your location. We confirm on WhatsApp with the technician's name and exact arrival time.</p>
+      <div class="bpoints">
+        <div class="bp"><i>👷</i><div><b>Same technician, start to finish</b><span>You get their name and photo on WhatsApp before arrival.</span></div></div>
+        <div class="bp"><i>🧾</i><div><b>Digital invoice + warranty card</b><span>Every job gets an invoice and a 30-day warranty record.</span></div></div>
+        <div class="bp"><i>💳</i><div><b>Pay by UPI after service</b><span>Or pay a small advance online to lock priority slots.</span></div></div>
+        <div class="bp"><i>⭐</i><div><b>Rated after every job</b><span>Only technicians with 4.5★+ stay on the platform.</span></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <form id="bookForm" novalidate>
+        <div class="chosen"><span id="chosenNames">No services selected — tap from the list above</span><b id="chosenTotal">₹0</b></div>
+        <div class="field"><label>Your name *</label><input id="bName" placeholder="e.g. Ramesh Iyer"/><div class="err">Please enter your name.</div></div>
+        <div class="field"><label>Mobile number *</label><input id="bPhone" inputmode="numeric" placeholder="10-digit mobile number"/><div class="err">Please enter a valid 10-digit number.</div></div>
+        <div class="field"><label>Full address *</label><textarea id="bAddr" placeholder="Flat / house, street, landmark, pincode"></textarea><div class="err">Please enter your address.</div></div>
+        <div class="two">
+          <div class="field"><label>Date *</label><input id="bDate" type="date"/><div class="err">Pick a date.</div></div>
+          <div class="field"><label>Time slot *</label><select id="bSlot"><option value="">Select slot</option><option>Today · 10 AM – 12 PM</option><option>Today · 12 PM – 2 PM</option><option>Today · 2 PM – 4 PM</option><option>Today · 4 PM – 6 PM</option><option>Today · 6 PM – 8 PM</option><option>Tomorrow · 10 AM – 12 PM</option><option>Tomorrow · 2 PM – 4 PM</option><option>Tomorrow · 6 PM – 8 PM</option></select><div class="err">Pick a time slot.</div></div>
+        </div>
+        <div class="field"><label>Payment</label>
+          <div class="pay-opt"><label><input type="radio" name="pay" value="Pay after service" checked/><span>Pay after service</span></label><label><input type="radio" name="pay" value="Pay advance online"/><span>Pay advance online</span></label></div>
+        </div>
+        <button class="btn o" style="width:100%" type="submit" id="bookBtn">Confirm booking →</button>
+      </form>
+      <div class="success" id="bookSuccess">
+        <div class="tick">✓</div>
+        <h3 style="margin-bottom:6px">Technician booked!</h3>
+        <p style="color:var(--muted);font-size:14px;margin-bottom:4px" id="bookSum"></p>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Booking ID: <b id="bookId" style="color:var(--blue)"></b> · You'll get the technician's details on WhatsApp.</p>
+        <a class="btn wa" id="waBook" target="_blank" rel="noopener">💬 Send details on WhatsApp</a>
+        <br><br><button class="btn g sm" onclick="resetBook()">Book another service</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="reviews">
+  <div class="wrap">
+    <div class="head"><span class="kick">Customer reviews</span><h2>12,000+ homes fixed happily</h2></div>
+    <div class="revs">
+      <div class="rev"><div class="stars">★★★★★</div><p>"Kitchen pipe was leaking badly. Booked at 9 AM, technician arrived by 10 and fixed it in 20 minutes. Fair price."</p><b>Shalini Verma</b><small>Plumbing · Indiranagar</small></div>
+      <div class="rev"><div class="stars">★★★★★</div><p>"AC stopped cooling on the hottest day. They serviced it the same evening and it's working like new."</p><b>Mohit Agarwal</b><small>AC service · Whitefield</small></div>
+      <div class="rev"><div class="stars">★★★★★</div><p>"Deep cleaning before Diwali was excellent. Two people came on time and stayed until everything was spotless."</p><b>Grace Thomas</b><small>Home cleaning · HSR Layout</small></div>
+    </div>
+  </div>
+</section>
+
+<footer class="wrap"><span>© 2026 QuickFix Services. Demo website.</span><span>Built by ASLAM Software Studio</span></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var WA = "919880991294";
+  function wa(m){ return "https://wa.me/" + WA + "?text=" + encodeURIComponent(m); }
+  document.getElementById("waTop").href = wa("Hi QuickFix! I need a home repair service.");
+  if (location.protocol !== "file:") document.querySelector(".demo-ribbon").href = "/?tpl=quickfix#enquiry";
+
+  var SVCS = [
+    {id:"plumb",ic:"🔧",name:"Plumbing Repair",desc:"Tap, pipe leak, blockage, tank fitting.",price:299},
+    {id:"elec",ic:"⚡",name:"Electrician Visit",desc:"Switch, socket, fan, light fitting.",price:249},
+    {id:"ac",ic:"❄️",name:"AC Service / Gas Fill",desc:"Split or window AC, all brands.",price:599},
+    {id:"clean",ic:"🧹",name:"Deep Home Cleaning",desc:"1BHK base price, +₹700 per extra room.",price:1999},
+    {id:"carp",ic:"🪚",name:"Carpenter Visit",desc:"Door, hinge, furniture repair.",price:349},
+    {id:"pest",ic:"🐜",name:"Pest Control",desc:"Cockroach, ant and termite treatment.",price:899},
+    {id:"appliance",ic:"🧺",name:"Washing Machine / Fridge Repair",desc:"Inspection + basic fix.",price:449},
+    {id:"paint",ic:"🎨",name:"Painting (per room)",desc:"Putty, primer and 2 coats emulsion.",price:2499}
+  ];
+  var selected = {};
+  var svcsEl = document.getElementById("svcs");
+  svcsEl.innerHTML = SVCS.map(function(s){
+    return "<div class='svc' data-s='" + s.id + "'><span class='pick'>✓</span><div class='ic'>" + s.ic + "</div><h3>" + s.name + "</h3><p>" + s.desc + "</p><div class='ft'><b>from ₹" + s.price.toLocaleString("en-IN") + "</b><span>Select →</span></div></div>";
+  }).join("");
+  function paintChosen(){
+    var list = SVCS.filter(function(s){ return selected[s.id]; });
+    document.getElementById("chosenNames").textContent = list.length ? list.map(function(s){ return s.name; }).join(", ") : "No services selected — tap from the list above";
+    document.getElementById("chosenTotal").textContent = "₹" + list.reduce(function(a,s){ return a + s.price; }, 0).toLocaleString("en-IN");
+  }
+  svcsEl.addEventListener("click", function(e){
+    var c = e.target.closest(".svc"); if(!c) return;
+    var id = c.dataset.s; selected[id] = !selected[id];
+    c.classList.toggle("on", !!selected[id]);
+    paintChosen();
+  });
+  paintChosen();
+
+  var dateEl = document.getElementById("bDate"), slotEl = document.getElementById("bSlot");
+  var today = new Date(); dateEl.min = today.toISOString().slice(0,10); dateEl.value = today.toISOString().slice(0,10);
+
+  function bad(id, on){ document.getElementById(id).parentElement.classList.toggle("bad", on); }
+  document.getElementById("bookForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = document.getElementById("bName").value.trim(), phone = document.getElementById("bPhone").value.replace(/\D/g,""), addr = document.getElementById("bAddr").value.trim();
+    var date = dateEl.value, slot = slotEl.value;
+    var ok = true;
+    if (!name){ bad("bName", true); ok = false; } else bad("bName", false);
+    if (phone.length < 10){ bad("bPhone", true); ok = false; } else bad("bPhone", false);
+    if (!addr){ bad("bAddr", true); ok = false; } else bad("bAddr", false);
+    if (!date){ bad("bDate", true); ok = false; } else bad("bDate", false);
+    if (!slot){ bad("bSlot", true); ok = false; } else bad("bSlot", false);
+    if (!ok) return;
+    var list = SVCS.filter(function(s){ return selected[s.id]; });
+    if (!list.length){ toast("Please select at least one service above"); return; }
+    var pay = (document.querySelector("input[name=pay]:checked") || {}).value || "Pay after service";
+    var total = list.reduce(function(a,s){ return a + s.price; }, 0);
+    var btn = document.getElementById("bookBtn"); btn.disabled = true; btn.textContent = pay.indexOf("advance") >= 0 ? "Processing advance payment…" : "Confirming booking…";
+    setTimeout(function(){
+      btn.disabled = false; btn.textContent = "Confirm booking →";
+      var id = "QF-" + Math.floor(100000 + Math.random()*900000);
+      var dstr = new Date(date + "T00:00:00").toLocaleDateString("en-IN", {weekday:"short", day:"numeric", month:"short"});
+      var names = list.map(function(s){ return s.name; }).join(", ");
+      document.getElementById("bookId").textContent = id;
+      document.getElementById("bookSum").textContent = names + " · " + dstr + " · " + slot + " · Est. ₹" + total.toLocaleString("en-IN") + " · " + pay;
+      document.getElementById("waBook").href = wa("Hi QuickFix! Booking " + id + "\nName: " + name + "\nServices: " + names + "\nDate: " + dstr + " · " + slot + "\nAddress: " + addr + "\nEstimate: ₹" + total.toLocaleString("en-IN") + "\nPayment: " + pay);
+      document.getElementById("bookForm").style.display = "none";
+      document.getElementById("bookSuccess").classList.add("on");
+    }, pay.indexOf("advance") >= 0 ? 850 : 350);
+  });
+  window.resetBook = function(){
+    document.getElementById("bookForm").reset(); dateEl.value = new Date().toISOString().slice(0,10);
+    selected = {}; document.querySelectorAll(".svc").forEach(function(c){ c.classList.remove("on"); }); paintChosen();
+    document.getElementById("bookForm").style.display = ""; document.getElementById("bookSuccess").classList.remove("on");
+  };
+
+  var toastT;
+  function toast(m){ var el = document.getElementById("toast"); el.textContent = m; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function(){ el.classList.remove("on"); }, 1800); }
+})();
+</script>
+</body>
+</html>

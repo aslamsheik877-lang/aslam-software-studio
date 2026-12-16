@@ -139,6 +139,10 @@
   .modal-body2 .feat{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
   .modal-body2 .feat span{font-size:12.5px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:#cbd5f5}
   .modal-actions{display:flex;gap:10px;flex-wrap:wrap}
+  .btn.demo{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1a1206;box-shadow:0 10px 28px rgba(251,191,36,.32);font-weight:800}
+  .btn.demo:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(251,191,36,.45)}
+  .modal-top{cursor:pointer}
+  .modal-top .open-hint{position:absolute;right:16px;bottom:16px;z-index:5;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:7px 13px;border-radius:999px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.3);color:#fff;pointer-events:none}
 
   /* services */
   .svc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
@@ -802,9 +806,10 @@
 
   function openTemplate(t){
     modalContent.innerHTML =
-      "<div class='modal-top' style='--c1:" + t.c1 + ";--c2:" + t.c2 + ";--a:" + t.a + "'>" +
+      "<div class='modal-top' data-open-demo='" + t.id + "' title='Open full demo in a new tab' style='--c1:" + t.c1 + ";--c2:" + t.c2 + ";--a:" + t.a + "'>" +
         "<button class='modal-close' data-close aria-label='Close'>✕</button>" +
         mockMarkup(t) +
+        "<span class='open-hint'>Tap preview to open full demo ↗</span>" +
       "</div>" +
       "<div class='modal-body2'>" +
         "<span class='cat'>" + t.catLabel + "</span>" +
@@ -813,7 +818,7 @@
         "<div class='feat'>" + t.feats.map(function(f){ return "<span>" + f + "</span>"; }).join("") + "</div>" +
         "<div class='modal-actions'>" +
           "<button class='btn primary' data-use='" + t.id + "'>Get this style — free demo →</button>" +
-          "<button class='btn ghost' data-close>Keep browsing</button>" +
+          "<a class='btn demo' href='/demos/" + t.id + "' target='_blank' rel='noopener'>Open full demo ↗</a>" +
         "</div>" +
       "</div>";
     modal.hidden = false;
@@ -834,7 +839,10 @@
   });
 
   modal.addEventListener("click", function(e){
-    if (e.target === modal || e.target.closest("[data-close]")) { closeTemplate(); return; }
+    if (e.target.closest("[data-close]")) { closeTemplate(); return; }
+    var openDemo = e.target.closest("[data-open-demo]");
+    if (openDemo){ window.open("/demos/" + openDemo.dataset.openDemo, "_blank", "noopener"); return; }
+    if (e.target === modal) { closeTemplate(); return; }
     var use = e.target.closest("[data-use]");
     if (use){
       var t = TEMPLATES.filter(function(x){ return x.id === use.dataset.use; })[0];
@@ -865,6 +873,24 @@
 
   renderChips();
   renderTemplates();
+
+  /* prefill enquiry form when a visitor arrives from a full demo page (?tpl=id) */
+  (function(){
+    try {
+      var params = new URLSearchParams(window.location.search);
+      var tplId = params.get("tpl");
+      if (!tplId) return;
+      var match = TEMPLATES.filter(function(t){ return t.id === tplId; })[0];
+      if (!match) return;
+      var req = document.getElementById("fReq");
+      if (req && !req.value.trim()) req.value = 'I saw your "' + match.name + '" live demo and I loved it. I want a similar ' + match.catLabel.toLowerCase() + ' website for my business. Please build a free demo with my own content and colours.';
+      var sel = document.getElementById("fType");
+      var map = { biz:"Business website", food:"Restaurant / cafe website", health:"Clinic / doctor website", fitness:"Gym / fitness website", realestate:"Real estate website", shop:"Online store / e-commerce", education:"School / coaching website", beauty:"Salon / spa website", travel:"Travel / tour website", events:"Wedding / events website", portfolio:"Portfolio / personal website", tech:"SaaS / tech website", ngo:"NGO / community website" };
+      if (sel && map[match.cat]) sel.value = map[match.cat];
+      var list = document.getElementById("tplGrid");
+      if (params.get("from") === "demo") setTimeout(function(){ var enq = document.getElementById("enquiry"); if (enq) enq.scrollIntoView({ behavior: "smooth" }); }, 300);
+    } catch (err) {}
+  })();
 
   /* ---------- services ---------- */
   var SERVICES = [

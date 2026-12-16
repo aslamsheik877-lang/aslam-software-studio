@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Nova Enterprises — Office Supplies & Corporate Gifting</title>
+<style>
+:root{--p:#4f46e5;--p2:#0ea5e9;--acc:#fbbf24;--ink:#0b1020;--muted:#5b6484;--bg:#f6f7fb;--card:#fff;--line:#e6e9f5;--ok:#16a34a}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55;padding-top:42px}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.wrap{width:min(1140px,92%);margin:0 auto}
+.demo-ribbon{position:fixed;top:0;left:0;right:0;z-index:100;height:42px;display:flex;align-items:center;justify-content:center;gap:14px;background:linear-gradient(90deg,#0b1024,#1e1b4b,#0b1024);color:#e0e7ff;font-size:13px;padding:0 12px;text-align:center}
+.demo-ribbon b{color:#fbbf24;font-weight:700}
+.demo-ribbon span{color:#7dd3fc;font-weight:700}
+nav{position:sticky;top:42px;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;height:70px;gap:16px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px}
+.logo i{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--p),var(--p2));display:grid;place-items:center;color:#fff;font-style:normal;font-weight:800}
+.links{display:flex;gap:26px;font-size:14.5px;font-weight:600;color:#3b4363}
+.links a:hover{color:var(--p)}
+.nav-cta{display:flex;gap:10px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 20px;font-weight:700;font-size:14.5px;transition:.2s}
+.btn.p{background:var(--p);color:#fff;box-shadow:0 8px 22px rgba(79,70,229,.28)}
+.btn.p:hover{background:#4338ca;transform:translateY(-1px)}
+.btn.g{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.g:hover{border-color:var(--p);color:var(--p)}
+.btn.wa{background:#22c55e;color:#052e16}
+.btn.sm{padding:9px 15px;font-size:13.5px;border-radius:10px}
+.hero{background:linear-gradient(135deg,#eef2ff 0%,#f6f7fb 55%,#e0f2fe 100%);padding:76px 0 66px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(79,70,229,.18),transparent 65%);top:-180px;right:-120px}
+.hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:44px;align-items:center;position:relative;z-index:2}
+.kick{display:inline-block;background:#e0e7ff;color:#4338ca;font-weight:700;font-size:12.5px;letter-spacing:1.4px;text-transform:uppercase;padding:6px 13px;border-radius:99px;margin-bottom:16px}
+h1{font-size:clamp(32px,4.6vw,52px);line-height:1.08;letter-spacing:-1.2px;font-weight:850;margin-bottom:16px}
+h1 span{background:linear-gradient(95deg,var(--p),var(--p2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--muted);font-size:17px;margin-bottom:26px;max-width:520px}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:26px}
+.trust{display:flex;gap:26px;flex-wrap:wrap}
+.trust b{display:block;font-size:22px;font-weight:850;color:var(--ink)}
+.trust span{font-size:13px;color:var(--muted)}
+.hero-card{background:#fff;border-radius:22px;padding:24px;box-shadow:0 24px 60px rgba(15,23,42,.14);border:1px solid var(--line)}
+.hero-card h3{font-size:16px;margin-bottom:14px}
+.mini-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.mini-item:last-child{border:0}
+.mini-item .ic{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;font-size:20px;background:#eef2ff;flex:0 0 auto}
+.mini-item b{display:block;font-size:14px}
+.mini-item small{color:var(--muted)}
+.mini-item .pr{margin-left:auto;font-weight:800;color:var(--p)}
+.hero-card .total{display:flex;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:2px solid var(--ink);font-weight:850}
+section{padding:74px 0}
+.head{text-align:center;max-width:620px;margin:0 auto 40px}
+.head .kick{margin-bottom:10px}
+.head h2{font-size:clamp(25px,3.4vw,36px);font-weight:830;letter-spacing:-.6px;margin-bottom:10px}
+.head p{color:var(--muted)}
+.svc{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.svc .c{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px;transition:.25s}
+.svc .c:hover{transform:translateY(-5px);box-shadow:0 18px 40px rgba(15,23,42,.09);border-color:#c7d2fe}
+.svc .ic{width:48px;height:48px;border-radius:13px;display:grid;place-items:center;font-size:23px;background:linear-gradient(135deg,#e0e7ff,#e0f2fe);margin-bottom:14px}
+.svc h3{font-size:16.5px;margin-bottom:6px}
+.svc p{font-size:14px;color:var(--muted)}
+.cat-tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:26px}
+.tab{border:1px solid var(--line);background:#fff;padding:9px 18px;border-radius:99px;font-weight:650;font-size:13.5px;color:#3b4363;transition:.2s}
+.tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.products{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.prod{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:.2s}
+.prod:hover{box-shadow:0 14px 34px rgba(15,23,42,.09);transform:translateY(-3px)}
+.prod .pic{height:120px;display:grid;place-items:center;font-size:46px;background:linear-gradient(135deg,#eef2ff,#e0f2fe)}
+.prod .bd{padding:14px 15px 16px;display:flex;flex-direction:column;gap:4px;flex:1}
+.prod .bd small{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.8px;font-weight:700}
+.prod h4{font-size:15px}
+.prod .row{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.prod .price{font-weight:850;font-size:16px;color:var(--p)}
+.prod .price small{font-weight:500;color:var(--muted);font-size:11px;text-transform:none;letter-spacing:0}
+.add{background:var(--p);color:#fff;border:0;border-radius:9px;padding:8px 12px;font-weight:700;font-size:12.5px}
+.add:hover{background:#4338ca}
+.why{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.why-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+.why .w{padding:4px}
+.why .n{font-size:13px;font-weight:800;color:var(--p);letter-spacing:1px}
+.why h3{font-size:17px;margin:8px 0 6px}
+.why p{font-size:14px;color:var(--muted)}
+.revs{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.rev{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px}
+.stars{color:#f59e0b;letter-spacing:2px;margin-bottom:10px}
+.rev p{font-size:14.5px;color:#2b3350;margin-bottom:16px}
+.who{display:flex;align-items:center;gap:11px}
+.who i{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--p),var(--p2));display:grid;place-items:center;color:#fff;font-style:normal;font-weight:800}
+.who b{display:block;font-size:14px}
+.who small{color:var(--muted);font-size:12.5px}
+.contact{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.panel{background:#fff;border:1px solid var(--line);border-radius:22px;padding:28px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;font-weight:700;margin-bottom:6px;color:#2b3350}
+.field input,.field textarea,.field select{width:100%;border:1.5px solid var(--line);border-radius:11px;padding:11px 13px;font-size:14.5px;font-family:inherit;background:#fafbff;outline:none;transition:.2s}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--p);background:#fff;box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+.field textarea{min-height:96px;resize:vertical}
+.err{color:#dc2626;font-size:12.5px;margin-top:4px;display:none}
+.field.bad input,.field.bad textarea,.field.bad select{border-color:#dc2626}
+.field.bad .err{display:block}
+.info-box{display:flex;gap:14px;padding:16px 0;border-bottom:1px dashed var(--line)}
+.info-box:last-child{border:0}
+.info-box .ic{font-size:22px}
+.info-box b{display:block;font-size:14.5px}
+.info-box span{font-size:13.5px;color:var(--muted)}
+.success{display:none;text-align:center;padding:18px 0}
+.success.on{display:block}
+.success .tick{width:64px;height:64px;border-radius:50%;background:#dcfce7;color:var(--ok);display:grid;place-items:center;font-size:30px;margin:0 auto 14px}
+footer{background:var(--ink);color:#b6bfe0;padding:44px 0 30px}
+.foot{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:30px;margin-bottom:28px}
+footer h4{color:#fff;font-size:15px;margin-bottom:12px}
+footer a,footer p{display:block;font-size:13.5px;margin-bottom:7px;color:#9aa5cf}
+footer a:hover{color:#fff}
+.foot-b{margin-top:24px;padding-top:20px;border-top:1px solid rgba(255,255,255,.12);font-size:12.5px;color:#7c87b5;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.drawer-bg{position:fixed;inset:0;background:rgba(11,16,32,.55);z-index:200;display:none}
+.drawer-bg.on{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,94vw);background:#fff;z-index:201;transform:translateX(105%);transition:.3s;display:flex;flex-direction:column;box-shadow:-12px 0 40px rgba(0,0,0,.18)}
+.drawer.on{transform:none}
+.drawer-h{padding:20px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.drawer-h h3{font-size:18px}
+.x{background:#f1f3fa;border:0;width:34px;height:34px;border-radius:9px;font-size:16px}
+.drawer-b{flex:1;overflow:auto;padding:18px 22px}
+.ci{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px dashed var(--line)}
+.ci .th{width:46px;height:46px;border-radius:11px;background:#eef2ff;display:grid;place-items:center;font-size:22px;flex:0 0 auto}
+.ci b{display:block;font-size:13.5px}
+.ci small{color:var(--muted);font-size:12.5px}
+.qty{display:flex;align-items:center;gap:8px;margin-left:auto}
+.qty button{width:26px;height:26px;border-radius:7px;border:1px solid var(--line);background:#fff;font-weight:800;font-size:14px}
+.qty span{font-weight:800;font-size:13.5px;min-width:16px;text-align:center}
+.empty{text-align:center;color:var(--muted);padding:40px 0;font-size:14px}
+.drawer-f{border-top:1px solid var(--line);padding:16px 22px 20px}
+.sum{display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted);margin-bottom:5px}
+.sum.tot{font-size:17px;font-weight:850;color:var(--ink);margin:8px 0 12px}
+.pay-opt{display:flex;gap:8px;margin-bottom:12px}
+.pay-opt label{flex:1;border:1.5px solid var(--line);border-radius:10px;padding:8px;font-size:12.5px;font-weight:700;text-align:center;cursor:pointer}
+.pay-opt input{display:none}
+.pay-opt input:checked+span{color:var(--p)}
+.pay-opt label:has(input:checked){border-color:var(--p);background:#eef2ff}
+.modal{position:fixed;inset:0;background:rgba(11,16,32,.6);z-index:300;display:none;align-items:center;justify-content:center;padding:18px}
+.modal.on{display:flex}
+.modal-card{background:#fff;border-radius:22px;width:min(480px,100%);max-height:92vh;overflow:auto;padding:28px;position:relative}
+.modal-card .x{position:absolute;top:16px;right:16px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:11px 20px;border-radius:12px;font-size:13.5px;font-weight:650;z-index:400;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:920px){.hero-grid,.contact{grid-template-columns:1fr}.svc,.products,.why-grid{grid-template-columns:repeat(2,1fr)}.revs{grid-template-columns:1fr}.links{display:none}.foot{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.svc,.products{grid-template-columns:1fr 1fr}.wrap{width:94%}.demo-ribbon{font-size:11.5px;gap:6px}}
+</style>
+</head>
+<body>
+<a class="demo-ribbon" href="/?tpl=nova#enquiry"><b>✦ Live demo</b> by ASLAM Software Studio <span>Get this website for your business →</span></a>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="#top"><i>N</i>Nova Enterprises</a>
+    <div class="links"><a href="#services">Services</a><a href="#catalogue">Catalogue</a><a href="#why">Why us</a><a href="#reviews">Reviews</a><a href="#contact">Contact</a></div>
+    <div class="nav-cta">
+      <a class="btn g sm" id="waTop" target="_blank" rel="noopener">WhatsApp</a>
+      <button class="btn p sm" onclick="openCart()">Quote cart <span id="cartCount" style="background:#fff;color:var(--p);border-radius:99px;padding:0 7px;font-size:12px">0</span></button>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="kick">Trusted by 400+ offices across India</span>
+      <h1>Office supplies &amp; corporate gifts, <span>delivered next day.</span></h1>
+      <p class="lead">Stationery, printing, branded merchandise and IT accessories for your whole team — one trusted supplier, one GST invoice, zero follow-ups.</p>
+      <div class="hero-cta">
+        <a class="btn p" href="#catalogue">Browse catalogue →</a>
+        <a class="btn wa" id="waHero" target="_blank" rel="noopener">💬 Chat on WhatsApp</a>
+      </div>
+      <div class="trust">
+        <div><b>400+</b><span>Office clients</span></div>
+        <div><b>24 hrs</b><span>Delivery in city</span></div>
+        <div><b>4.9 ★</b><span>Google rating</span></div>
+        <div><b>12 yrs</b><span>In business</span></div>
+      </div>
+    </div>
+    <div class="hero-card">
+      <h3>⚡ Popular this month</h3>
+      <div class="mini-item"><div class="ic">📓</div><div><b>Premium A5 Notebooks</b><small>Pack of 10 · bulk rate</small></div><div class="pr">₹899</div></div>
+      <div class="mini-item"><div class="ic">🖊️</div><div><b>Branded Pens</b><small>Box of 50 · with your logo</small></div><div class="pr">₹1,250</div></div>
+      <div class="mini-item"><div class="ic">🎁</div><div><b>Diwali Gift Hampers</b><small>50 units · custom packing</small></div><div class="pr">₹24,999</div></div>
+      <div class="total"><span>Next-day delivery</span><span style="color:var(--ok)">Free above ₹2,000</span></div>
+    </div>
+  </div>
+</header>
+
+<section id="services">
+  <div class="wrap">
+    <div class="head"><span class="kick">What we supply</span><h2>Everything your office needs, under one roof</h2><p>One order, one invoice and one delivery slot for all departments.</p></div>
+    <div class="svc">
+      <div class="c"><div class="ic">🖊️</div><h3>Stationery &amp; consumables</h3><p>Notebooks, pens, files, printer paper, cartridges — monthly packs or on-demand.</p></div>
+      <div class="c"><div class="ic">🎁</div><h3>Corporate gifting</h3><p>Branded diaries, pens, bottles and festival hampers with your logo and message.</p></div>
+      <div class="c"><div class="ic">🖨️</div><h3>Printing &amp; branding</h3><p>Visiting cards, letterheads, standees, ID cards and flex banners with quick turnaround.</p></div>
+      <div class="c"><div class="ic">💻</div><h3>IT accessories</h3><p>Keyboards, mouse, cables, hubs and storage from trusted brands at bulk prices.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="catalogue" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <div class="head"><span class="kick">Catalogue</span><h2>Add items to your quote cart</h2><p>Pick quantities and send us the list. We reply on WhatsApp with the final price in minutes.</p></div>
+    <div class="cat-tabs" id="tabs"></div>
+    <div class="products" id="products"></div>
+  </div>
+</section>
+
+<section class="why" id="why">
+  <div class="wrap">
+    <div class="head"><span class="kick">Why offices choose Nova</span><h2>We make procurement simple</h2></div>
+    <div class="why-grid">
+      <div class="w"><div class="n">01</div><h3>Next-day delivery</h3><p>Orders placed before 4 PM reach your office the next working day, free above ₹2,000.</p></div>
+      <div class="w"><div class="n">02</div><h3>GST invoice included</h3><p>Proper GST billing with input credit, so your accounts team is always happy.</p></div>
+      <div class="w"><div class="n">03</div><h3>Dedicated account manager</h3><p>One WhatsApp number for all orders, quotes and replacements. No call centre.</p></div>
+      <div class="w"><div class="n">04</div><h3>Bulk pricing, no haggling</h3><p>Transparent slabs that get better as quantity grows. See live totals in the cart.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="reviews">
+  <div class="wrap">
+    <div class="head"><span class="kick">Reviews</span><h2>What our clients say</h2></div>
+    <div class="revs">
+      <div class="rev"><div class="stars">★★★★★</div><p>"Nova handles all our stationery and gifting needs for 3 branches. Their next-day delivery has never failed in 2 years."</p><div class="who"><i>RK</i><div><b>Rohit Kapoor</b><small>Admin Head, TechSphere</small></div></div></div>
+      <div class="rev"><div class="stars">★★★★★</div><p>"We ordered 250 branded diaries for Diwali. The quality surprised our team and the whole order came in one day early."</p><div class="who"><i>AM</i><div><b>Anita Mehta</b><small>HR, Sunrise Financial</small></div></div></div>
+      <div class="rev"><div class="stars">★★★★★</div><p>"Simple WhatsApp ordering and proper GST bills. I don't have to chase 5 vendors anymore."</p><div class="who"><i>SV</i><div><b>Suresh Verma</b><small>Owner, Verma Traders</small></div></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="contact" style="background:#fff;border-top:1px solid var(--line)">
+  <div class="wrap contact">
+    <div>
+      <span class="kick">Get a quote</span>
+      <h2 style="font-size:clamp(25px,3.4vw,36px);font-weight:830;letter-spacing:-.6px;margin:10px 0 12px">Tell us what your office needs</h2>
+      <p style="color:var(--muted);margin-bottom:22px">Send your requirement and we will reply with a detailed quote and delivery date within 30 minutes during working hours.</p>
+      <div class="panel">
+        <div class="info-box"><div class="ic">📞</div><div><b>Call us</b><span>+91 98809 91294 · Mon–Sat, 9 AM – 8 PM</span></div></div>
+        <div class="info-box"><div class="ic">💬</div><div><b>WhatsApp</b><span>Fastest way to get a quote with your list</span></div></div>
+        <div class="info-box"><div class="ic">📍</div><div><b>Visit us</b><span>#24, MG Road, Bengaluru — 560001</span></div></div>
+        <div class="info-box"><div class="ic">✉️</div><div><b>Email</b><span>sales@novaenterprises.example</span></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <form id="contactForm" novalidate>
+        <div class="field"><label>Your name *</label><input id="cName" placeholder="e.g. Priya Sharma"/><div class="err">Please enter your name.</div></div>
+        <div class="field"><label>Phone / WhatsApp *</label><input id="cPhone" inputmode="numeric" placeholder="10-digit mobile number"/><div class="err">Please enter a valid 10-digit number.</div></div>
+        <div class="field"><label>Company *</label><input id="cCo" placeholder="e.g. Sunrise Financial"/><div class="err">Please enter your company name.</div></div>
+        <div class="field"><label>What do you need?</label><textarea id="cReq" placeholder="e.g. 100 notebooks, 200 pens with logo, monthly stationery for 30 staff"></textarea><div class="err">Please describe your requirement.</div></div>
+        <button class="btn p" style="width:100%" type="submit">Send requirement →</button>
+      </form>
+      <div class="success" id="formSuccess">
+        <div class="tick">✓</div>
+        <h3 style="margin-bottom:6px">Request received!</h3>
+        <p style="color:var(--muted);font-size:14px;margin-bottom:16px">We will call you back within 30 minutes. For an instant reply, send the same on WhatsApp.</p>
+        <a class="btn wa" id="waAfter" target="_blank" rel="noopener">💬 Continue on WhatsApp</a>
+        <br><br><button class="btn g sm" onclick="resetForm()">Send another request</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div><div class="logo" style="color:#fff;margin-bottom:12px"><i>N</i>Nova Enterprises</div><p>Office supplies, corporate gifting and printing for businesses across India since 2014.</p></div>
+      <div><h4>Quick links</h4><a href="#services">Services</a><a href="#catalogue">Catalogue</a><a href="#reviews">Reviews</a><a href="#contact">Contact</a></div>
+      <div><h4>Reach us</h4><p>+91 98809 91294</p><p>sales@novaenterprises.example</p><p>#24, MG Road, Bengaluru 560001</p></div>
+    </div>
+    <div class="foot-b"><span>© 2026 Nova Enterprises. Demo website.</span><span>Built by ASLAM Software Studio</span></div>
+  </div>
+</footer>
+
+<div class="drawer-bg" id="drawerBg" onclick="closeCart()"></div>
+<aside class="drawer" id="drawer" aria-label="Quote cart">
+  <div class="drawer-h"><h3>Your quote cart</h3><button class="x" onclick="closeCart()">✕</button></div>
+  <div class="drawer-b" id="cartBody"></div>
+  <div class="drawer-f">
+    <div class="sum"><span>Subtotal</span><span id="sumSub">₹0</span></div>
+    <div class="sum"><span>GST (18%)</span><span id="sumGst">₹0</span></div>
+    <div class="sum tot"><span>Estimated total</span><span id="sumTot">₹0</span></div>
+    <button class="btn p" style="width:100%" onclick="openCheckout()">Place order →</button>
+  </div>
+</aside>
+
+<div class="modal" id="checkout">
+  <div class="modal-card">
+    <button class="x" onclick="closeCheckout()">✕</button>
+    <h3 style="margin-bottom:4px">Place your order</h3>
+    <p style="color:var(--muted);font-size:13.5px;margin-bottom:18px">Total payable: <b id="coTotal" style="color:var(--ink)">₹0</b> (incl. GST)</p>
+    <form id="orderForm" novalidate>
+      <div class="field"><label>Name *</label><input id="oName" placeholder="Your name"/><div class="err">Please enter your name.</div></div>
+      <div class="field"><label>Phone *</label><input id="oPhone" inputmode="numeric" placeholder="10-digit mobile"/><div class="err">Please enter a valid 10-digit number.</div></div>
+      <div class="field"><label>Delivery address *</label><textarea id="oAddr" placeholder="Office address with pincode"></textarea><div class="err">Please enter your address.</div></div>
+      <div class="field"><label>Payment method</label>
+        <div class="pay-opt" style="margin-top:6px">
+          <label><input type="radio" name="pay" value="UPI" checked/><span>UPI / GPay</span></label>
+          <label><input type="radio" name="pay" value="Card"/><span>Card</span></label>
+          <label><input type="radio" name="pay" value="Pay on delivery"/><span>Pay on delivery</span></label>
+        </div>
+      </div>
+      <button class="btn p" style="width:100%" type="submit" id="payBtn">Pay &amp; place order →</button>
+    </form>
+    <div class="success" id="orderSuccess">
+      <div class="tick">✓</div>
+      <h3 style="margin-bottom:6px">Order placed!</h3>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:6px">Order ID: <b id="ordId" style="color:var(--ink)"></b></p>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:16px">We will deliver by tomorrow evening. A confirmation has been sent on WhatsApp.</p>
+      <a class="btn wa" id="waOrder" target="_blank" rel="noopener">💬 Send order on WhatsApp</a>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var WA = "919880991294";
+  var siteLink = (location.protocol === "file:" ? "https://aslam-software-studio-production.up.railway.app/" : "/") + "?tpl=nova#enquiry";
+  var waBase = "https://wa.me/" + WA + "?text=";
+  function wa(msg){ return waBase + encodeURIComponent(msg); }
+  document.getElementById("waTop").href = wa("Hi Nova Enterprises! I want a quote for office supplies.");
+  document.getElementById("waHero").href = wa("Hi Nova Enterprises! I want a free quote for my office supplies.");
+  document.getElementById("waAfter").href = wa("Hi Nova Enterprises! I just submitted a requirement on your website. Please send me a quote.");
+
+  var PRODUCTS = [
+    {id:"nb", cat:"Stationery", name:"Premium A5 Notebooks", emoji:"📓", price:899, unit:"pack of 10"},
+    {id:"pn", cat:"Stationery", name:"Gel Pens (Blue)", emoji:"🖊️", price:240, unit:"box of 20"},
+    {id:"fl", cat:"Stationery", name:"Document Files", emoji:"📁", price:360, unit:"pack of 12"},
+    {id:"pp", cat:"Stationery", name:"A4 Printer Paper", emoji:"📄", price:310, unit:"500 sheets"},
+    {id:"bp", cat:"Gifting", name:"Branded Pens with Logo", emoji:"🖋️", price:1250, unit:"box of 50"},
+    {id:"dy", cat:"Gifting", name:"Custom Diaries", emoji:"📔", price:2400, unit:"box of 20"},
+    {id:"hm", cat:"Gifting", name:"Festival Gift Hampers", emoji:"🎁", price:4990, unit:"10 hampers"},
+    {id:"bt", cat:"Gifting", name:"Steel Water Bottles", emoji:"🍶", price:3200, unit:"pack of 10"},
+    {id:"vc", cat:"Printing", name:"Visiting Cards", emoji:"🪪", price:450, unit:"500 cards"},
+    {id:"lh", cat:"Printing", name:"Letterheads", emoji:"📝", price:780, unit:"500 sheets"},
+    {id:"bn", cat:"Printing", name:"Flex Banner", emoji:"🎯", price:650, unit:"6x3 ft"},
+    {id:"id", cat:"Printing", name:"ID Cards with Lanyard", emoji:"🪪", price:900, unit:"50 cards"},
+    {id:"kb", cat:"IT Accessories", name:"Wireless Mouse", emoji:"🖱️", price:549, unit:"1 unit"},
+    {id:"us", cat:"IT Accessories", name:"USB-C Hub", emoji:"🔌", price:1290, unit:"1 unit"},
+    {id:"cb", cat:"IT Accessories", name:"HDMI Cable 2m", emoji:"🔗", price:299, unit:"1 unit"},
+    {id:"pd", cat:"IT Accessories", name:"Laptop Stand", emoji:"💻", price:899, unit:"1 unit"}
+  ];
+  var CATS = ["All","Stationery","Gifting","Printing","IT Accessories"];
+  var activeCat = "All";
+  var cart = {};
+
+  var tabsEl = document.getElementById("tabs"), prodEl = document.getElementById("products");
+  function paintTabs(){
+    tabsEl.innerHTML = CATS.map(function(c){ return "<button class='tab" + (c===activeCat?" on":"") + "' data-cat='" + c + "'>" + c + "</button>"; }).join("");
+  }
+  function paintProducts(){
+    var list = PRODUCTS.filter(function(p){ return activeCat === "All" || p.cat === activeCat; });
+    prodEl.innerHTML = list.map(function(p){
+      return "<div class='prod'><div class='pic'>" + p.emoji + "</div><div class='bd'><small>" + p.cat + "</small><h4>" + p.name + "</h4>" +
+        "<div class='row'><div class='price'>₹" + p.price.toLocaleString("en-IN") + " <small>/ " + p.unit + "</small></div>" +
+        "<button class='add' data-add='" + p.id + "'>+ Add</button></div></div></div>";
+    }).join("");
+  }
+  tabsEl.addEventListener("click", function(e){ var t = e.target.closest(".tab"); if(!t) return; activeCat = t.dataset.cat; paintTabs(); paintProducts(); });
+  prodEl.addEventListener("click", function(e){ var b = e.target.closest("[data-add]"); if(!b) return; addToCart(b.dataset.add); });
+
+  function fmt(n){ return "₹" + Math.round(n).toLocaleString("en-IN"); }
+  function totals(){
+    var sub = 0; Object.keys(cart).forEach(function(id){ var p = PRODUCTS.filter(function(x){return x.id===id;})[0]; sub += p.price * cart[id]; });
+    var gst = sub * 0.18; return { sub: sub, gst: gst, tot: sub + gst };
+  }
+  function count(){ var n = 0; Object.keys(cart).forEach(function(k){ n += cart[k]; }); return n; }
+  function addToCart(id){
+    cart[id] = (cart[id] || 0) + 1;
+    document.getElementById("cartCount").textContent = count();
+    toast("Added to quote cart");
+    if (!document.getElementById("drawer").classList.contains("on")) { /* stay on page */ }
+    paintCart();
+  }
+  function paintCart(){
+    var body = document.getElementById("cartBody");
+    var ids = Object.keys(cart);
+    if (!ids.length){ body.innerHTML = "<div class='empty'>Your quote cart is empty.<br>Add items from the catalogue.</div>"; }
+    else {
+      body.innerHTML = ids.map(function(id){
+        var p = PRODUCTS.filter(function(x){return x.id===id;})[0];
+        return "<div class='ci'><div class='th'>" + p.emoji + "</div><div><b>" + p.name + "</b><small>" + fmt(p.price) + " · " + p.unit + "</small></div>" +
+          "<div class='qty'><button data-dec='" + id + "'>−</button><span>" + cart[id] + "</span><button data-inc='" + id + "'>+</button></div></div>";
+      }).join("");
+    }
+    var t = totals();
+    document.getElementById("sumSub").textContent = fmt(t.sub);
+    document.getElementById("sumGst").textContent = fmt(t.gst);
+    document.getElementById("sumTot").textContent = fmt(t.tot);
+    document.getElementById("cartCount").textContent = count();
+  }
+  document.getElementById("cartBody").addEventListener("click", function(e){
+    var inc = e.target.closest("[data-inc]"), dec = e.target.closest("[data-dec]");
+    if (inc){ cart[inc.dataset.inc]++; paintCart(); }
+    if (dec){ var id = dec.dataset.dec; cart[id]--; if (cart[id] <= 0) delete cart[id]; paintCart(); }
+  });
+  window.openCart = function(){ paintCart(); document.getElementById("drawer").classList.add("on"); document.getElementById("drawerBg").classList.add("on"); };
+  window.closeCart = function(){ document.getElementById("drawer").classList.remove("on"); document.getElementById("drawerBg").classList.remove("on"); };
+  window.openCheckout = function(){
+    if (!Object.keys(cart).length){ toast("Add at least one item first"); return; }
+    closeCart();
+    document.getElementById("coTotal").textContent = fmt(totals().tot);
+    document.getElementById("orderForm").style.display = "";
+    document.getElementById("orderSuccess").classList.remove("on");
+    document.getElementById("checkout").classList.add("on");
+  };
+  window.closeCheckout = function(){ document.getElementById("checkout").classList.remove("on"); };
+
+  function bad(id, on){ document.getElementById(id).parentElement.classList.toggle("bad", on); }
+  document.getElementById("orderForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = document.getElementById("oName").value.trim();
+    var phone = document.getElementById("oPhone").value.replace(/\D/g,"");
+    var addr = document.getElementById("oAddr").value.trim();
+    var ok = true;
+    if (!name){ bad("oName", true); ok = false; } else bad("oName", false);
+    if (phone.length < 10){ bad("oPhone", true); ok = false; } else bad("oPhone", false);
+    if (!addr){ bad("oAddr", true); ok = false; } else bad("oAddr", false);
+    if (!ok) return;
+    var pay = (document.querySelector("input[name=pay]:checked") || {}).value || "UPI";
+    var btn = document.getElementById("payBtn");
+    btn.textContent = "Processing " + pay + " payment…"; btn.disabled = true;
+    setTimeout(function(){
+      btn.textContent = "Pay & place order →"; btn.disabled = false;
+      var oid = "NV-" + Math.floor(100000 + Math.random()*900000);
+      document.getElementById("ordId").textContent = oid;
+      var lines = Object.keys(cart).map(function(id){ var p = PRODUCTS.filter(function(x){return x.id===id;})[0]; return "- " + p.name + " x" + cart[id]; }).join("\n");
+      document.getElementById("waOrder").href = wa("Hi Nova Enterprises! I placed order " + oid + " (" + pay + ").\n" + lines + "\nTotal: " + fmt(totals().tot) + "\nName: " + name + "\nAddress: " + addr);
+      document.getElementById("orderForm").style.display = "none";
+      document.getElementById("orderSuccess").classList.add("on");
+      cart = {}; paintCart();
+    }, 900);
+  });
+
+  document.getElementById("contactForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = document.getElementById("cName").value.trim();
+    var phone = document.getElementById("cPhone").value.replace(/\D/g,"");
+    var co = document.getElementById("cCo").value.trim();
+    var req = document.getElementById("cReq").value.trim();
+    var ok = true;
+    if (!name){ bad("cName", true); ok = false; } else bad("cName", false);
+    if (phone.length < 10){ bad("cPhone", true); ok = false; } else bad("cPhone", false);
+    if (!co){ bad("cCo", true); ok = false; } else bad("cCo", false);
+    if (!req){ bad("cReq", true); ok = false; } else bad("cReq", false);
+    if (!ok) return;
+    document.getElementById("contactForm").style.display = "none";
+    document.getElementById("formSuccess").classList.add("on");
+    document.getElementById("waAfter").href = wa("Hi Nova Enterprises! I am " + name + " from " + co + ". Requirement: " + req + ". Please send a quote.");
+  });
+  window.resetForm = function(){ document.getElementById("contactForm").reset(); document.getElementById("contactForm").style.display = ""; document.getElementById("formSuccess").classList.remove("on"); };
+
+  var toastT;
+  function toast(msg){
+    var el = document.getElementById("toast"); el.textContent = msg; el.classList.add("on");
+    clearTimeout(toastT); toastT = setTimeout(function(){ el.classList.remove("on"); }, 1800);
+  }
+  document.querySelectorAll(".demo-ribbon").forEach(function(a){ if (a.getAttribute("href").indexOf("?tpl") >= 0) a.href = siteLink; });
+
+  paintTabs(); paintProducts(); paintCart();
+})();
+</script>
+</body>
+</html>

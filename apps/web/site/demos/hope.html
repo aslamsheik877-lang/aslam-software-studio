@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Hope Foundation — Education &amp; Meals for Every Child</title>
+<style>
+:root{--teal:#134e4a;--teal2:#0d9488;--green:#86efac;--yellow:#fde047;--ink:#0f2a26;--muted:#5a766f;--bg:#f4faf7;--card:#fff;--line:#d7ebe2;--ok:#16a34a}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55;padding-top:42px}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.wrap{width:min(1140px,92%);margin:0 auto}
+.demo-ribbon{position:fixed;top:0;left:0;right:0;z-index:100;height:42px;display:flex;align-items:center;justify-content:center;gap:12px;background:#0b2e2a;color:#d1fae5;font-size:13px;padding:0 10px;text-align:center}
+.demo-ribbon b{color:var(--yellow)}
+.demo-ribbon span{color:#86efac;font-weight:700}
+nav{position:sticky;top:42px;z-index:50;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;height:70px;gap:14px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:850;font-size:19px}
+.logo i{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--teal),var(--teal2));display:grid;place-items:center;font-style:normal;font-size:18px}
+.links{display:flex;gap:24px;font-size:14.5px;font-weight:650;color:#2d4f48}
+.links a:hover{color:var(--teal2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 22px;font-weight:750;font-size:14.5px;transition:.2s}
+.btn.p{background:var(--teal);color:#fff;box-shadow:0 8px 22px rgba(19,78,74,.28)}
+.btn.p:hover{background:#115e59;transform:translateY(-1px)}
+.btn.y{background:var(--yellow);color:#3a2d00;font-weight:800;box-shadow:0 8px 22px rgba(253,224,71,.35)}
+.btn.y:hover{transform:translateY(-1px)}
+.btn.g{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.g:hover{border-color:var(--teal2);color:var(--teal2)}
+.btn.wa{background:#22c55e;color:#052e16}
+.btn.sm{padding:9px 15px;font-size:13px;border-radius:10px}
+.hero{padding:70px 0 64px;background:linear-gradient(135deg,#e7fbf1 0%,#f4faf7 50%,#fefce8 100%);position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;width:480px;height:480px;border-radius:50%;background:radial-gradient(circle,rgba(13,148,136,.18),transparent 65%);top:-160px;right:-120px}
+.hero-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:42px;align-items:center;position:relative;z-index:2}
+.kick{display:inline-flex;align-items:center;gap:7px;background:#ccfbf1;color:#0f766e;font-weight:750;font-size:12px;letter-spacing:1.4px;text-transform:uppercase;padding:6px 14px;border-radius:99px;margin-bottom:16px}
+h1{font-size:clamp(32px,4.8vw,54px);line-height:1.06;letter-spacing:-1.2px;font-weight:880;margin-bottom:16px}
+h1 span{color:var(--teal2)}
+.lead{color:var(--muted);font-size:17px;margin-bottom:26px;max-width:520px}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:28px}
+.impact{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.imp{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;text-align:center}
+.imp b{display:block;font-size:30px;font-weight:880;color:var(--teal)}
+.imp span{font-size:13px;color:var(--muted)}
+.donate-card{background:#fff;border:1px solid var(--line);border-radius:24px;padding:26px;box-shadow:0 24px 60px rgba(19,78,74,.13)}
+.donate-card h3{font-size:18px;margin-bottom:4px}
+.donate-card p{font-size:13.5px;color:var(--muted);margin-bottom:14px}
+.amt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.amt{border:1.5px solid var(--line);background:#f8fdfb;border-radius:12px;padding:11px 6px;text-align:center;font-weight:800;font-size:15px;color:var(--teal)}
+.amt.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.amt small{display:block;font-size:11px;font-weight:600;opacity:.8}
+.impact-line{background:#f0fdf4;border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:13px;color:#166534;margin-bottom:14px}
+.impact-line b{color:var(--teal)}
+section{padding:72px 0}
+.head{text-align:center;max-width:640px;margin:0 auto 38px}
+.head .kick{margin-bottom:8px}
+.head h2{font-size:clamp(26px,3.6vw,38px);font-weight:860;letter-spacing:-.7px;margin-bottom:10px}
+.head p{color:var(--muted)}
+.mission{display:grid;grid-template-columns:1.05fr .95fr;gap:38px;align-items:center}
+.mission h2{font-size:clamp(26px,3.6vw,38px);font-weight:860;letter-spacing:-.7px;margin:8px 0 14px}
+.mission p{color:var(--muted);font-size:15px;margin-bottom:14px}
+.mission .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mission .tiles .t{border-radius:20px;aspect-ratio:1/1.05;display:grid;place-items:center;font-size:56px;border:1px solid var(--line);background:linear-gradient(145deg,#e7fbf1,#fefce8);position:relative}
+.mission .tiles .t small{position:absolute;bottom:11px;left:0;right:0;text-align:center;font-size:12px;color:#2d4f48;font-weight:650}
+.mission .tiles .t:nth-child(2){margin-top:22px}
+.stories{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.story{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.story .pic{height:120px;display:grid;place-items:center;font-size:52px;background:linear-gradient(135deg,#ccfbf1,#fef9c3)}
+.story .bd{padding:20px;display:flex;flex-direction:column;flex:1}
+.story .tag{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--teal2);font-weight:800;margin-bottom:4px}
+.story h3{font-size:17px;margin-bottom:6px}
+.story p{font-size:13.5px;color:var(--muted);margin-bottom:12px;flex:1}
+.story .done{font-size:12.5px;color:var(--ok);font-weight:750}
+.gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.gallery .g{aspect-ratio:4/3;border-radius:18px;background:linear-gradient(145deg,#ccfbf1,#fef9c3);display:grid;place-items:center;font-size:44px;border:1px solid var(--line);transition:.22s}
+.gallery .g:hover{transform:scale(1.03)}
+.vol{background:linear-gradient(160deg,#e7fbf1,#f4faf7);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.vol-grid{display:grid;grid-template-columns:1fr 1.05fr;gap:34px;align-items:start}
+.vpoints{display:flex;flex-direction:column;gap:15px;margin-top:18px}
+.vp{display:flex;gap:12px}
+.vp i{width:38px;height:38px;border-radius:11px;background:#ccfbf1;color:var(--teal);display:grid;place-items:center;font-style:normal;flex:0 0 auto}
+.vp b{display:block;font-size:15px}
+.vp span{font-size:13.5px;color:var(--muted)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px;box-shadow:0 16px 40px rgba(19,78,74,.08)}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12.5px;font-weight:750;color:#2d4f48;margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;border:1.5px solid var(--line);border-radius:11px;padding:11px 13px;font-size:14.5px;font-family:inherit;background:#f8fdfb;outline:none;color:var(--ink)}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--teal2);background:#fff}
+.field textarea{min-height:70px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.err{color:#dc2626;font-size:12.5px;margin-top:4px;display:none}
+.field.bad input,.field.bad select,.field.bad textarea{border-color:#dc2626}
+.field.bad .err{display:block}
+.pay-opt{display:flex;gap:8px;margin-bottom:14px}
+.pay-opt label{flex:1;border:1.5px solid var(--line);border-radius:11px;padding:9px;font-size:12.5px;font-weight:750;text-align:center;cursor:pointer;margin:0;color:var(--ink)}
+.pay-opt input{display:none}
+.pay-opt label:has(input:checked){border-color:var(--teal2);background:#e7fbf1;color:var(--teal)}
+.success{display:none;text-align:center;padding:16px 0}
+.success.on{display:block}
+.tick{width:62px;height:62px;border-radius:50%;background:#dcfce7;color:var(--ok);display:grid;place-items:center;font-size:29px;margin:0 auto 14px}
+footer{padding:34px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:var(--teal);color:#fff;padding:11px 20px;border-radius:12px;font-size:13.5px;font-weight:650;z-index:400;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:920px){.hero-grid,.mission,.vol-grid{grid-template-columns:1fr}.links{display:none}.impact{grid-template-columns:repeat(2,1fr)}.stories{grid-template-columns:1fr}.gallery{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<a class="demo-ribbon" href="/?tpl=hope#enquiry"><b>✦ Live demo</b> by ASLAM Software Studio <span>Get this website for your business →</span></a>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="#top"><i>💚</i>Hope Foundation</a>
+    <div class="links"><a href="#impact">Impact</a><a href="#mission">Mission</a><a href="#stories">Stories</a><a href="#volunteer">Volunteer</a><a href="#donate">Donate</a></div>
+    <div style="display:flex;gap:8px">
+      <a class="btn g sm" id="waTop" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="btn y sm" href="#donate">❤ Donate now</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="kick">💚 Registered NGO · 80G tax benefit · Since 2014</span>
+      <h1>Every child deserves <span>a school bag and a full meal.</span></h1>
+      <p class="lead">We run free evening classes, daily meals and school kits for children from low-income families across Bengaluru. 100% of your donation reaches the field.</p>
+      <div class="hero-cta">
+        <a class="btn y" href="#donate">Donate now →</a>
+        <a class="btn g" href="#volunteer">Join as volunteer</a>
+      </div>
+      <div class="impact">
+        <div class="imp"><b>2,400+</b><span>Children supported</span></div>
+        <div class="imp"><b>18</b><span>Learning centres</span></div>
+        <div class="imp"><b>1.2 L+</b><span>Meals served</span></div>
+        <div class="imp"><b>86%</b><span>Regular attendance</span></div>
+      </div>
+    </div>
+    <div class="donate-card" id="donateTop">
+      <h3>Make a difference today</h3>
+      <p>Choose an amount. Every rupee is tracked and reported monthly.</p>
+      <div class="amt-grid" id="amtGridTop"></div>
+      <div class="impact-line" id="impactTop">₹500 = <b>12 nutritious meals</b> for children at our centres.</div>
+      <a class="btn y" style="width:100%" href="#donate">Continue to donate →</a>
+      <p style="font-size:12px;margin:10px 0 0;text-align:center">🔒 Secure UPI / card payment · Instant 80G receipt</p>
+    </div>
+  </div>
+</header>
+
+<section id="impact" style="padding-top:56px">
+  <div class="wrap">
+    <div class="head"><span class="kick">Where your money goes</span><h2>Small amounts, big change</h2><p>We keep overheads under 8% so most of your donation goes straight to children.</p></div>
+    <div class="impact" style="grid-template-columns:repeat(3,1fr)">
+      <div class="imp"><b style="font-size:34px">₹500</b><span>Feeds a child for 2 weeks — 12 hot meals</span></div>
+      <div class="imp"><b style="font-size:34px">₹1,500</b><span>A full school kit: bag, books, uniform &amp; shoes</span></div>
+      <div class="imp"><b style="font-size:34px">₹5,000</b><span>Supports one child's classes &amp; meals for 3 months</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="mission" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap mission">
+    <div>
+      <span class="kick">Our mission</span>
+      <h2>Breaking the cycle of poverty through education</h2>
+      <p>Hope Foundation started in 2014 when five friends began teaching 12 children under a tree in Shivajinagar. Today we run 18 learning centres with trained teachers, nutrition support and family counselling.</p>
+      <p>We believe no child should drop out because of money, hunger or lack of guidance. Our promise is simple: if a child comes regularly, we stand with them till they finish school.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+        <a class="btn p sm" href="#stories">Read our stories</a>
+        <a class="btn g sm" id="waMission" target="_blank" rel="noopener">💬 Talk to our team</a>
+      </div>
+    </div>
+    <div class="tiles">
+      <div class="t">📚<small>Free evening classes</small></div>
+      <div class="t">🍛<small>Daily hot meals</small></div>
+      <div class="t">🎒<small>School kits</small></div>
+      <div class="t">👩‍🏫<small>Trained teachers</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="stories">
+  <div class="wrap">
+    <div class="head"><span class="kick">Real stories</span><h2>Children whose lives changed</h2><p>Names changed to protect privacy. All stories are shared with family consent.</p></div>
+    <div class="stories">
+      <div class="story"><div class="pic">👧</div><div class="bd"><div class="tag">Education</div><h3>Meera, age 12</h3><p>"I used to skip school to help at home. Now I attend evening classes every day and stood first in my class test."</p><div class="done">✓ In school for 3 years now</div></div></div>
+      <div class="story"><div class="pic">👦</div><div class="bd"><div class="tag">Nutrition</div><h3>Arjun, age 9</h3><p>"The hot meal at the centre is the reason I come every day. I want to become a teacher when I grow up."</p><div class="done">✓ Healthy weight, 95% attendance</div></div></div>
+      <div class="story"><div class="pic">👩‍🎓</div><div class="bd"><div class="tag">College</div><h3>Kavya, age 19</h3><p>"Hope Foundation paid my school fees and coaching. Today I'm in the first year of my B.Com degree."</p><div class="done">✓ First in family to attend college</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="head"><span class="kick">Gallery</span><h2>Moments from our centres</h2></div>
+    <div class="gallery">
+      <div class="g">📚</div><div class="g">🍛</div><div class="g">🎨</div><div class="g">⚽</div>
+      <div class="g">🎒</div><div class="g">🧮</div><div class="g">🎵</div><div class="g">🌱</div>
+    </div>
+  </div>
+</section>
+
+<section class="vol" id="volunteer">
+  <div class="wrap vol-grid">
+    <div>
+      <span class="kick">Get involved</span>
+      <h2 style="font-size:clamp(26px,3.6vw,38px);font-weight:860;letter-spacing:-.7px;margin:8px 0 12px">Become a volunteer</h2>
+      <p style="color:var(--muted)">Teach for 2 hours a week, help with events, or use your skills (design, accounts, photography) for good. We'll train and support you.</p>
+      <div class="vpoints">
+        <div class="vp"><i>📖</i><div><b>Weekend teaching</b><span>Teach maths, English or computers at a nearby centre.</span></div></div>
+        <div class="vp"><i>🎁</i><div><b>Donation drives</b><span>Help collect books, uniforms and festival kits.</span></div></div>
+        <div class="vp"><i>📸</i><div><b>Skill-based volunteering</b><span>Design, content, accounts or event support from home.</span></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <form id="volForm" novalidate>
+        <div class="field"><label>Your name *</label><input id="vName" placeholder="e.g. Aditi Rao"/><div class="err">Please enter your name.</div></div>
+        <div class="field"><label>Mobile number *</label><input id="vPhone" inputmode="numeric" placeholder="10-digit mobile number"/><div class="err">Please enter a valid 10-digit number.</div></div>
+        <div class="two">
+          <div class="field"><label>I want to help with *</label><select id="vRole"><option value="">Select</option><option>Weekend teaching</option><option>Donation drives</option><option>Design / content</option><option>Accounts / admin</option><option>Photography / events</option></select><div class="err">Please pick an option.</div></div>
+          <div class="field"><label>Availability</label><select id="vTime"><option>Weekends</option><option>Weekday evenings</option><option>Flexible / from home</option></select></div>
+        </div>
+        <div class="field"><label>Why do you want to join? (optional)</label><textarea id="vNote" placeholder="Tell us a little about yourself"></textarea></div>
+        <button class="btn p" style="width:100%" type="submit">Join as volunteer →</button>
+      </form>
+      <div class="success" id="volSuccess">
+        <div class="tick">✓</div>
+        <h3 style="margin-bottom:6px">Welcome to the team! 💚</h3>
+        <p style="color:var(--muted);font-size:14px;margin-bottom:4px" id="volSum"></p>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Volunteer ID: <b id="volId" style="color:var(--teal)"></b> · Our coordinator will call you within 2 days.</p>
+        <a class="btn wa" id="waVol" target="_blank" rel="noopener">💬 Send details on WhatsApp</a>
+        <br><br><button class="btn g sm" onclick="resetVol()">Register another volunteer</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="donate">
+  <div class="wrap" style="max-width:720px">
+    <div class="head"><span class="kick">Donate</span><h2>Your donation changes a life</h2><p>All donations are eligible for 80G tax exemption. You get an instant digital receipt.</p></div>
+    <div class="panel">
+      <form id="donForm" novalidate>
+        <div class="field"><label>Choose amount *</label>
+          <div class="amt-grid" id="amtGrid"></div>
+          <input id="dCustom" type="number" inputmode="numeric" placeholder="Or enter custom amount (₹)" style="margin-top:8px"/>
+        </div>
+        <div class="impact-line" id="impactLine">₹500 = <b>12 nutritious meals</b> for children at our centres.</div>
+        <div class="two">
+          <div class="field"><label>Your name *</label><input id="dName" placeholder="e.g. Rohit Sharma"/><div class="err">Please enter your name.</div></div>
+          <div class="field"><label>Mobile number *</label><input id="dPhone" inputmode="numeric" placeholder="10-digit mobile number"/><div class="err">Please enter a valid 10-digit number.</div></div>
+        </div>
+        <div class="field"><label>Email (for 80G receipt)</label><input id="dEmail" placeholder="you@email.com"/></div>
+        <div class="field"><label>Payment method</label>
+          <div class="pay-opt"><label><input type="radio" name="pay" value="UPI" checked/><span>UPI / GPay / PhonePe</span></label><label><input type="radio" name="pay" value="Card"/><span>Card</span></label><label><input type="radio" name="pay" value="Netbanking"/><span>Netbanking</span></label></div>
+        </div>
+        <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted);margin-bottom:14px"><input type="checkbox" id="dMonthly" style="margin-top:3px"/> Make this a monthly donation (cancel anytime)</label>
+        <button class="btn y" style="width:100%" type="submit" id="donBtn">Donate <span id="donAmtBtn">₹500</span> securely →</button>
+      </form>
+      <div class="success" id="donSuccess">
+        <div class="tick">✓</div>
+        <h3 style="margin-bottom:6px">Thank you for your kindness! 💚</h3>
+        <p style="color:var(--muted);font-size:14px;margin-bottom:4px" id="donSum"></p>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Receipt No: <b id="donId" style="color:var(--teal)"></b> · 80G receipt sent to your email.</p>
+        <a class="btn wa" id="waDon" target="_blank" rel="noopener">💬 Share on WhatsApp</a>
+        <br><br><button class="btn g sm" onclick="resetDon()">Donate again</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="wrap"><span>© 2026 Hope Foundation. Demo website. NGO registration: DIT(E)/80G/1234/2014.</span><span>Built by ASLAM Software Studio</span></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var WA = "919880991294";
+  function wa(m){ return "https://wa.me/" + WA + "?text=" + encodeURIComponent(m); }
+  document.getElementById("waTop").href = wa("Hi Hope Foundation! I want to support your work.");
+  function setWaLinks(){
+    var m = document.getElementById("waMission"); if (m) m.href = wa("Hi Hope Foundation! I have a question about your work.");
+  }
+  setWaLinks();
+  if (location.protocol !== "file:") document.querySelector(".demo-ribbon").href = "/?tpl=hope#enquiry";
+
+  var AMOUNTS = [[300,"6 meals"],[500,"12 meals"],[1000,"1 school kit"],[1500,"Full school kit"],[3000,"1 month of classes"],[5000,"3 months support"]];
+  function impactText(n){
+    if (n < 100) return "Every rupee helps. ₹" + n + " will go towards meals and school supplies.";
+    if (n < 500) return "₹" + n + " = <b>" + Math.floor(n/40) + " nutritious meals</b> for children at our centres.";
+    if (n < 1500) return "₹" + n + " = <b>" + Math.floor(n/40) + " nutritious meals</b> (" + Math.floor(n/500) + " weeks of food for a child).";
+    if (n < 5000) return "₹" + n + " = <b>" + Math.floor(n/1500) + " full school kit" + (Math.floor(n/1500) > 1 ? "s" : "") + "</b> — bag, books, uniform &amp; shoes.";
+    return "₹" + n + " = <b>" + (n/5000).toFixed(1).replace(/\.0$/,"") + " children supported</b> with classes &amp; meals for 3 months.";
+  }
+  var amount = 500;
+  function paintAmounts(){
+    var html = AMOUNTS.map(function(a){ return "<button type='button' class='amt" + (amount===a[0]?" on":"") + "' data-a='" + a[0] + "'>₹" + a[0].toLocaleString("en-IN") + "<small>" + a[1] + "</small></button>"; }).join("");
+    document.getElementById("amtGrid").innerHTML = html;
+    document.getElementById("amtGridTop").innerHTML = html;
+    document.getElementById("impactLine").innerHTML = impactText(amount);
+    document.getElementById("impactTop").innerHTML = impactText(amount);
+    document.getElementById("donAmtBtn").textContent = "₹" + amount.toLocaleString("en-IN");
+    document.querySelectorAll("#amtGrid .amt").forEach(function(b){ b.classList.toggle("on", Number(b.dataset.a) === amount); });
+    document.querySelectorAll("#amtGridTop .amt").forEach(function(b){ b.classList.toggle("on", Number(b.dataset.a) === amount); });
+  }
+  function bindAmounts(el){
+    el.addEventListener("click", function(e){
+      var b = e.target.closest(".amt"); if(!b) return;
+      amount = Number(b.dataset.a);
+      document.getElementById("dCustom").value = "";
+      paintAmounts();
+    });
+  }
+  bindAmounts(document.getElementById("amtGrid"));
+  bindAmounts(document.getElementById("amtGridTop"));
+  document.getElementById("dCustom").addEventListener("input", function(e){
+    var v = Number(e.target.value);
+    if (v > 0){ amount = Math.min(1000000, Math.round(v)); }
+    else amount = 500;
+    paintAmounts();
+  });
+  paintAmounts();
+
+  function bad(id, on){ document.getElementById(id).parentElement.classList.toggle("bad", on); }
+  document.getElementById("volForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = document.getElementById("vName").value.trim(), phone = document.getElementById("vPhone").value.replace(/\D/g,"");
+    var role = document.getElementById("vRole").value, time = document.getElementById("vTime").value, note = document.getElementById("vNote").value.trim();
+    var ok = true;
+    if (!name){ bad("vName", true); ok = false; } else bad("vName", false);
+    if (phone.length < 10){ bad("vPhone", true); ok = false; } else bad("vPhone", false);
+    if (!role){ bad("vRole", true); ok = false; } else bad("vRole", false);
+    if (!ok) return;
+    var id = "VOL-" + Math.floor(10000 + Math.random()*90000);
+    document.getElementById("volId").textContent = id;
+    document.getElementById("volSum").textContent = role + " · " + time + " · Callback on " + phone;
+    document.getElementById("waVol").href = wa("Hi Hope Foundation! I want to volunteer.\nID: " + id + "\nName: " + name + "\nRole: " + role + "\nAvailability: " + time + (note ? "\nAbout me: " + note : ""));
+    document.getElementById("volForm").style.display = "none";
+    document.getElementById("volSuccess").classList.add("on");
+  });
+  window.resetVol = function(){ document.getElementById("volForm").reset(); document.getElementById("volForm").style.display = ""; document.getElementById("volSuccess").classList.remove("on"); };
+
+  document.getElementById("donForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = document.getElementById("dName").value.trim(), phone = document.getElementById("dPhone").value.replace(/\D/g,"");
+    var email = document.getElementById("dEmail").value.trim();
+    var ok = true;
+    if (!name){ bad("dName", true); ok = false; } else bad("dName", false);
+    if (phone.length < 10){ bad("dPhone", true); ok = false; } else bad("dPhone", false);
+    if (!ok) return;
+    if (amount < 10){ toast("Minimum donation is ₹10"); return; }
+    var pay = (document.querySelector("input[name=pay]:checked") || {}).value || "UPI";
+    var monthly = document.getElementById("dMonthly").checked;
+    var btn = document.getElementById("donBtn"); btn.disabled = true; btn.textContent = "Processing " + pay + " payment…";
+    setTimeout(function(){
+      btn.disabled = false; btn.textContent = "Donate ₹" + amount.toLocaleString("en-IN") + " securely →";
+      var id = "HF-" + Math.floor(100000 + Math.random()*900000);
+      document.getElementById("donId").textContent = id;
+      document.getElementById("donSum").textContent = "₹" + amount.toLocaleString("en-IN") + (monthly ? " monthly" : "") + " donated via " + pay + " · " + impactText(amount).replace(/<[^>]+>/g,"") + (email ? " · Receipt sent to " + email : "");
+      document.getElementById("waDon").href = wa("I just donated ₹" + amount.toLocaleString("en-IN") + " to Hope Foundation (Receipt " + id + "). " + impactText(amount).replace(/<[^>]+>/g,"") + " Please support too!");
+      document.getElementById("donForm").style.display = "none";
+      document.getElementById("donSuccess").classList.add("on");
+    }, 950);
+  });
+  window.resetDon = function(){ document.getElementById("donForm").reset(); amount = 500; paintAmounts(); document.getElementById("donForm").style.display = ""; document.getElementById("donSuccess").classList.remove("on"); };
+
+  var toastT;
+  function toast(m){ var el = document.getElementById("toast"); el.textContent = m; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function(){ el.classList.remove("on"); }, 1800); }
+})();
+</script>
+</body>
+</html>

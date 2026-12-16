@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Sharma Dental Clinic — Book Your Appointment Online</title>
+<style>
+:root{--teal:#0d9488;--teal2:#14b8a6;--cyan:#67e8f9;--ink:#0f2b2b;--muted:#5a7676;--bg:#f3fbfa;--card:#fff;--line:#d9efec;--ok:#16a34a}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55;padding-top:42px}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.wrap{width:min(1120px,92%);margin:0 auto}
+.demo-ribbon{position:fixed;top:0;left:0;right:0;z-index:100;height:42px;display:flex;align-items:center;justify-content:center;gap:12px;background:#042f2e;color:#ccfbf1;font-size:13px;padding:0 10px;text-align:center}
+.demo-ribbon b{color:#67e8f9}
+.demo-ribbon span{color:#5eead4;font-weight:700}
+nav{position:sticky;top:42px;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;height:70px;gap:14px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px}
+.logo i{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--teal),var(--teal2));display:grid;place-items:center;font-style:normal;font-size:19px}
+.links{display:flex;gap:24px;font-size:14.5px;font-weight:600;color:#2f5454}
+.links a:hover{color:var(--teal)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 20px;font-weight:700;font-size:14.5px;transition:.2s}
+.btn.p{background:var(--teal);color:#fff;box-shadow:0 8px 22px rgba(13,148,136,.28)}
+.btn.p:hover{background:#0f766e;transform:translateY(-1px)}
+.btn.g{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.g:hover{border-color:var(--teal);color:var(--teal)}
+.btn.wa{background:#22c55e;color:#052e16}
+.btn.sm{padding:9px 15px;font-size:13.5px;border-radius:10px}
+.hero{background:linear-gradient(135deg,#e6fffa 0%,#f3fbfa 50%,#e0f7fa 100%);padding:72px 0 60px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;width:460px;height:460px;border-radius:50%;background:radial-gradient(circle,rgba(13,148,136,.18),transparent 65%);top:-140px;right:-100px}
+.hero-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:42px;align-items:center;position:relative;z-index:2}
+.kick{display:inline-flex;align-items:center;gap:7px;background:#ccfbf1;color:#0f766e;font-weight:700;font-size:12.5px;letter-spacing:1.2px;text-transform:uppercase;padding:6px 13px;border-radius:99px;margin-bottom:16px}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.08;letter-spacing:-1.1px;font-weight:850;margin-bottom:16px}
+h1 span{color:var(--teal)}
+.lead{color:var(--muted);font-size:17px;margin-bottom:26px;max-width:520px}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:26px}
+.trust{display:flex;gap:28px;flex-wrap:wrap}
+.trust b{display:block;font-size:22px;font-weight:850}
+.trust span{font-size:13px;color:var(--muted)}
+.smile{background:#fff;border-radius:24px;padding:26px;border:1px solid var(--line);box-shadow:0 24px 60px rgba(13,148,136,.14)}
+.smile h3{font-size:16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.smile h3 span{font-size:12px;background:#dcfce7;color:#166534;padding:3px 10px;border-radius:99px}
+.smile .row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.smile .row:last-child{border:0}
+.smile .ic{width:40px;height:40px;border-radius:11px;background:#e6fffa;display:grid;place-items:center;font-size:19px;flex:0 0 auto}
+.smile .row b{display:block;font-size:14px}.smile .row small{color:var(--muted);font-size:12.5px}
+.smile .row .pr{margin-left:auto;font-weight:800;color:var(--teal)}
+section{padding:72px 0}
+.head{text-align:center;max-width:620px;margin:0 auto 38px}
+.head .kick{margin-bottom:8px}
+.head h2{font-size:clamp(25px,3.5vw,37px);font-weight:830;letter-spacing:-.6px;margin-bottom:10px}
+.head p{color:var(--muted)}
+.treats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.treat{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;transition:.22s;cursor:pointer}
+.treat:hover{border-color:var(--teal);transform:translateY(-4px);box-shadow:0 16px 36px rgba(13,148,136,.1)}
+.treat .ic{font-size:28px;margin-bottom:10px}
+.treat h3{font-size:16.5px;margin-bottom:5px}
+.treat p{font-size:13.5px;color:var(--muted);margin-bottom:12px}
+.treat .ft{display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.treat .ft b{color:var(--teal);font-size:15px}
+.treat .ft span{color:var(--teal);font-weight:700}
+.docs{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.doc{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px;text-align:center}
+.doc .av{width:86px;height:86px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;font-size:40px;background:linear-gradient(135deg,#ccfbf1,#67e8f9)}
+.doc h3{font-size:17px}
+.doc .q{color:var(--teal);font-size:13px;font-weight:700;margin-bottom:8px}
+.doc p{font-size:13.5px;color:var(--muted);margin-bottom:14px}
+.doc .tag{display:inline-block;background:#f0fdfa;border:1px solid var(--line);font-size:12px;padding:4px 10px;border-radius:99px;color:#0f766e;margin:2px}
+.book{background:linear-gradient(160deg,#e6fffa,#f3fbfa);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.book-grid{display:grid;grid-template-columns:1fr 1.05fr;gap:34px;align-items:start}
+.why-list{display:flex;flex-direction:column;gap:16px;margin-top:20px}
+.why-list .w{display:flex;gap:12px}
+.why-list .w i{width:36px;height:36px;border-radius:10px;background:#ccfbf1;color:var(--teal);display:grid;place-items:center;font-style:normal;flex:0 0 auto}
+.why-list b{display:block;font-size:15px}
+.why-list span{font-size:13.5px;color:var(--muted)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px;box-shadow:0 16px 40px rgba(13,148,136,.08)}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12.5px;font-weight:700;color:#2f5454;margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px}
+.field input,.field select,.field textarea{width:100%;border:1.5px solid var(--line);border-radius:11px;padding:11px 13px;font-size:14.5px;font-family:inherit;background:#f8fdfc;outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--teal);background:#fff;box-shadow:0 0 0 3px rgba(13,148,136,.12)}
+.field textarea{min-height:76px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.slots{display:flex;flex-wrap:wrap;gap:8px}
+.slot{border:1.5px solid var(--line);background:#f8fdfc;border-radius:9px;padding:8px 12px;font-size:13px;font-weight:650;color:#2f5454}
+.slot.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.slot:disabled{opacity:.4;text-decoration:line-through;cursor:not-allowed}
+.err{color:#dc2626;font-size:12.5px;margin-top:4px;display:none}
+.field.bad input,.field.bad select,.field.bad textarea{border-color:#dc2626}
+.field.bad .err{display:block}
+.paybox{background:#f0fdfa;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:13.5px;display:flex;justify-content:space-between;align-items:center}
+.paybox b{font-size:17px;color:var(--teal)}
+.pay-opt{display:flex;gap:8px;margin-bottom:14px}
+.pay-opt label{flex:1;border:1.5px solid var(--line);border-radius:10px;padding:9px;font-size:12.5px;font-weight:700;text-align:center;cursor:pointer}
+.pay-opt input{display:none}
+.pay-opt label:has(input:checked){border-color:var(--teal);background:#e6fffa;color:var(--teal)}
+.success{display:none;text-align:center;padding:16px 0}
+.success.on{display:block}
+.tick{width:62px;height:62px;border-radius:50%;background:#dcfce7;color:var(--ok);display:grid;place-items:center;font-size:29px;margin:0 auto 14px}
+.revs{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.rev{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px}
+.stars{color:#f59e0b;letter-spacing:2px;margin-bottom:8px}
+.rev p{font-size:14px;color:#2a4a4a;margin-bottom:14px}
+.rev b{font-size:13.5px;display:block}.rev small{color:var(--muted);font-size:12px}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.hours{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.hours:last-child{border:0}
+.map{height:230px;border-radius:22px;border:1px solid var(--line);background:repeating-linear-gradient(45deg,#e6fffa,#e6fffa 14px,#d5f5f0 14px,#d5f5f0 28px);display:grid;place-items:center;text-align:center}
+.map b{display:block}.map span{font-size:13px;color:var(--muted)}
+footer{padding:34px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:11px 20px;border-radius:12px;font-size:13.5px;font-weight:650;z-index:400;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:900px){.hero-grid,.book-grid,.info{grid-template-columns:1fr}.links{display:none}.treats,.docs,.revs{grid-template-columns:1fr}.trust{gap:18px}}
+</style>
+</head>
+<body>
+<a class="demo-ribbon" href="/?tpl=dental#enquiry"><b>✦ Live demo</b> by ASLAM Software Studio <span>Get this website for your business →</span></a>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="#top"><i>🦷</i>Sharma Dental</a>
+    <div class="links"><a href="#treatments">Treatments</a><a href="#doctors">Doctors</a><a href="#book">Book appointment</a><a href="#reviews">Reviews</a><a href="#contact">Contact</a></div>
+    <div style="display:flex;gap:8px">
+      <a class="btn g sm" id="waTop" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="btn p sm" href="#book">Book now</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="kick">🦷 Painless dentistry · Since 2009</span>
+      <h1>Healthy teeth,<br/><span>confident smiles.</span></h1>
+      <p class="lead">Modern dental care for the whole family — from routine cleaning to implants and braces. Book online in 30 seconds and get an instant confirmation.</p>
+      <div class="hero-cta">
+        <a class="btn p" href="#book">Book appointment →</a>
+        <a class="btn wa" id="waHero" target="_blank" rel="noopener">💬 Ask on WhatsApp</a>
+      </div>
+      <div class="trust">
+        <div><b>15+</b><span>Years experience</span></div>
+        <div><b>12,000+</b><span>Happy patients</span></div>
+        <div><b>4.9 ★</b><span>Google rating</span></div>
+      </div>
+    </div>
+    <div class="smile">
+      <h3>Popular treatments <span>Transparent pricing</span></h3>
+      <div class="row"><div class="ic">✨</div><div><b>Teeth Cleaning</b><small>30 min · scaling &amp; polishing</small></div><div class="pr">₹800</div></div>
+      <div class="row"><div class="ic">🦷</div><div><b>Tooth Filling</b><small>45 min · tooth-coloured composite</small></div><div class="pr">₹1,200</div></div>
+      <div class="row"><div class="ic">🪥</div><div><b>Root Canal</b><small>60–90 min · single sitting</small></div><div class="pr">₹4,500</div></div>
+      <div class="row"><div class="ic">😁</div><div><b>Braces / Aligners</b><small>Consultation + full plan</small></div><div class="pr">₹28,000</div></div>
+    </div>
+  </div>
+</header>
+
+<section id="treatments">
+  <div class="wrap">
+    <div class="head"><span class="kick">Our treatments</span><h2>Complete dental care under one roof</h2><p>Click a treatment to start booking it right away.</p></div>
+    <div class="treats" id="treats"></div>
+  </div>
+</section>
+
+<section id="doctors" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <div class="head"><span class="kick">Meet our dentists</span><h2>Experienced hands, gentle care</h2></div>
+    <div class="docs">
+      <div class="doc"><div class="av">👨‍⚕️</div><h3>Dr. Rajesh Sharma</h3><div class="q">BDS, MDS — Founder &amp; Chief Dentist</div><p>18 years of experience in implants and smile makeovers.</p><div><span class="tag">Dental Implants</span><span class="tag">Smile Designing</span><span class="tag">Root Canal</span></div></div>
+      <div class="doc"><div class="av">👩‍⚕️</div><h3>Dr. Priya Sharma</h3><div class="q">BDS, MDS — Orthodontist</div><p>Specialist in braces, clear aligners and kids' dentistry.</p><div><span class="tag">Braces</span><span class="tag">Aligners</span><span class="tag">Kids Dentistry</span></div></div>
+      <div class="doc"><div class="av">👨‍⚕️</div><h3>Dr. Amit Verma</h3><div class="q">BDS — Endodontist</div><p>Focused on painless root canals and restorative care.</p><div><span class="tag">Root Canal</span><span class="tag">Fillings</span><span class="tag">Crowns</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="book" id="book">
+  <div class="wrap book-grid">
+    <div>
+      <span class="kick">Book appointment</span>
+      <h2 style="font-size:clamp(25px,3.5vw,37px);font-weight:830;letter-spacing:-.6px;margin:8px 0 12px">Book your visit online</h2>
+      <p style="color:var(--muted)">Pick a treatment and time that suits you. We hold your slot for 10 minutes and confirm on WhatsApp instantly.</p>
+      <div class="why-list">
+        <div class="w"><i>⏱️</i><div><b>Zero waiting time</b><span>Your chair is ready when you arrive.</span></div></div>
+        <div class="w"><i>🧼</i><div><b>Sterilised &amp; safe</b><span>Hospital-grade sterilisation for every patient.</span></div></div>
+        <div class="w"><i>💳</i><div><b>Pay after treatment</b><span>Option to pay consultation fee online or at the clinic.</span></div></div>
+        <div class="w"><i>📄</i><div><b>Insurance &amp; EMI</b><span>Cashless support and 0% EMI on treatments above ₹10,000.</span></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <form id="bookForm" novalidate>
+        <div class="field"><label>Full name *</label><input id="bName" placeholder="e.g. Neha Gupta"/><div class="err">Please enter your name.</div></div>
+        <div class="field"><label>Mobile number *</label><input id="bPhone" inputmode="numeric" placeholder="10-digit mobile number"/><div class="err">Please enter a valid 10-digit number.</div></div>
+        <div class="two">
+          <div class="field"><label>Treatment *</label><select id="bTreat"></select></div>
+          <div class="field"><label>Doctor</label><select id="bDoc"><option>Any available</option><option>Dr. Rajesh Sharma</option><option>Dr. Priya Sharma</option><option>Dr. Amit Verma</option></select></div>
+        </div>
+        <div class="two">
+          <div class="field"><label>Date *</label><input id="bDate" type="date"/><div class="err">Please pick a date.</div></div>
+          <div class="field"><label>Time slot *</label><select id="bTime"><option value="">Select a slot</option></select><div class="err">Please pick a time slot.</div></div>
+        </div>
+        <div class="field"><label>Problem / notes (optional)</label><textarea id="bNote" placeholder="e.g. Pain in lower left tooth since 2 days"></textarea></div>
+        <div class="paybox"><span>Consultation fee <small style="color:var(--muted)">(adjusted in treatment)</small></span><b>₹300</b></div>
+        <div class="pay-opt">
+          <label><input type="radio" name="pay" value="Pay ₹300 now via UPI" checked/><span>Pay ₹300 online</span></label>
+          <label><input type="radio" name="pay" value="Pay at clinic"/><span>Pay at clinic</span></label>
+        </div>
+        <button class="btn p" style="width:100%" type="submit" id="payBtn">Confirm appointment →</button>
+      </form>
+      <div class="success" id="bookSuccess">
+        <div class="tick">✓</div>
+        <h3 style="margin-bottom:6px">Appointment confirmed!</h3>
+        <p style="color:var(--muted);font-size:14px;margin-bottom:4px" id="apptSum"></p>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Booking ID: <b id="apptId" style="color:var(--teal)"></b></p>
+        <a class="btn wa" id="waAppt" target="_blank" rel="noopener">💬 Send confirmation on WhatsApp</a>
+        <br><br><button class="btn g sm" onclick="resetBook()">Book another appointment</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="reviews">
+  <div class="wrap">
+    <div class="head"><span class="kick">Patient stories</span><h2>Smiles we've cared for</h2></div>
+    <div class="revs">
+      <div class="rev"><div class="stars">★★★★★</div><p>"I was terrified of root canals. Dr. Amit finished it in one sitting and I felt nothing. The online booking saved me so much time."</p><b>Rakesh Malhotra</b><small>Root canal patient</small></div>
+      <div class="rev"><div class="stars">★★★★★</div><p>"Got clear aligners for my daughter. Dr. Priya explained every step with photos. Her smile is completely transformed."</p><b>Sunita Rao</b><small>Aligner patient's mother</small></div>
+      <div class="rev"><div class="stars">★★★★★</div><p>"Clean clinic, friendly staff and honest advice. They did not push any unnecessary treatment."</p><b>Vikram Shetty</b><small>Regular patient</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="contact" style="background:#fff;border-top:1px solid var(--line)">
+  <div class="wrap info">
+    <div class="panel">
+      <span class="kick">Visit the clinic</span>
+      <h2 style="font-size:26px;font-weight:830;margin:8px 0 14px">Sharma Dental Clinic</h2>
+      <div class="hours"><span>Mon – Sat</span><b>9:00 AM – 2:00 PM, 5:00 PM – 8:30 PM</b></div>
+      <div class="hours"><span>Sunday</span><b>10:00 AM – 1:00 PM (emergency only)</b></div>
+      <div class="hours"><span>Address</span><b>12, 1st Cross, Indiranagar, Bengaluru 560038</b></div>
+      <div class="hours"><span>Phone</span><b>+91 98809 91294</b></div>
+      <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
+        <a class="btn wa sm" id="waContact" target="_blank" rel="noopener">💬 WhatsApp</a>
+        <a class="btn g sm" href="tel:+919880991294">📞 Call clinic</a>
+      </div>
+    </div>
+    <div class="map"><div><b>📍 Indiranagar, Bengaluru</b><span>Opposite Metro Station · Wheelchair accessible</span></div></div>
+  </div>
+</section>
+
+<footer class="wrap"><span>© 2026 Sharma Dental Clinic. Demo website.</span><span>Built by ASLAM Software Studio</span></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var WA = "919880991294";
+  function wa(m){ return "https://wa.me/" + WA + "?text=" + encodeURIComponent(m); }
+  document.getElementById("waTop").href = wa("Hi Sharma Dental! I want to book a dental appointment.");
+  document.getElementById("waHero").href = wa("Hi Sharma Dental! I have a dental problem. Can you help?");
+  document.getElementById("waContact").href = wa("Hi Sharma Dental! I have a question about my appointment.");
+  if (location.protocol !== "file:") document.querySelector(".demo-ribbon").href = "/?tpl=dental#enquiry";
+
+  var TREATS = [
+    {id:"clean",em:"✨",name:"Teeth Cleaning",desc:"Scaling, polishing and whitening — removes stains and plaque.",price:800,dur:"30 min"},
+    {id:"fill",em:"🦷",name:"Tooth Filling",desc:"Tooth-coloured composite filling for cavities.",price:1200,dur:"45 min"},
+    {id:"rct",em:"🪥",name:"Root Canal",desc:"Single-sitting painless root canal with crown option.",price:4500,dur:"60–90 min"},
+    {id:"ext",em:"🩺",name:"Tooth Extraction",desc:"Safe removal of damaged or wisdom teeth.",price:1500,dur:"30–45 min"},
+    {id:"braces",em:"😁",name:"Braces / Aligners",desc:"Metal, ceramic or invisible aligners for straight teeth.",price:28000,dur:"Consultation"},
+    {id:"implant",em:"⚙️",name:"Dental Implant",desc:"Permanent replacement for missing teeth.",price:32000,dur:"Consultation"},
+    {id:"whiten",em:"💎",name:"Teeth Whitening",desc:"Professional in-clinic whitening, up to 4 shades lighter.",price:6000,dur:"45 min"},
+    {id:"kids",em:"🧒",name:"Kids Dentistry",desc:"Gentle check-up, fluoride and cavity treatment for children.",price:600,dur:"20 min"},
+    {id:"checkup",em:"🔍",name:"Full Check-up",desc:"Complete oral exam with X-ray if needed, and a care plan.",price:300,dur:"15 min"}
+  ];
+  var GP = 300;
+  var treatsEl = document.getElementById("treats");
+  treatsEl.innerHTML = TREATS.map(function(t){
+    return "<div class='treat' data-t='" + t.id + "'><div class='ic'>" + t.em + "</div><h3>" + t.name + "</h3><p>" + t.desc + "</p><div class='ft'><b>₹" + t.price.toLocaleString("en-IN") + "</b><span>Book →</span></div></div>";
+  }).join("");
+  var sel = document.getElementById("bTreat");
+  sel.innerHTML = TREATS.map(function(t){ return "<option value='" + t.id + "'>" + t.name + " — ₹" + t.price.toLocaleString("en-IN") + "</option>"; }).join("");
+
+  treatsEl.addEventListener("click", function(e){
+    var c = e.target.closest(".treat"); if(!c) return;
+    sel.value = c.dataset.t;
+    updateFee();
+    document.getElementById("book").scrollIntoView({behavior:"smooth"});
+  });
+
+  var dateEl = document.getElementById("bDate"), timeEl = document.getElementById("bTime");
+  var today = new Date();
+  dateEl.min = today.toISOString().slice(0,10);
+  dateEl.value = today.toISOString().slice(0,10);
+
+  function buildSlots(){
+    var d = new Date(dateEl.value + "T00:00:00");
+    var sunday = d.getDay() === 0;
+    var slots = sunday ? ["10:00 AM","10:30 AM","11:00 AM","11:30 AM","12:00 PM"] : ["9:30 AM","10:00 AM","10:30 AM","11:00 AM","11:30 AM","12:00 PM","5:30 PM","6:00 PM","6:30 PM","7:00 PM","7:30 PM"];
+    var taken = { "10:30 AM":1, "6:00 PM":1, "11:30 AM":1 };
+    timeEl.innerHTML = "<option value=''>Select a slot</option>" + slots.map(function(s){
+      return "<option value='" + s + "'" + (taken[s] && !sunday ? " disabled" : "") + ">" + s + (taken[s] && !sunday ? " (booked)" : "") + "</option>";
+    }).join("");
+  }
+  function updateFee(){
+    var t = TREATS.filter(function(x){ return x.id === sel.value; })[0];
+    var paybox = document.querySelector(".paybox b");
+    if (!t) return;
+    var fee = t.id === "checkup" ? GP : Math.round(t.price * 0.1);
+    if (fee > 300) fee = 300;
+    if (fee < 0) fee = 0;
+    paybox.textContent = "₹" + fee;
+    var labels = document.querySelectorAll(".pay-opt label");
+    labels[0].querySelector("span").textContent = "Pay ₹" + fee + " online";
+    labels[0].querySelector("input").value = "Paid ₹" + fee + " online via UPI";
+  }
+  dateEl.addEventListener("change", buildSlots);
+  sel.addEventListener("change", updateFee);
+  buildSlots(); updateFee();
+
+  function bad(id, on){ document.getElementById(id).parentElement.classList.toggle("bad", on); }
+  document.getElementById("bookForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = document.getElementById("bName").value.trim(), phone = document.getElementById("bPhone").value.replace(/\D/g,"");
+    var date = dateEl.value, time = timeEl.value, doc = document.getElementById("bDoc").value, note = document.getElementById("bNote").value.trim();
+    var t = TREATS.filter(function(x){ return x.id === sel.value; })[0];
+    var ok = true;
+    if (!name){ bad("bName", true); ok = false; } else bad("bName", false);
+    if (phone.length < 10){ bad("bPhone", true); ok = false; } else bad("bPhone", false);
+    if (!date){ bad("bDate", true); ok = false; } else bad("bDate", false);
+    if (!time){ bad("bTime", true); ok = false; } else bad("bTime", false);
+    if (!ok) return;
+    var pay = (document.querySelector("input[name=pay]:checked") || {}).value || "Pay at clinic";
+    var btn = document.getElementById("payBtn");
+    btn.disabled = true; btn.textContent = pay.indexOf("Paid") === 0 || pay.indexOf("Pay ₹") === 0 ? "Processing payment…" : "Confirming…";
+    setTimeout(function(){
+      btn.disabled = false; btn.textContent = "Confirm appointment →";
+      var id = "SD-" + Math.floor(10000 + Math.random()*90000);
+      var d = new Date(date + "T00:00:00");
+      var dstr = d.toLocaleDateString("en-IN", {weekday:"short", day:"numeric", month:"short", year:"numeric"});
+      document.getElementById("apptId").textContent = id;
+      document.getElementById("apptSum").textContent = (t ? t.name : "") + " · " + dstr + " at " + time + " · " + doc + " · " + pay;
+      document.getElementById("waAppt").href = wa("Hi Sharma Dental! Appointment " + id + "\nName: " + name + "\nTreatment: " + (t ? t.name : "") + "\nDate: " + dstr + " at " + time + "\nDoctor: " + doc + "\nPayment: " + pay + (note ? "\nNote: " + note : ""));
+      document.getElementById("bookForm").style.display = "none";
+      document.getElementById("bookSuccess").classList.add("on");
+    }, pay.indexOf("at clinic") >= 0 ? 300 : 800);
+  });
+  window.resetBook = function(){ document.getElementById("bookForm").reset(); dateEl.value = new Date().toISOString().slice(0,10); buildSlots(); updateFee(); document.getElementById("bookForm").style.display = ""; document.getElementById("bookSuccess").classList.remove("on"); };
+
+  var toastT;
+  window.toast = function(m){ var el = document.getElementById("toast"); el.textContent = m; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function(){ el.classList.remove("on"); }, 1800); };
+})();
+</script>
+</body>
+</html>

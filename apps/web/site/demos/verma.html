@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Verma Estates — Find Your Dream Home</title>
+<style>
+:root{--navy:#101f42;--navy2:#1e3a8a;--gold:#c8a15a;--gold2:#e7c987;--ink:#0f1a33;--muted:#5d6b88;--bg:#f6f7fb;--card:#fff;--line:#e3e8f2}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55;padding-top:42px}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.wrap{width:min(1160px,92%);margin:0 auto}
+.demo-ribbon{position:fixed;top:0;left:0;right:0;z-index:100;height:42px;display:flex;align-items:center;justify-content:center;gap:12px;background:#0a1630;color:#dbe4f7;font-size:13px;padding:0 10px;text-align:center}
+.demo-ribbon b{color:var(--gold2)}
+.demo-ribbon span{color:#93c5fd;font-weight:700}
+nav{position:sticky;top:42px;z-index:50;background:rgba(16,31,66,.96);backdrop-filter:blur(12px)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;height:72px;gap:14px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;color:#fff;font-family:Georgia,serif;letter-spacing:.4px}
+.logo i{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--gold),#a17c3b);display:grid;place-items:center;font-style:normal;color:#101f42;font-size:19px}
+.links{display:flex;gap:26px;font-size:14.5px;font-weight:600;color:#d5deef}
+.links a:hover{color:var(--gold2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:12px 22px;font-weight:700;font-size:14.5px;transition:.2s}
+.btn.p{background:linear-gradient(135deg,var(--gold),#b08a45);color:#101f42;box-shadow:0 8px 22px rgba(200,161,90,.35)}
+.btn.p:hover{transform:translateY(-2px)}
+.btn.n{background:var(--navy2);color:#fff}
+.btn.n:hover{background:#1a3275}
+.btn.g{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.25)}
+.btn.g:hover{border-color:var(--gold)}
+.btn.o{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.o:hover{border-color:var(--navy2);color:var(--navy2)}
+.btn.wa{background:#22c55e;color:#052e16}
+.btn.sm{padding:9px 16px;font-size:13px}
+.hero{padding:84px 0 130px;background:linear-gradient(150deg,#101f42 0%,#1a3268 60%,#16295a 100%);color:#fff;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 70px)}
+.hero-in{text-align:center;position:relative;z-index:2;max-width:760px;margin:0 auto}
+.kick{display:inline-block;font-size:12.5px;letter-spacing:2.2px;text-transform:uppercase;color:var(--gold2);font-weight:700;margin-bottom:16px}
+h1{font-family:Georgia,serif;font-size:clamp(34px,5.2vw,58px);line-height:1.08;font-weight:700;margin-bottom:16px}
+h1 em{color:var(--gold2);font-style:italic}
+.lead{color:#b9c6e2;font-size:17px;margin-bottom:28px}
+.search{background:#fff;color:var(--ink);border-radius:18px;padding:14px;display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:10px;align-items:end;box-shadow:0 24px 60px rgba(0,0,0,.3);max-width:960px;margin:0 auto;text-align:left}
+.search label{font-size:11.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:5px}
+.search select,.search input{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;font-family:inherit;background:#f8f9fc;outline:none}
+.search select:focus,.search input:focus{border-color:var(--navy2)}
+.stats{display:flex;justify-content:center;gap:50px;flex-wrap:wrap;margin-top:40px;position:relative;z-index:2}
+.stats b{font-size:26px;font-family:Georgia,serif;color:var(--gold2);display:block}
+.stats span{font-size:13px;color:#a9b8d8}
+section{padding:74px 0}
+.head{text-align:center;max-width:620px;margin:0 auto 38px}
+.head .kick{color:#a17c3b;margin-bottom:8px}
+.head h2{font-family:Georgia,serif;font-size:clamp(27px,3.8vw,40px);font-weight:700;margin-bottom:10px}
+.head p{color:var(--muted)}
+.filters{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:28px}
+.chip{border:1.5px solid var(--line);background:#fff;padding:8px 18px;border-radius:99px;font-weight:650;font-size:13.5px;color:#3b4a6b}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.props{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.prop{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;transition:.25s;display:flex;flex-direction:column}
+.prop:hover{transform:translateY(-5px);box-shadow:0 20px 44px rgba(16,31,66,.13)}
+.prop .cover{height:170px;display:grid;place-items:center;font-size:54px;position:relative;background:linear-gradient(135deg,#1e3a8a,#3b82f6)}
+.prop .cover.v2{background:linear-gradient(135deg,#0f766e,#2dd4bf)}
+.prop .cover.v3{background:linear-gradient(135deg,#7c2d12,#fb923c)}
+.prop .cover.v4{background:linear-gradient(135deg,#4c1d95,#a78bfa)}
+.prop .cover.v5{background:linear-gradient(135deg,#155e75,#22d3ee)}
+.prop .cover.v6{background:linear-gradient(135deg,#713f12,#facc15)}
+.prop .tag{position:absolute;top:12px;left:12px;background:var(--gold);color:#101f42;font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:6px;text-transform:uppercase;letter-spacing:.5px}
+.prop .fav{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.92);font-size:16px;display:grid;place-items:center}
+.prop .fav.on{background:#fee2e2}
+.prop .bd{padding:18px 18px 20px;display:flex;flex-direction:column;flex:1}
+.prop .price{font-family:Georgia,serif;font-size:23px;font-weight:700;color:var(--navy)}
+.prop .price small{font-size:12px;color:var(--muted);font-family:'Segoe UI',sans-serif;font-weight:500}
+.prop h3{font-size:16.5px;margin:4px 0 2px}
+.prop .loc{font-size:13px;color:var(--muted);margin-bottom:12px}
+.prop .meta{display:flex;gap:14px;font-size:12.5px;color:#3b4a6b;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:14px;flex-wrap:wrap}
+.prop .meta b{color:var(--ink)}
+.prop .cta{display:flex;gap:8px;margin-top:auto}
+.prop .cta .btn{flex:1;padding:10px 12px;font-size:13px}
+.emi{background:linear-gradient(150deg,#101f42,#1c3468);color:#fff;border-radius:24px;padding:34px;display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}
+.emi h2{font-family:Georgia,serif;font-size:30px;margin-bottom:10px}
+.emi p{color:#a9b8d8;font-size:14.5px}
+.emi .calc{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:24px}
+.emi label{font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:#a9b8d8;font-weight:700;display:flex;justify-content:space-between;margin-bottom:8px}
+.emi label b{color:var(--gold2);font-size:14px}
+.emi input[type=range]{width:100%;accent-color:var(--gold);margin-bottom:18px}
+.emi .out{display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,.25);border-radius:12px;padding:14px 16px;margin-top:4px}
+.emi .out b{font-size:24px;font-family:Georgia,serif;color:var(--gold2)}
+.emi .out span{font-size:12.5px;color:#a9b8d8}
+.why-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.why{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px}
+.why .ic{width:46px;height:46px;border-radius:12px;background:#eef3ff;display:grid;place-items:center;font-size:22px;margin-bottom:12px}
+.why h3{font-size:16px;margin-bottom:6px}
+.why p{font-size:13.5px;color:var(--muted)}
+.revs{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.rev{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px}
+.stars{color:#d97706;letter-spacing:2px;margin-bottom:8px}
+.rev p{font-size:14px;color:#33415c;margin-bottom:14px}
+.rev b{display:block;font-size:14px}.rev small{color:var(--muted);font-size:12.5px}
+.contact{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}
+.panel{background:#fff;border:1px solid var(--line);border-radius:22px;padding:28px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12.5px;font-weight:700;color:#3b4a6b;margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:11px 13px;font-size:14.5px;font-family:inherit;background:#f8f9fc;outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--navy2);background:#fff}
+.field textarea{min-height:84px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.err{color:#dc2626;font-size:12.5px;margin-top:4px;display:none}
+.field.bad input,.field.bad select,.field.bad textarea{border-color:#dc2626}
+.field.bad .err{display:block}
+.pay-opt{display:flex;gap:8px;margin-bottom:14px}
+.pay-opt label{flex:1;border:1.5px solid var(--line);border-radius:10px;padding:9px;font-size:12.5px;font-weight:700;text-align:center;cursor:pointer;margin:0}
+.pay-opt input{display:none}
+.pay-opt label:has(input:checked){border-color:var(--navy2);background:#eef3ff;color:var(--navy2)}
+.success{display:none;text-align:center;padding:16px 0}
+.success.on{display:block}
+.tick{width:62px;height:62px;border-radius:50%;background:#dcfce7;color:#16a34a;display:grid;place-items:center;font-size:29px;margin:0 auto 14px}
+.modal{position:fixed;inset:0;background:rgba(8,14,30,.65);z-index:300;display:none;align-items:center;justify-content:center;padding:16px}
+.modal.on{display:flex}
+.modal-card{background:#fff;border-radius:22px;width:min(560px,100%);max-height:92vh;overflow:auto;padding:28px;position:relative}
+.modal-card .x{position:absolute;top:16px;right:16px;background:#f1f4fa;border:0;width:34px;height:34px;border-radius:9px;font-size:15px}
+.visit-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+footer{background:#0a1630;color:#9fb0d2;padding:36px 0;font-size:13px}
+.foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:var(--navy);color:#fff;padding:11px 20px;border-radius:10px;font-size:13.5px;font-weight:650;z-index:400;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:920px){.search{grid-template-columns:1fr 1fr}.props{grid-template-columns:repeat(2,1fr)}.emi,.contact{grid-template-columns:1fr}.why-grid{grid-template-columns:repeat(2,1fr)}.revs{grid-template-columns:1fr}.links{display:none}}
+@media(max-width:600px){.props{grid-template-columns:1fr}.why-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<a class="demo-ribbon" href="/?tpl=verma#enquiry"><b>✦ Live demo</b> by ASLAM Software Studio <span>Get this website for your business →</span></a>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="#top"><i>🏠</i>Verma Estates</a>
+    <div class="links"><a href="#listings">Properties</a><a href="#emi">EMI calculator</a><a href="#why">Why us</a><a href="#reviews">Reviews</a><a href="#visit">Book a visit</a></div>
+    <div style="display:flex;gap:8px">
+      <a class="btn g sm" id="waTop" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="btn p sm" href="#visit">Book site visit</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="hero-in">
+      <span class="kick">RERA registered · 22 years of trust</span>
+      <h1>Find a home you'll <em>love coming back to.</em></h1>
+      <p class="lead">Verified apartments, villas and plots across Bengaluru &amp; Hyderabad. Zero brokerage on new projects and free legal support.</p>
+    </div>
+    <div class="search" style="margin-top:30px">
+      <div><label>Looking for</label><select id="sType"><option value="">Any type</option><option>Apartment</option><option>Villa</option><option>Plot</option><option>Commercial</option></select></div>
+      <div><label>Location</label><select id="sLoc"><option value="">All locations</option><option>Whitefield</option><option>Indiranagar</option><option>Electronic City</option><option>Sarjapur Road</option><option>HSR Layout</option><option>Yelahanka</option></select></div>
+      <div><label>Max budget</label><select id="sBudget"><option value="">Any budget</option><option value="50">Under ₹50 L</option><option value="100">Under ₹1 Cr</option><option value="200">Under ₹2 Cr</option><option value="500">Under ₹5 Cr</option></select></div>
+      <button class="btn n" onclick="applySearch()">🔍 Search</button>
+    </div>
+  </div>
+  <div class="wrap stats">
+    <div><b>1,400+</b><span>Families settled</span></div>
+    <div><b>320+</b><span>Verified listings</span></div>
+    <div><b>0%</b><span>Brokerage on new projects</span></div>
+    <div><b>4.9 ★</b><span>Client rating</span></div>
+  </div>
+</header>
+
+<section id="listings">
+  <div class="wrap">
+    <div class="head"><span class="kick">Featured properties</span><h2>Handpicked homes for you</h2><p id="resultCount">Showing 6 of 6 properties</p></div>
+    <div class="filters" id="filters"></div>
+    <div class="props" id="props"></div>
+  </div>
+</section>
+
+<section id="emi" style="padding-top:0">
+  <div class="wrap">
+    <div class="emi">
+      <div>
+        <span class="kick" style="color:var(--gold2)">Home loan calculator</span>
+        <h2>Know your monthly EMI before you visit</h2>
+        <p>Check what fits your budget in seconds. Our team helps you get pre-approved home loans from leading banks with zero processing fee.</p>
+        <div class="visit-actions"><a class="btn p sm" href="#visit">Talk to a loan expert →</a></div>
+      </div>
+      <div class="calc">
+        <label>Property price <b id="lblPrice">₹75,00,000</b></label>
+        <input type="range" id="rPrice" min="2000000" max="50000000" step="500000" value="7500000"/>
+        <label>Down payment <b id="lblDown">₹15,00,000 (20%)</b></label>
+        <input type="range" id="rDown" min="10" max="50" step="5" value="20"/>
+        <label>Loan tenure <b id="lblYears">20 years @ 8.5%</b></label>
+        <input type="range" id="rYears" min="5" max="30" step="1" value="20"/>
+        <div class="out"><div><span>Estimated monthly EMI</span><b id="emiVal">₹52,114</b></div><div style="text-align:right"><span>Loan amount</span><b id="loanVal" style="font-size:17px">₹60,00,000</b></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="why" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <div class="head"><span class="kick">Why Verma Estates</span><h2>Buying a home made safe &amp; simple</h2></div>
+    <div class="why-grid">
+      <div class="why"><div class="ic">✅</div><h3>100% verified listings</h3><p>Every property is checked for title, approvals and construction quality before we list it.</p></div>
+      <div class="why"><div class="ic">⚖️</div><h3>Free legal support</h3><p>Our lawyers review your agreement, khata and registration papers at no extra cost.</p></div>
+      <div class="why"><div class="ic">🚶</div><h3>Guided site visits</h3><p>Pick a date and time online. Our advisor picks you up if you need a cab within city.</p></div>
+      <div class="why"><div class="ic">🏦</div><h3>Loan in 48 hours</h3><p>Pre-approved home loans from 12+ banks with zero processing fees.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="reviews">
+  <div class="wrap">
+    <div class="head"><span class="kick">Client stories</span><h2>Keys handed over with a smile</h2></div>
+    <div class="revs">
+      <div class="rev"><div class="stars">★★★★★</div><p>"We booked a site visit online on Saturday and got the keys to our 3BHK in 45 days. The team handled all paperwork end-to-end."</p><b>Manish &amp; Kavita Agarwal</b><small>Bought at Whitefield</small></div>
+      <div class="rev"><div class="stars">★★★★★</div><p>"They showed me 4 options in my budget and never pushed me. The loan was approved in 2 days. Highly recommended."</p><b>Sandeep Reddy</b><small>Bought at Sarjapur Road</small></div>
+      <div class="rev"><div class="stars">★★★★★</div><p>"As a first-time buyer I was nervous, but every document was explained clearly. The EMI calculator helped me plan."</p><b>Farhana Begum</b><small>Bought at HSR Layout</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="visit" style="background:#fff;border-top:1px solid var(--line)">
+  <div class="wrap contact">
+    <div>
+      <span class="kick" style="color:#a17c3b">Book a site visit</span>
+      <h2 style="font-family:Georgia,serif;font-size:clamp(27px,3.8vw,38px);margin:8px 0 12px">See the property in person</h2>
+      <p style="color:var(--muted);margin-bottom:22px">Tell us which property interests you and pick a slot. Our advisor will confirm on WhatsApp within 10 minutes and share the exact location.</p>
+      <div class="panel">
+        <div style="display:flex;gap:14px;padding:12px 0;border-bottom:1px dashed var(--line)"><div style="font-size:22px">📞</div><div><b style="display:block;font-size:14.5px">Call us</b><span style="font-size:13.5px;color:var(--muted)">+91 98809 91294 · 9 AM – 8 PM</span></div></div>
+        <div style="display:flex;gap:14px;padding:12px 0;border-bottom:1px dashed var(--line)"><div style="font-size:22px">📍</div><div><b style="display:block;font-size:14.5px">Office</b><span style="font-size:13.5px;color:var(--muted)">3rd Floor, Prestige Towers, MG Road, Bengaluru 560001</span></div></div>
+        <div style="display:flex;gap:14px;padding:12px 0"><div style="font-size:22px">💬</div><div><b style="display:block;font-size:14.5px">WhatsApp</b><span style="font-size:13.5px;color:var(--muted)">Floor plans, videos and price sheets instantly</span></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <form id="visitForm" novalidate>
+        <div class="field"><label>Property interested in *</label><select id="vProp"></select></div>
+        <div class="field"><label>Your name *</label><input id="vName" placeholder="e.g. Ankit Jain"/><div class="err">Please enter your name.</div></div>
+        <div class="field"><label>Mobile number *</label><input id="vPhone" inputmode="numeric" placeholder="10-digit mobile number"/><div class="err">Please enter a valid 10-digit number.</div></div>
+        <div class="two">
+          <div class="field"><label>Visit date *</label><input id="vDate" type="date"/><div class="err">Please pick a date.</div></div>
+          <div class="field"><label>Time slot *</label><select id="vTime"><option value="">Select</option><option>10:00 AM – 12:00 PM</option><option>12:00 PM – 2:00 PM</option><option>3:00 PM – 5:00 PM</option><option>5:00 PM – 7:00 PM</option></select><div class="err">Please pick a time.</div></div>
+        </div>
+        <div class="field"><label>How will you visit?</label>
+          <div class="pay-opt"><label><input type="radio" name="cab" value="I will come myself" checked/><span>Own vehicle</span></label><label><input type="radio" name="cab" value="Need cab pickup"/><span>Need cab pickup</span></label><label><input type="radio" name="cab" value="Video tour"/><span>Video tour</span></label></div>
+        </div>
+        <button class="btn n" style="width:100%" type="submit">Confirm site visit →</button>
+      </form>
+      <div class="success" id="visitSuccess">
+        <div class="tick">✓</div>
+        <h3 style="margin-bottom:6px">Site visit booked!</h3>
+        <p style="color:var(--muted);font-size:14px;margin-bottom:4px" id="visitSum"></p>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Booking ID: <b id="visitId" style="color:var(--navy2)"></b></p>
+        <a class="btn wa" id="waVisit" target="_blank" rel="noopener">💬 Confirm on WhatsApp</a>
+        <br><br><button class="btn o sm" onclick="resetVisit()">Book another visit</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot"><span>© 2026 Verma Estates. Demo website.</span><span>Built by ASLAM Software Studio</span></div>
+</footer>
+
+<div class="modal" id="detail">
+  <div class="modal-card">
+    <button class="x" onclick="closeDetail()">✕</button>
+    <div id="detailBody"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var WA = "919880991294";
+  function wa(m){ return "https://wa.me/" + WA + "?text=" + encodeURIComponent(m); }
+  document.getElementById("waTop").href = wa("Hi Verma Estates! I am looking for a property. Can you help?");
+  if (location.protocol !== "file:") document.querySelector(".demo-ribbon").href = "/?tpl=verma#enquiry";
+
+  var PROPS = [
+    {id:"p1",name:"Palm Grove Apartments",loc:"Whitefield",type:"Apartment",bhk:"3 BHK",area:"1,650 sq.ft",price:9500000,cover:"🏢",v:"",tag:"Ready to move",emi:"Loan approved projects",desc:"Gated community with clubhouse, swimming pool and 24x7 security. 5 minutes from ITPL."},
+    {id:"p2",name:"Lake View Villa",loc:"Yelahanka",type:"Villa",bhk:"4 BHK",area:"2,900 sq.ft",price:24500000,cover:"🏡",v:"v2",tag:"New launch",emi:"Private garden + 2 car parking",desc:"Independent duplex villa with private lawn, solar water heater and smart home fittings."},
+    {id:"p3",name:"Metro Heights",loc:"Indiranagar",type:"Apartment",bhk:"2 BHK",area:"1,150 sq.ft",price:6800000,cover:"🏬",v:"v3",tag:"Hot deal",emi:"2 min from metro",desc:"Fully furnished 2BHK right next to Indiranagar metro. Great rental income potential."},
+    {id:"p4",name:"Green Valley Plots",loc:"Sarjapur Road",type:"Plot",bhk:"Plot",area:"1,200 sq.ft",price:4200000,cover:"🌄",v:"v4",tag:"Best investment",emi:"Clear title · RERA approved",desc:"East-facing corner plot in a gated layout with roads, street lights and water connection."},
+    {id:"p5",name:"Skyline Residency",loc:"Electronic City",type:"Apartment",bhk:"2 BHK",area:"1,080 sq.ft",price:4900000,cover:"🌆",v:"v5",tag:"Budget pick",emi:"No brokerage",desc:"Well-ventilated 2BHK with covered parking, gym and kids' play area. Bank loan ready."},
+    {id:"p6",name:"HSR Business Suites",loc:"HSR Layout",type:"Commercial",bhk:"Office",area:"1,400 sq.ft",price:13200000,cover:"🏙️",v:"v6",tag:"High rental yield",emi:"8% rental yield",desc:"Grade-A office space on 27th Main. Ideal for IT startups and clinics."}
+  ];
+  var TYPES = ["All","Apartment","Villa","Plot","Commercial"];
+  var activeType = "All", favs = {};
+
+  function fmtL(n){ if (n >= 10000000) return "₹" + (n/10000000).toFixed(2).replace(/\.00$/,"") + " Cr"; if (n >= 100000) return "₹" + (n/100000).toFixed(2).replace(/\.00$/,"") + " L"; return "₹" + n.toLocaleString("en-IN"); }
+  var filtersEl = document.getElementById("filters"), propsEl = document.getElementById("props"), countEl = document.getElementById("resultCount");
+  var search = { type:"", loc:"", budget:"" };
+
+  function paintFilters(){
+    filtersEl.innerHTML = TYPES.map(function(t){ return "<button class='chip" + (activeType===t?" on":"") + "' data-t='" + t + "'>" + t + "</button>"; }).join("");
+  }
+  function filtered(){
+    return PROPS.filter(function(p){
+      if (activeType !== "All" && p.type !== activeType) return false;
+      if (search.type && p.type !== search.type) return false;
+      if (search.loc && p.loc !== search.loc) return false;
+      if (search.budget && p.price > Number(search.budget) * 100000) return false;
+      return true;
+    });
+  }
+  function paintProps(){
+    var list = filtered();
+    countEl.textContent = "Showing " + list.length + " of " + PROPS.length + " properties";
+    if (!list.length){ propsEl.innerHTML = "<div style='grid-column:1/-1;text-align:center;padding:40px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:18px'>No properties match these filters. Try widening your budget or location.<br><br><button class='btn n sm' onclick='clearSearch()'>Clear filters</button></div>"; return; }
+    propsEl.innerHTML = list.map(function(p){
+      return "<div class='prop' data-id='" + p.id + "'>" +
+        "<div class='cover " + p.v + "'><span class='tag'>" + p.tag + "</span>" + p.cover + "<button class='fav" + (favs[p.id]?" on":"") + "' data-fav='" + p.id + "' aria-label='Shortlist'>" + (favs[p.id]?"♥":"♡") + "</button></div>" +
+        "<div class='bd'><div class='price'>" + fmtL(p.price) + " <small>onwards</small></div><h3>" + p.name + "</h3><div class='loc'>📍 " + p.loc + ", Bengaluru</div>" +
+        "<div class='meta'><span><b>" + p.bhk + "</b></span><span><b>" + p.area + "</b></span><span><b>" + p.type + "</b></span></div>" +
+        "<div class='cta'><button class='btn o' data-view='" + p.id + "'>View details</button><button class='btn n' data-book='" + p.id + "'>Book visit</button></div></div></div>";
+    }).join("");
+  }
+  filtersEl.addEventListener("click", function(e){ var c = e.target.closest(".chip"); if(!c) return; activeType = c.dataset.t; search = {type:"",loc:"",budget:""}; syncSearch(); paintFilters(); paintProps(); });
+  propsEl.addEventListener("click", function(e){
+    var fav = e.target.closest("[data-fav]"), view = e.target.closest("[data-view]"), book = e.target.closest("[data-book]");
+    if (fav){ e.stopPropagation(); var id = fav.dataset.fav; favs[id] = !favs[id]; toast(favs[id] ? "Saved to shortlist ♥" : "Removed from shortlist"); paintProps(); return; }
+    if (view){ openDetail(view.dataset.view); return; }
+    if (book){ goVisit(book.dataset.book); return; }
+  });
+
+  function syncSearch(){
+    document.getElementById("sType").value = search.type;
+    document.getElementById("sLoc").value = search.loc;
+    document.getElementById("sBudget").value = search.budget;
+  }
+  window.applySearch = function(){
+    search.type = document.getElementById("sType").value;
+    search.loc = document.getElementById("sLoc").value;
+    search.budget = document.getElementById("sBudget").value;
+    activeType = "All"; paintFilters(); paintProps();
+    document.getElementById("listings").scrollIntoView({behavior:"smooth"});
+  };
+  window.clearSearch = function(){ search = {type:"",loc:"",budget:""}; activeType = "All"; syncSearch(); paintFilters(); paintProps(); };
+
+  var detail = document.getElementById("detail");
+  window.openDetail = function(id){
+    var p = PROPS.filter(function(x){ return x.id === id; })[0]; if(!p) return;
+    document.getElementById("detailBody").innerHTML =
+      "<div style='height:160px;border-radius:16px;display:grid;place-items:center;font-size:64px;background:linear-gradient(135deg,#1e3a8a,#3b82f6);margin-bottom:18px'>" + p.cover + "</div>" +
+      "<div style='font-family:Georgia,serif;font-size:26px;font-weight:700;color:var(--navy)'>" + fmtL(p.price) + "</div>" +
+      "<h3 style='font-size:20px;margin:4px 0 2px'>" + p.name + "</h3><div style='color:var(--muted);font-size:14px;margin-bottom:12px'>📍 " + p.loc + ", Bengaluru</div>" +
+      "<p style='font-size:14.5px;color:#33415c;margin-bottom:14px'>" + p.desc + "</p>" +
+      "<div style='display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px'>" + ["<b>" + p.bhk + "</b>", "<b>" + p.area + "</b>", p.emi, p.tag].map(function(x){ return "<span style='background:#eef3ff;border:1px solid #dbe4f7;border-radius:99px;padding:6px 13px;font-size:13px;color:#1e3a8a'>" + x + "</span>"; }).join("") + "</div>" +
+      "<div style='background:#f8f9fc;border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:13.5px;color:#3b4a6b;margin-bottom:18px'>🏦 Estimated EMI: <b>" + emiFor(p.price, 20, 20) + "/month</b> (20% down, 20 years @ 8.5%)</div>" +
+      "<div style='display:flex;gap:8px;flex-wrap:wrap'><button class='btn n' style='flex:1' onclick='goVisit(\"" + p.id + "\")'>Book site visit →</button><a class='btn wa' id='waProp' target='_blank' rel='noopener'>💬 Ask on WhatsApp</a></div>";
+    document.getElementById("waProp").href = wa("Hi Verma Estates! I am interested in " + p.name + " (" + p.loc + ", " + fmtL(p.price) + "). Please share full details.");
+    detail.classList.add("on");
+  };
+  window.closeDetail = function(){ detail.classList.remove("on"); };
+  detail.addEventListener("click", function(e){ if (e.target === detail) closeDetail(); });
+
+  function emiFor(price, downPct, years){
+    var principal = price * (1 - downPct/100), r = 8.5/1200, n = years*12;
+    var emi = principal * r * Math.pow(1+r, n) / (Math.pow(1+r, n) - 1);
+    return "₹" + Math.round(emi).toLocaleString("en-IN");
+  }
+  function fmtINR(n){ return "₹" + Math.round(n).toLocaleString("en-IN"); }
+  function updEmi(){
+    var price = Number(document.getElementById("rPrice").value), down = Number(document.getElementById("rDown").value), years = Number(document.getElementById("rYears").value);
+    var principal = price * (1 - down/100);
+    document.getElementById("lblPrice").textContent = fmtINR(price);
+    document.getElementById("lblDown").textContent = fmtINR(price * down/100) + " (" + down + "%)";
+    document.getElementById("lblYears").textContent = years + " years @ 8.5%";
+    document.getElementById("emiVal").textContent = emiFor(price, down, years);
+    document.getElementById("loanVal").textContent = fmtINR(principal);
+  }
+  ["rPrice","rDown","rYears"].forEach(function(id){ document.getElementById(id).addEventListener("input", updEmi); });
+  updEmi();
+
+  var propSel = document.getElementById("vProp");
+  propSel.innerHTML = PROPS.map(function(p){ return "<option value='" + p.id + "'>" + p.name + " — " + p.loc + " (" + fmtL(p.price) + ")</option>"; }).join("");
+  var dateEl = document.getElementById("vDate");
+  dateEl.min = new Date().toISOString().slice(0,10); dateEl.value = new Date().toISOString().slice(0,10);
+  window.goVisit = function(id){
+    closeDetail();
+    propSel.value = id;
+    document.getElementById("visit").scrollIntoView({behavior:"smooth"});
+    toast("Property selected — pick a date & time");
+  };
+
+  function bad(id, on){ document.getElementById(id).parentElement.classList.toggle("bad", on); }
+  document.getElementById("visitForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = document.getElementById("vName").value.trim(), phone = document.getElementById("vPhone").value.replace(/\D/g,"");
+    var propId = propSel.value, date = dateEl.value, time = document.getElementById("vTime").value;
+    var p = PROPS.filter(function(x){ return x.id === propId; })[0];
+    var ok = true;
+    if (!name){ bad("vName", true); ok = false; } else bad("vName", false);
+    if (phone.length < 10){ bad("vPhone", true); ok = false; } else bad("vPhone", false);
+    if (!date){ bad("vDate", true); ok = false; } else bad("vDate", false);
+    if (!time){ bad("vTime", true); ok = false; } else bad("vTime", false);
+    if (!ok) return;
+    var cab = (document.querySelector("input[name=cab]:checked") || {}).value || "I will come myself";
+    var id = "VE-" + Math.floor(10000 + Math.random()*90000);
+    var d = new Date(date + "T00:00:00").toLocaleDateString("en-IN", {weekday:"short", day:"numeric", month:"short"});
+    document.getElementById("visitId").textContent = id;
+    document.getElementById("visitSum").textContent = (p ? p.name + ", " + p.loc : "") + " · " + d + ", " + time + " · " + cab;
+    document.getElementById("waVisit").href = wa("Hi Verma Estates! Site visit " + id + "\nName: " + name + "\nProperty: " + (p ? p.name + " (" + p.loc + ")" : "") + "\nDate: " + d + ", " + time + "\nVisit mode: " + cab);
+    document.getElementById("visitForm").style.display = "none";
+    document.getElementById("visitSuccess").classList.add("on");
+  });
+  window.resetVisit = function(){ document.getElementById("visitForm").reset(); dateEl.value = new Date().toISOString().slice(0,10); document.getElementById("visitForm").style.display = ""; document.getElementById("visitSuccess").classList.remove("on"); };
+
+  var toastT;
+  function toast(m){ var el = document.getElementById("toast"); el.textContent = m; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function(){ el.classList.remove("on"); }, 1800); }
+  paintFilters(); paintProps();
+})();
+</script>
+</body>
+</html>
