@@ -8,6 +8,7 @@ import { createSessionToken, digestSessionToken, hashPassword, parseCookies, ver
 import { validateCustomerEnquiry } from "./customer-enquiries.js";
 import { sendQuotationSentNotification } from "./notifications.js";
 import { sendAiAutoReply } from "./ai-reply.js";
+import { runAutoDemo } from "./demo.js";
 
 const SESSION_COOKIE = "aslam_session";
 const WEB_DIR = process.env.WEB_DIR?.trim() || join(dirname(fileURLToPath(import.meta.url)), "../../../web");
@@ -304,7 +305,7 @@ export function createApiServer(database: DatabaseClient) {
               }
             });
             if (full) {
-              await sendAiAutoReply({
+              const demoEnquiry = {
                 id: full.id,
                 name: full.name,
                 companyName: full.companyName,
@@ -313,12 +314,51 @@ export function createApiServer(database: DatabaseClient) {
                 projectType: full.projectType,
                 requirements: full.requirements,
                 requestedFeatures: Array.isArray(full.requestedFeatures) ? (full.requestedFeatures as string[]) : []
-              });
+              };
+              await sendAiAutoReply(demoEnquiry);
+              await runAutoDemo(database, demoEnquiry);
             }
           } catch (error) {
             console.error("[ai-reply] failed:", error instanceof Error ? error.message : error);
           }
         })();
+        return;
+      }
+
+      // Public live demo preview: single-file HTML stored on the demo workspace.
+      const demoPreviewMatch = url.pathname.match(/^\/demo\/([A-Za-z0-9_-]{10,80})$/);
+      if (request.method === "GET" && demoPreviewMatch) {
+        const environmentKey = demoPreviewMatch[1]!;
+        const demo = await database.demoWorkspace.findUnique({
+          where: { environmentKey },
+          select: { status: true, expiresAt: true, demoHtml: true, name: true }
+        });
+        const htmlPage = (status: number, body: string) => {
+          response.writeHead(status, {
+            "content-type": "text/html; charset=utf-8",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff",
+            "referrer-policy": "no-referrer"
+          });
+          response.end(body);
+        };
+        if (!demo || !demo.demoHtml) {
+          htmlPage(404, "<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>Demo not found</title></head><body style='font-family:system-ui,sans-serif;padding:40px;background:#0b1220;color:#e6edf7'><h1>Demo not found</h1><p>This demo link is not valid or has been removed.</p></body></html>");
+          return;
+        }
+        const unavailable = demo.expiresAt <= new Date() || ["EXPIRED", "ARCHIVED", "FAILED"].includes(demo.status);
+        if (unavailable) {
+          htmlPage(410, "<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>Demo expired</title></head><body style='font-family:system-ui,sans-serif;padding:40px;background:#0b1220;color:#e6edf7'><h1>Demo expired</h1><p>This demo link has expired. Contact ASLAM Software Studio for a fresh demo.</p></body></html>");
+          return;
+        }
+        response.writeHead(200, {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "no-referrer",
+          "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: https:; font-src data:; base-uri 'none'; form-action 'none'"
+        });
+        response.end(demo.demoHtml);
         return;
       }
 

@@ -1,0 +1,292 @@
+// apps/api/src/demo.ts
+// Automatic demo generation for website enquiries.
+// Builds a single-file HTML demo from the enquiry (Gemini when available, else a
+// deterministic template), stores it on a DemoWorkspace, and sends the live link.
+
+import { randomUUID } from "node:crypto";
+import type { DatabaseClient } from "@aslam-studio/database";
+import { sendDemoReadyNotification } from "./notifications.js";
+
+export interface DemoEnquiry {
+  id: string;
+  name: string;
+  companyName: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  projectType: string;
+  requirements: string;
+  requestedFeatures: string[];
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function publicBaseUrl(): string {
+  return (process.env.PUBLIC_BASE_URL || process.env.APP_URL || "https://aslam-software-studio-production.up.railway.app")
+    .trim()
+    .replace(/\/+$/, "");
+}
+
+function extractHtml(raw: string): string | null {
+  let text = raw.trim();
+  // Strip markdown code fences if the model wrapped the HTML.
+  const fence = text.match(/```(?:html)?\s*([\s\S]*?)```/i);
+  if (fence && fence[1]) text = fence[1].trim();
+  const startMatch = text.match(/<!DOCTYPE html|<html[\s>]/i);
+  if (!startMatch || startMatch.index === undefined) return null;
+  text = text.slice(startMatch.index);
+  const endIdx = text.toLowerCase().lastIndexOf("</html>");
+  if (endIdx !== -1) text = text.slice(0, endIdx + 7);
+  if (text.length < 200 || text.length > 400_000) return null;
+  if (!/<body[\s>]/i.test(text)) return null;
+  return text;
+}
+
+async function generateGeminiHtml(enquiry: DemoEnquiry): Promise<string | null> {
+  const apiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "").trim();
+  if (!apiKey) return null;
+  const model = (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim();
+  const features = enquiry.requestedFeatures.length
+    ? enquiry.requestedFeatures.join(", ")
+    : "the main features implied by the requirements";
+
+  const systemPrompt =
+    "You are a senior front-end engineer at ASLAM Software Studio. " +
+    "Create a single self-contained HTML file for a live customer demo. " +
+    "Use inline CSS and inline JavaScript only. Do not use any external resources (no CDNs, fonts, images or scripts). " +
+    "Make it look modern, clean and mobile responsive. Include realistic sample data and working interactions " +
+    "(tabs, filters, buttons, forms with local state). Do not include any login credentials or backend calls. " +
+    "Include a small 'Demo preview by ASLAM Software Studio' note. " +
+    "Output ONLY raw HTML starting with <!DOCTYPE html>. No explanations, no markdown fences.";
+
+  const userPrompt =
+    `Customer: ${enquiry.name}${enquiry.companyName ? ` (${enquiry.companyName})` : ""}\n` +
+    `Project type: ${enquiry.projectType}\n` +
+    `Requirements: ${enquiry.requirements}\n` +
+    `Requested features: ${features}\n` +
+    `Build a clickable demo of this ${enquiry.projectType} app.`;
+
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      {
+        method: "POST",
+        headers: { "x-goog-api-key": apiKey, "content-type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+          generationConfig: { temperature: 0.5, maxOutputTokens: 8192 }
+        })
+      }
+    );
+    const body = await res.text().catch(() => "");
+    if (!res.ok) {
+      console.error(`[demo] gemini failed ${res.status}: ${body.slice(0, 300)}`);
+      return null;
+    }
+    const data = JSON.parse(body) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+    const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("").trim() || "";
+    return extractHtml(text);
+  } catch (error) {
+    console.error("[demo] gemini error:", error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
+export function buildFallbackDemoHtml(enquiry: DemoEnquiry): string {
+  const name = escapeHtml(enquiry.name);
+  const company = enquiry.companyName ? escapeHtml(enquiry.companyName) : "";
+  const type = escapeHtml(enquiry.projectType);
+  const requirements = escapeHtml(enquiry.requirements);
+  const features = enquiry.requestedFeatures.length
+    ? enquiry.requestedFeatures.map((f) => `<li>${escapeHtml(f)}</li>`).join("")
+    : "<li>Core workflow</li><li>Dashboard</li><li>Reports</li>";
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>${type} Demo - ASLAM Software Studio</title>
+<style>
+  :root { --bg:#0b1220; --panel:#111c31; --line:#21324f; --text:#e6edf7; --muted:#9db0cc; --accent:#4f9cf9; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:20px 24px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .brand { font-weight:700; letter-spacing:.2px; }
+  .badge { font-size:12px; color:var(--muted); border:1px solid var(--line); padding:4px 10px; border-radius:999px; }
+  main { max-width:960px; margin:0 auto; padding:28px 20px 60px; }
+  h1 { margin:0 0 8px; font-size:clamp(24px,4vw,38px); }
+  p.lead { color:var(--muted); margin:0 0 24px; line-height:1.5; }
+  .grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); margin:24px 0; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  .card h3 { margin:0 0 8px; font-size:16px; }
+  .card p { margin:0; color:var(--muted); font-size:14px; line-height:1.5; }
+  ul.features { list-style:none; padding:0; display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); }
+  ul.features li { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .btn { display:inline-block; margin-top:8px; background:var(--accent); color:#04101f; font-weight:600; border:0; border-radius:10px; padding:10px 16px; cursor:pointer; }
+  .note { margin-top:36px; font-size:12px; color:var(--muted); }
+  footer { border-top:1px solid var(--line); padding:18px 24px; color:var(--muted); font-size:13px; text-align:center; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">ASLAM Software Studio</div>
+  <div class="badge">Live demo preview</div>
+</header>
+<main>
+  <h1>${type} Demo</h1>
+  <p class="lead">Prepared for ${name}${company ? ` from ${company}` : ""}. This is a preview of the requested solution.</p>
+  <div class="grid">
+    <div class="card"><h3>Overview</h3><p>${requirements}</p></div>
+    <div class="card"><h3>Status</h3><p id="status">Ready for review</p><button class="btn" id="approveBtn">Approve demo</button></div>
+  </div>
+  <h2>Requested features</h2>
+  <ul class="features">${features}</ul>
+  <p class="note">Demo preview by ASLAM Software Studio</p>
+</main>
+<footer>Questions? Reply to our email or WhatsApp message and the team will follow up.</footer>
+<script>
+  var btn = document.getElementById('approveBtn');
+  if (btn) btn.addEventListener('click', function () {
+    document.getElementById('status').textContent = 'Thanks! Your feedback was recorded for the demo.';
+    btn.textContent = 'Approved';
+    btn.disabled = true;
+  });
+</script>
+</body>
+</html>`;
+}
+
+export async function runAutoDemo(database: DatabaseClient, enquiry: DemoEnquiry): Promise<void> {
+  try {
+    console.log(`[demo] generating demo for enquiry ${enquiry.id}`);
+    const owner = await database.user.findFirst({
+      where: { status: "ACTIVE" },
+      orderBy: { createdAt: "asc" },
+      select: { id: true }
+    });
+    if (!owner) {
+      console.log("[demo] skipped: no active user to own the demo workspace");
+      return;
+    }
+
+    const html = (await generateGeminiHtml(enquiry)) ?? buildFallbackDemoHtml(enquiry);
+
+    // Reuse the current requirements revision, or create a minimal one from the enquiry.
+    let requirementId: string;
+    const currentRequirement = await database.customerRequirement.findFirst({
+      where: { enquiryId: enquiry.id, status: "CURRENT" },
+      orderBy: { revision: "desc" },
+      select: { id: true }
+    });
+    if (currentRequirement) {
+      requirementId = currentRequirement.id;
+    } else {
+      const latestRequirement = await database.customerRequirement.findFirst({
+        where: { enquiryId: enquiry.id },
+        orderBy: { revision: "desc" },
+        select: { revision: true }
+      });
+      const requirement = await database.customerRequirement.create({
+        data: {
+          enquiryId: enquiry.id,
+          revision: (latestRequirement?.revision ?? 0) + 1,
+          createdByUserId: owner.id,
+          projectOverview: enquiry.requirements,
+          functionalRequirements: enquiry.requestedFeatures,
+          businessGoals: [],
+          nonFunctionalRequirements: [],
+          integrations: [],
+          acceptanceCriteria: []
+        },
+        select: { id: true }
+      });
+      requirementId = requirement.id;
+    }
+
+    const latestDemo = await database.demoWorkspace.findFirst({
+      where: { enquiryId: enquiry.id },
+      orderBy: { revision: "desc" },
+      select: { revision: true, id: true }
+    });
+    const environmentKey = `demo-${randomUUID()}`;
+    const previewUrl = `${publicBaseUrl()}/demo/${environmentKey}`;
+    const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+    const demoName = `${enquiry.projectType} Demo`.slice(0, 160);
+
+    const demo = await database.$transaction(async (tx) => {
+      const created = await tx.demoWorkspace.create({
+        data: {
+          enquiryId: enquiry.id,
+          requirementId,
+          createdByUserId: owner.id,
+          revision: (latestDemo?.revision ?? 0) + 1,
+          status: "READY",
+          name: demoName,
+          environmentKey,
+          previewUrl,
+          expiresAt,
+          maxStorageMb: 250,
+          maxRuntimeHours: 40,
+          integrationManifest: [],
+          dataPolicy: {
+            isolatedWorkspace: true,
+            syntheticDataOnly: true,
+            productionCredentialsAllowed: false,
+            outboundProductionIntegrationsAllowed: false,
+            expiryDays: 14,
+            autoGenerated: true
+          },
+          demoHtml: html,
+          previousDemoId: latestDemo?.id ?? null
+        },
+        select: { id: true, revision: true }
+      });
+      await tx.auditEvent.create({
+        data: {
+          actorType: "SYSTEM",
+          action: "demo_workspace.auto_generated",
+          entityType: "demo_workspace",
+          entityId: created.id,
+          metadata: { enquiryId: enquiry.id, revision: created.revision, previewUrl }
+        }
+      });
+      await tx.outboxEvent.create({
+        data: {
+          eventKey: randomUUID(),
+          eventType: "customer.demo.ready",
+          aggregateType: "customer_enquiry",
+          aggregateId: enquiry.id,
+          payload: { enquiryId: enquiry.id, demoId: created.id, previewUrl }
+        }
+      });
+      await tx.customerEnquiry.update({
+        where: { id: enquiry.id },
+        data: { status: "DEMO_READY" }
+      });
+      return created;
+    });
+
+    console.log(`[demo] ready enquiry=${enquiry.id} demo=${demo.id} url=${previewUrl}`);
+
+    await sendDemoReadyNotification({
+      enquiry: {
+        name: enquiry.name,
+        companyName: enquiry.companyName,
+        contactEmail: enquiry.contactEmail,
+        contactPhone: enquiry.contactPhone,
+        projectType: enquiry.projectType
+      },
+      demoName,
+      previewUrl
+    });
+  } catch (error) {
+    console.error("[demo] auto generation failed:", error instanceof Error ? error.message : error);
+  }
+}

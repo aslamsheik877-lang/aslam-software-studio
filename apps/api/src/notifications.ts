@@ -117,3 +117,90 @@ export async function sendQuotationSentNotification(ctx: QuotationSentContext): 
 
   await Promise.allSettled(tasks);
 }
+
+export interface DemoReadyContext {
+  enquiry: {
+    name: string;
+    companyName: string | null;
+    contactEmail: string | null;
+    contactPhone: string | null;
+    projectType: string;
+  };
+  demoName: string;
+  previewUrl: string;
+}
+
+export async function sendDemoReadyNotification(ctx: DemoReadyContext): Promise<void> {
+  const { enquiry, demoName, previewUrl } = ctx;
+  const tasks: Promise<void>[] = [];
+
+  // --- Email via Resend ---
+  const resendKey = process.env.RESEND_API_KEY?.trim();
+  const fromEmail = (process.env.EMAIL_FROM || process.env.RESEND_FROM || "").trim();
+  const toEmail = enquiry.contactEmail?.trim();
+  if (resendKey && fromEmail && toEmail) {
+    const subject = `Your live demo is ready — ${enquiry.projectType}`;
+    const text =
+      `Hi ${enquiry.name},\n\n` +
+      `Good news — your live demo (${demoName}) is ready to view:\n\n` +
+      `${previewUrl}\n\n` +
+      `Open the link on your phone or computer and try it out. Reply to this email with your feedback and the team will follow up.\n\n` +
+      `Best regards,\nASLAM Software Studio`;
+    tasks.push(
+      (async () => {
+        try {
+          const res = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: { authorization: `Bearer ${resendKey}`, "content-type": "application/json" },
+            body: JSON.stringify({ from: fromEmail, to: [toEmail], subject, text })
+          });
+          if (!res.ok) {
+            const body = await res.text().catch(() => "");
+            console.error(`[notify] demo resend failed ${res.status}: ${body.slice(0, 300)}`);
+          } else {
+            console.log(`[notify] demo email sent to ${toEmail}`);
+          }
+        } catch (error) {
+          console.error("[notify] demo resend error:", error instanceof Error ? error.message : error);
+        }
+      })()
+    );
+  }
+
+  // --- WhatsApp via Meta Cloud API ---
+  const waToken = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
+  const waPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+  const waTo = normalizePhone(enquiry.contactPhone);
+  if (waToken && waPhoneId && waTo) {
+    const waBody =
+      `Hi ${enquiry.name}, your live demo (${demoName}) is ready: ${previewUrl} ` +
+      `Open it and reply with your feedback. - ASLAM Software Studio`;
+    const apiVersion = (process.env.WHATSAPP_API_VERSION || "v20.0").trim();
+    tasks.push(
+      (async () => {
+        try {
+          const res = await fetch(`https://graph.facebook.com/${apiVersion}/${waPhoneId}/messages`, {
+            method: "POST",
+            headers: { authorization: `Bearer ${waToken}`, "content-type": "application/json" },
+            body: JSON.stringify({
+              messaging_product: "whatsapp",
+              to: waTo,
+              type: "text",
+              text: { body: waBody }
+            })
+          });
+          if (!res.ok) {
+            const body = await res.text().catch(() => "");
+            console.error(`[notify] demo whatsapp failed ${res.status}: ${body.slice(0, 300)}`);
+          } else {
+            console.log(`[notify] demo whatsapp sent to ${waTo}`);
+          }
+        } catch (error) {
+          console.error("[notify] demo whatsapp error:", error instanceof Error ? error.message : error);
+        }
+      })()
+    );
+  }
+
+  await Promise.allSettled(tasks);
+}

@@ -609,6 +609,7 @@ model DemoWorkspace {
   integrationManifest Json              @default("[]") @db.JsonB
   dataPolicy        Json                @db.JsonB
   buildNotes        String?             @db.Text
+  demoHtml          String?             @db.Text
   feedbackEntries   Json                @default("[]") @db.JsonB
   previousDemoId    String?             @db.Uuid
   approvedAt        DateTime?           @db.Timestamptz(3)
