@@ -127,8 +127,9 @@
   .mock .field.bt{height:12px;background:var(--a)}
 
   /* modal */
-  dialog.modal{border:1px solid var(--line);border-radius:24px;background:#0c1226;color:var(--txt);padding:0;width:min(780px,94vw);max-height:92vh;overflow:auto;box-shadow:0 40px 90px rgba(0,0,0,.6)}
-  dialog.modal::backdrop{background:rgba(3,5,14,.78);backdrop-filter:blur(5px)}
+  .modal{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,5,14,.82);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);overflow:auto}
+  .modal[hidden]{display:none}
+  .modal-card{border:1px solid var(--line);border-radius:24px;background:#0c1226;color:var(--txt);width:min(780px,94vw);max-height:92vh;overflow:auto;box-shadow:0 40px 90px rgba(0,0,0,.6);animation:cardin .25s ease both}
   .modal-top{position:relative;aspect-ratio:16/8;background:linear-gradient(140deg,var(--c1),var(--c2));padding:26px}
   .modal-close{position:absolute;top:14px;right:14px;z-index:5;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.4);color:#fff;font-size:18px;line-height:1}
   .modal-body2{padding:24px 26px 28px}
@@ -636,9 +637,11 @@
   <a class="btn primary sm" href="#enquiry">Free demo</a>
 </div>
 
-<dialog class="modal" id="tplModal">
-  <div id="tplModalContent"></div>
-</dialog>
+<div class="modal" id="tplModal" role="dialog" aria-modal="true" aria-label="Template preview" hidden>
+  <div class="modal-card">
+    <div id="tplModalContent"></div>
+  </div>
+</div>
 
 <script>
 (function(){
@@ -813,7 +816,14 @@
           "<button class='btn ghost' data-close>Keep browsing</button>" +
         "</div>" +
       "</div>";
-    if (modal.showModal) modal.showModal(); else modal.setAttribute("open", "");
+    modal.hidden = false;
+    modal.scrollTop = 0;
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeTemplate(){
+    modal.hidden = true;
+    document.body.style.overflow = "";
   }
 
   gridEl.addEventListener("click", function(e){
@@ -824,13 +834,17 @@
   });
 
   modal.addEventListener("click", function(e){
-    if (e.target === modal || e.target.closest("[data-close]")) { modal.close(); return; }
+    if (e.target === modal || e.target.closest("[data-close]")) { closeTemplate(); return; }
     var use = e.target.closest("[data-use]");
     if (use){
       var t = TEMPLATES.filter(function(x){ return x.id === use.dataset.use; })[0];
+      closeTemplate();
       if (t) applyTemplateToForm(t);
-      modal.close();
     }
+  });
+
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && !modal.hidden) closeTemplate();
   });
 
   function applyTemplateToForm(t){
