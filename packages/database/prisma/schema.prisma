@@ -273,6 +273,7 @@ model CustomerEnquiry {
   requirementRevisions CustomerRequirement[]
   quotations       Quotation[]
   demoWorkspaces   DemoWorkspace[]
+  payments         Payment[]
   createdAt        DateTime              @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime              @updatedAt @db.Timestamptz(3)
 
@@ -280,6 +281,35 @@ model CustomerEnquiry {
   @@index([contactEmail])
   @@index([contactPhone])
   @@map("customer_enquiries")
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+model Payment {
+  id                    String        @id @default(uuid()) @db.Uuid
+  enquiryId             String        @db.Uuid
+  provider              String        @default("RAZORPAY") @db.VarChar(40)
+  kind                  String        @default("FULL") @db.VarChar(40)
+  description           String        @db.VarChar(240)
+  amount                Decimal       @db.Decimal(12, 2)
+  currency              String        @default("INR") @db.VarChar(8)
+  status                PaymentStatus @default(PENDING)
+  providerPaymentLinkId String?       @unique @db.VarChar(120)
+  paymentLinkUrl        String?       @db.VarChar(2048)
+  providerPaymentId     String?       @db.VarChar(120)
+  paidAt                DateTime?     @db.Timestamptz(3)
+  enquiry               CustomerEnquiry @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  createdAt             DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@index([enquiryId, createdAt])
+  @@map("payments")
 }
 
 model CustomerRequirement {

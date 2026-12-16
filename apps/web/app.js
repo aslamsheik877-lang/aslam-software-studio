@@ -103,7 +103,12 @@
             at: (f && f.createdAt) || d.createdAt || ""
           }))
         };
-      })()
+      })(),
+      payments: (Array.isArray(e.payments) ? e.payments : []).map((p) => ({
+        id: p.id, amount: Number(p.amount), currency: p.currency || "INR", kind: p.kind || "FULL",
+        description: p.description || "", status: p.status, paymentLinkUrl: p.paymentLinkUrl || "",
+        paidAt: p.paidAt || null, createdAt: p.createdAt
+      }))
     };
   }
 
@@ -186,6 +191,12 @@
       case "quotation.status_changed": return `Quotation ${label(m.from)} → ${label(m.to)}`;
       case "identity.user.created": return "Naya user bana" + (m.roleKey ? ` (${m.roleKey})` : "");
       case "identity.user.status_changed": return `User status ${label(m.from)} → ${label(m.to)}`;
+      case "payment.link_created": return "Payment link bana" + (m.amount ? ` (${inr(Number(m.amount))})` : "");
+      case "payment.paid": return "Payment mil gaya" + (m.amount ? ` (${inr(Number(m.amount))})` : "");
+      case "demo_workspace.auto_generated": return "Auto demo generate hua";
+      case "delivery.product_delivered": return "Final product deliver hua";
+      case "demo_workspace.customer_feedback": return "Customer ne demo pe feedback diya";
+      case "demo_workspace.customer_feedback_approved": return "Customer ne demo approve kiya";
       default: return event.action.replace(/[._]/g, " ");
     }
   }
@@ -365,6 +376,8 @@
             </select>
             <button class="ghost small" data-note="${e.id}">Add note</button>
             ${can("quotation:manage") ? `<button class="ghost small" data-quote="${e.id}">New quotation</button>` : ""}
+            <button class="ghost small" data-proposal="${e.id}">Proposal</button>
+            <button class="ghost small" data-payment-link="${e.id}">Payment link</button>
           ` : `<span class="muted" style="font-size:12px">View only</span>`}
           <span class="muted" style="margin-left:auto;font-size:12px">${esc(e.projectType)} · ${timeAgo(e.createdAt)}</span>
         </div>
@@ -378,6 +391,11 @@
           <div class="notes">
             <div class="note"><b>Demo v${esc(e.demo.revision)}</b> · <span class="time">${esc(e.demo.status)}</span>${e.demo.previewUrl ? ` · <a href="${esc(e.demo.previewUrl)}" target="_blank" rel="noopener">Open demo</a>` : ""}</div>
             ${e.demo.feedback.length ? e.demo.feedback.map((f) => `<div class="note"><b>${f.source === "CUSTOMER" ? "Customer feedback" : "Team feedback"}</b>${f.approved ? " · Approved" : ""}${f.at ? ` · <span class="time">${timeAgo(f.at)}</span>` : ""}<br />${esc(f.body)}</div>`).join("") : `<div class="note"><span class="muted">Customer ne abhi koi feedback nahi diya.</span></div>`}
+          </div>` : ""}
+
+        ${e.payments && e.payments.length ? `
+          <div class="notes">
+            ${e.payments.map((p) => `<div class="note"><b>Payment</b> · ${inr(p.amount)} · ${esc(label(p.status))}${p.paymentLinkUrl ? ` · <a href="${esc(p.paymentLinkUrl)}" target="_blank" rel="noopener">Open payment link</a>` : ""}<br /><span class="muted">${esc(p.description)}</span></div>`).join("")}
           </div>` : ""}
       </div>`;
   }
@@ -461,11 +479,91 @@
       </div>`;
   }
 
+  let lastProposal = { proposal: "", whatsapp: "" };
+
+  function renderTools() {
+    view.innerHTML = `
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Auto proposal generator</h2>
+          <span>Freelancer bid + WhatsApp outreach — AI se, seconds me</span>
+        </div>
+        <div class="grid" style="gap:14px;max-width:780px">
+          <div class="field"><label for="propTitle">Project title</label><input id="propTitle" type="text" placeholder="Jaise: Restaurant website with online menu" /></div>
+          <div class="field"><label for="propDesc">Project description</label><textarea id="propDesc" style="min-height:130px" placeholder="Freelancer project ya customer requirement yahan paste karo…"></textarea></div>
+          <div class="grid" style="grid-template-columns:1fr 1fr;gap:14px">
+            <div class="field"><label for="propSkills">Skills (comma separated)</label><input id="propSkills" type="text" placeholder="WordPress, PHP, SEO" /></div>
+            <div class="field"><label for="propBudget">Budget (optional)</label><input id="propBudget" type="text" placeholder="$200 - $400" /></div>
+          </div>
+          <div class="field"><label for="propSource">Kahan bhejna hai?</label>
+            <select id="propSource">
+              <option value="FREELANCER">Freelancer bid</option>
+              <option value="WHATSAPP">WhatsApp / cold outreach</option>
+              <option value="EMAIL">Email</option>
+              <option value="LINKEDIN">LinkedIn</option>
+            </select>
+          </div>
+          <div><button class="primary" id="propGenerate" type="button">Generate proposal</button></div>
+        </div>
+        <div id="propResult" hidden style="margin-top:20px;max-width:780px">
+          <div class="notes" id="propResultBody"></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+            <button class="ghost small" type="button" id="copyProposal">Copy proposal</button>
+            <button class="ghost small" type="button" id="copyWhatsapp">Copy WhatsApp message</button>
+          </div>
+        </div>
+      </div>`;
+    const cp = $("#copyProposal");
+    if (cp) cp.addEventListener("click", () => { copyText(lastProposal.proposal); });
+    const cw = $("#copyWhatsapp");
+    if (cw) cw.addEventListener("click", () => { copyText(lastProposal.whatsapp); });
+  }
+
+  async function copyText(text) {
+    if (!text) return;
+    try { await navigator.clipboard.writeText(text); toast("Copy ho gaya."); }
+    catch { toast("Copy nahi hua. Text select karke copy karo.", true); }
+  }
+
+  async function generateProposalFromForm(enquiryId) {
+    const titleEl = $("#propTitle");
+    const descEl = $("#propDesc");
+    if (!titleEl || !descEl) return;
+    const title = titleEl.value.trim();
+    const description = descEl.value.trim();
+    if (title.length < 3) { toast("Project title likho.", true); return; }
+    if (description.length < 15) { toast("Project description likho (15+ characters).", true); return; }
+    const skills = ($("#propSkills") ? $("#propSkills").value : "").split(",").map((x) => x.trim()).filter(Boolean);
+    const budget = $("#propBudget") ? $("#propBudget").value.trim() : "";
+    const source = $("#propSource") ? $("#propSource").value : "FREELANCER";
+    const btn = $("#propGenerate");
+    if (btn) { btn.disabled = true; btn.textContent = "Generating…"; }
+    try {
+      const res = await api("/admin/proposals", { method: "POST", body: { title, description, skills, budget, source, enquiryId: enquiryId || undefined } });
+      lastProposal = { proposal: res.proposal || "", whatsapp: res.whatsapp || "" };
+      const box = $("#propResult");
+      const body = $("#propResultBody");
+      if (box && body) {
+        body.innerHTML = `
+          <div class="note"><b>Proposal</b> · <span class="time">${esc(res.provider || "")}</span><br /><span style="white-space:pre-wrap">${esc(lastProposal.proposal)}</span></div>
+          <div class="note"><b>WhatsApp / short message</b><br /><span style="white-space:pre-wrap">${esc(lastProposal.whatsapp)}</span></div>`;
+        box.hidden = false;
+      }
+      await loadActivity();
+      return res;
+    } catch (error) {
+      toast(error.message || "Proposal nahi bana.", true);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "Generate proposal"; }
+    }
+  }
+
   function render() {
     const titles = {
       overview: ["Overview", "Aaj ka studio status, ek jagah."],
       enquiries: ["Enquiries", "Customer enquiries dekho, status badlo, note likho."],
       quotations: ["Quotations", "Quotation banao aur status aage badhao."],
+      tools: ["Proposals", "AI se Freelancer bid aur WhatsApp message banao."],
       users: ["Team", "Users aur unke roles."]
     };
 
@@ -473,6 +571,7 @@
       overview: true,
       enquiries: can("customer-enquiry:read"),
       quotations: can("quotation:read"),
+      tools: can("customer-enquiry:read"),
       users: can("identity:read")
     };
     document.querySelectorAll(".nav-item").forEach((btn) => {
@@ -495,6 +594,7 @@
     if (ui.tab === "overview") renderOverview();
     else if (ui.tab === "enquiries") renderEnquiries();
     else if (ui.tab === "quotations") renderQuotations();
+    else if (ui.tab === "tools") renderTools();
     else renderUsers();
   }
 
@@ -690,6 +790,57 @@
           return true;
         }
       });
+      return;
+    }
+
+    const propBtn = event.target.closest("[data-proposal]");
+    if (propBtn) {
+      const e = enquiryById(propBtn.dataset.proposal);
+      if (!e) return;
+      ui.tab = "tools";
+      render();
+      const t = $("#propTitle");
+      if (t) t.value = `${e.projectType} — ${e.name}`;
+      const d = $("#propDesc");
+      if (d) d.value = e.requirements;
+      const s = $("#propSkills");
+      if (s) s.value = e.features.join(", ");
+      await generateProposalFromForm(e.id);
+      return;
+    }
+
+    const payBtn = event.target.closest("[data-payment-link]");
+    if (payBtn) {
+      const e = enquiryById(payBtn.dataset.paymentLink);
+      if (!e) return;
+      openModal({
+        title: "Create payment link",
+        hint: `Customer: ${e.name}. Razorpay payment link banega — customer ko link bhejo.`,
+        saveLabel: "Create link",
+        fields: [
+          { name: "amount", label: "Amount (₹)", type: "number", placeholder: "5000" },
+          { name: "kind", label: "Type", type: "select", options: ["ADVANCE", "FULL", "CUSTOM"], value: "ADVANCE" },
+          { name: "description", label: "Description", placeholder: "Advance for website project" }
+        ],
+        submit: async (data) => {
+          const amount = Number(data.amount);
+          if (!amount || amount < 1) { toast("Sahi amount likho.", true); return false; }
+          const res = await api(`/admin/customer-enquiries/${e.id}/payment-link`, {
+            method: "POST",
+            body: { amount, kind: data.kind, description: (data.description || "").trim() || undefined }
+          });
+          toast("Payment link ban gaya: " + (res.payment && res.payment.paymentLinkUrl ? "link copy ho gaya." : "ready."));
+          if (res.payment && res.payment.paymentLinkUrl) { try { await navigator.clipboard.writeText(res.payment.paymentLinkUrl); } catch { /* ignore */ } }
+          await Promise.all([loadEnquiries(), loadActivity()]);
+          render();
+          return true;
+        }
+      });
+      return;
+    }
+
+    if (event.target.closest("#propGenerate")) {
+      await generateProposalFromForm();
       return;
     }
 

@@ -11,15 +11,23 @@ import { sendAiAutoReply } from "./ai-reply.js";
 import { runAutoDemo } from "./demo.js";
 import { runFinalDelivery } from "./delivery.js";
 import { startFreelancerSync } from "./freelancer.js";
+import { createRazorpayPaymentLink, handleRazorpayWebhook, isRazorpayConfigured, verifyRazorpayWebhook } from "./payments.js";
+import { generateProposal } from "./proposal.js";
 
 const SESSION_COOKIE = "aslam_session";
 const WEB_DIR = process.env.WEB_DIR?.trim() || join(dirname(fileURLToPath(import.meta.url)), "../../../web");
 const WEB_FILES: Record<string, { file: string; type: string }> = {
-  "/": { file: "index.html", type: "text/html; charset=utf-8" },
+  "/": { file: "site/index.html", type: "text/html; charset=utf-8" },
   "/index.html": { file: "index.html", type: "text/html; charset=utf-8" },
+  "/admin": { file: "index.html", type: "text/html; charset=utf-8" },
+  "/admin/": { file: "index.html", type: "text/html; charset=utf-8" },
+  "/admin/index.html": { file: "index.html", type: "text/html; charset=utf-8" },
   "/styles.css": { file: "styles.css", type: "text/css; charset=utf-8" },
   "/app.js": { file: "app.js", type: "text/javascript; charset=utf-8" },
-  "/config.js": { file: "config.js", type: "text/javascript; charset=utf-8" }
+  "/config.js": { file: "config.js", type: "text/javascript; charset=utf-8" },
+  "/admin/styles.css": { file: "styles.css", type: "text/css; charset=utf-8" },
+  "/admin/app.js": { file: "app.js", type: "text/javascript; charset=utf-8" },
+  "/admin/config.js": { file: "config.js", type: "text/javascript; charset=utf-8" }
 };
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const MAX_BODY_BYTES = 16 * 1024;
@@ -54,6 +62,18 @@ async function readJson(request: IncomingMessage): Promise<Record<string, unknow
   const value: unknown = JSON.parse(raw);
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("JSON object required.");
   return value as Record<string, unknown>;
+}
+
+async function readRawBody(request: IncomingMessage, maxBytes: number): Promise<string> {
+  const chunks: Buffer[] = [];
+  let total = 0;
+  for await (const chunk of request) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    total += buf.length;
+    if (total > maxBytes) throw new Error("Request body too large.");
+    chunks.push(buf);
+  }
+  return Buffer.concat(chunks).toString("utf8");
 }
 
 function clientIp(request: IncomingMessage): string {
@@ -302,6 +322,43 @@ export function createApiServer(database: DatabaseClient) {
           }
         }
         send(response, 200, { status: "logged_out" }, { "set-cookie": sessionCookieHeader("", 0) });
+        return;
+      }
+
+      if (request.method === "GET" && url.pathname === "/payment-success") {
+        response.writeHead(200, {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "no-referrer",
+          "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+        });
+        response.end("<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>Payment successful</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,Segoe UI,sans-serif;background:#060913;color:#eef2ff;padding:24px;text-align:center}.card{max-width:460px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:38px 28px}.tick{width:66px;height:66px;border-radius:50%;margin:0 auto 18px;display:grid;place-items:center;background:linear-gradient(135deg,#22c55e,#16a34a);font-size:30px}h1{font-size:26px;margin:0 0 10px}p{color:#9aa4c7;line-height:1.55;margin:0 0 8px}a{display:inline-block;margin-top:18px;color:#22d3ee;text-decoration:none;font-weight:700}</style></head><body><div class='card'><div class='tick'>✓</div><h1>Payment received. Thank you!</h1><p>We got your payment. Your final product delivery is being prepared and will reach you on email and WhatsApp shortly.</p><a href='/'>Back to website</a></div></body></html>");
+        return;
+      }
+
+      // Public: Razorpay webhook. Checks the signature, marks the payment PAID, then delivers the final product.
+      if (request.method === "POST" && url.pathname === "/public/payments/razorpay/webhook") {
+        const rawBody = await readRawBody(request, 512 * 1024);
+        if (!process.env.RAZORPAY_WEBHOOK_SECRET?.trim()) {
+          send(response, 503, { error: "Razorpay webhook secret is not configured." });
+          return;
+        }
+        const signatureHeader = request.headers["x-razorpay-signature"];
+        const signature = typeof signatureHeader === "string" ? signatureHeader : undefined;
+        if (!verifyRazorpayWebhook(rawBody, signature)) {
+          send(response, 400, { error: "Invalid webhook signature." });
+          return;
+        }
+        let payload: Record<string, unknown>;
+        try {
+          payload = JSON.parse(rawBody) as Record<string, unknown>;
+        } catch {
+          send(response, 400, { error: "Invalid JSON." });
+          return;
+        }
+        const result = await handleRazorpayWebhook(database, payload);
+        send(response, 200, { status: "ok", handled: result.handled });
         return;
       }
 
@@ -630,6 +687,11 @@ export function createApiServer(database: DatabaseClient) {
               orderBy: { revision: "desc" },
               take: 1,
               select: { id: true, status: true, revision: true, previewUrl: true, feedbackEntries: true, createdAt: true }
+            },
+            payments: {
+              orderBy: { createdAt: "desc" },
+              take: 5,
+              select: { id: true, amount: true, currency: true, kind: true, description: true, status: true, paymentLinkUrl: true, paidAt: true, createdAt: true }
             }
           }
         });
@@ -1297,6 +1359,120 @@ export function createApiServer(database: DatabaseClient) {
             }
           })();
         }
+        return;
+      }
+
+      // Admin: create a Razorpay payment link for an enquiry.
+      const paymentLinkRoute = url.pathname.match(/^\/admin\/customer-enquiries\/([0-9a-f-]{36})\/payment-link$/i);
+      if (paymentLinkRoute && request.method === "POST") {
+        if (!requirePermission(auth, "customer-enquiry:manage")) {
+          send(response, 403, { error: "Insufficient permission." });
+          return;
+        }
+        if (!isRazorpayConfigured()) {
+          send(response, 503, { error: "Razorpay is not configured. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in Railway variables." });
+          return;
+        }
+        const enquiryId = paymentLinkRoute[1]!;
+        const body = await readJson(request);
+        const amount = Number(body.amount);
+        const kind = typeof body.kind === "string" && ["ADVANCE", "FULL", "CUSTOM"].includes(body.kind) ? body.kind : "FULL";
+        const description = (typeof body.description === "string" && body.description.trim() ? body.description.trim() : "Payment for project").slice(0, 200);
+        if (!Number.isFinite(amount) || amount < 1 || amount > 1000000) {
+          send(response, 400, { error: "Amount must be between 1 and 10,00,000 INR." });
+          return;
+        }
+        const enquiry = await database.customerEnquiry.findUnique({
+          where: { id: enquiryId },
+          select: { id: true, name: true, contactEmail: true, contactPhone: true }
+        });
+        if (!enquiry) {
+          send(response, 404, { error: "Enquiry not found." });
+          return;
+        }
+        const host = request.headers.host ?? new URL(process.env.PUBLIC_APP_URL || "http://localhost").host;
+        const forwardedProto = request.headers["x-forwarded-proto"];
+        const proto = (typeof forwardedProto === "string" ? forwardedProto.split(",")[0]?.trim() : "") || (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
+        const baseUrl = (process.env.PUBLIC_APP_URL || `${proto}://${host}`).replace(/\/$/, "");
+        const created = await database.payment.create({
+          data: {
+            enquiryId, provider: "RAZORPAY", kind, description,
+            amount: amount.toFixed(2), currency: "INR", status: "PENDING"
+          },
+          select: { id: true }
+        });
+        const link = await createRazorpayPaymentLink({
+          amountPaise: Math.round(amount * 100),
+          description,
+          customer: { name: enquiry.name, email: enquiry.contactEmail, contact: enquiry.contactPhone },
+          notes: { paymentId: created.id, enquiryId },
+          callbackUrl: `${baseUrl}/payment-success`,
+          referenceId: created.id
+        });
+        if ("error" in link) {
+          await database.payment.update({ where: { id: created.id }, data: { status: "FAILED" } });
+          send(response, 502, { error: `Razorpay error: ${link.error}` });
+          return;
+        }
+        const saved = await database.$transaction(async (tx) => {
+          const updated = await tx.payment.update({
+            where: { id: created.id },
+            data: { providerPaymentLinkId: link.id, paymentLinkUrl: link.shortUrl },
+            select: { id: true, amount: true, currency: true, kind: true, description: true, status: true, paymentLinkUrl: true, createdAt: true }
+          });
+          await tx.auditEvent.create({
+            data: {
+              actorType: "USER", actorUserId: auth.userId,
+              action: "payment.link_created", entityType: "payment", entityId: created.id, requestId,
+              metadata: { enquiryId, amount, paymentLinkUrl: link.shortUrl }
+            }
+          });
+          return updated;
+        });
+        console.log(`[payment] link created payment=${saved.id} enquiry=${enquiryId} amount=${amount}`);
+        send(response, 201, { payment: saved });
+        return;
+      }
+
+      // Admin: auto proposal / WhatsApp outreach generator.
+      if (request.method === "POST" && url.pathname === "/admin/proposals") {
+        if (!requirePermission(auth, "customer-enquiry:read")) {
+          send(response, 403, { error: "Insufficient permission." });
+          return;
+        }
+        const body = await readJson(request);
+        let title = typeof body.title === "string" ? body.title.trim().slice(0, 200) : "";
+        let description = typeof body.description === "string" ? body.description.trim().slice(0, 6000) : "";
+        let skills = Array.isArray(body.skills) ? body.skills.filter((s): s is string => typeof s === "string" && s.trim().length > 0).slice(0, 12) : [];
+        const budget = typeof body.budget === "string" ? body.budget.trim().slice(0, 80) : "";
+        const source = typeof body.source === "string" ? body.source.trim().slice(0, 40) : "FREELANCER";
+        let customerName: string | undefined;
+        if (typeof body.enquiryId === "string" && body.enquiryId) {
+          const enquiry = await database.customerEnquiry.findUnique({
+            where: { id: body.enquiryId },
+            select: { name: true, projectType: true, requirements: true, requestedFeatures: true }
+          });
+          if (!enquiry) {
+            send(response, 404, { error: "Enquiry not found." });
+            return;
+          }
+          customerName = enquiry.name;
+          if (!title) title = enquiry.projectType;
+          if (!description) description = enquiry.requirements;
+          if (!skills.length && Array.isArray(enquiry.requestedFeatures)) {
+            skills = (enquiry.requestedFeatures as unknown[]).filter((s): s is string => typeof s === "string").slice(0, 12);
+          }
+        }
+        if (title.length < 3) {
+          send(response, 400, { error: "Project title is required." });
+          return;
+        }
+        if (description.length < 15) {
+          send(response, 400, { error: "Project description is required (15+ characters)." });
+          return;
+        }
+        const generated = await generateProposal({ title, description, skills, budget: budget || undefined, source, customerName });
+        send(response, 200, generated);
         return;
       }
 
