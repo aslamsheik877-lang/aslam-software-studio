@@ -671,6 +671,26 @@ export function createApiServer(database: DatabaseClient) {
           return record;
         });
         send(response, 201, { enquiry: created });
+        // Admin-created enquiries get the same automatic flow as website enquiries:
+        // AI auto-reply (when contact details exist) + auto demo generation.
+        void (async () => {
+          try {
+            const demoEnquiry = {
+              id: created.id,
+              name: validation.value.name,
+              companyName: validation.value.companyName,
+              contactEmail: validation.value.contactEmail,
+              contactPhone: validation.value.contactPhone,
+              projectType: validation.value.projectType,
+              requirements: validation.value.requirements,
+              requestedFeatures: validation.value.requestedFeatures
+            };
+            await sendAiAutoReply(demoEnquiry);
+            await runAutoDemo(database, demoEnquiry);
+          } catch (error) {
+            console.error("[demo] admin enquiry auto flow failed:", error instanceof Error ? error.message : error);
+          }
+        })();
         return;
       }
 
@@ -770,6 +790,44 @@ export function createApiServer(database: DatabaseClient) {
           return saved;
         });
         send(response, 200, { enquiry: updated });
+        // Admin marks an enquiry APPROVED: if no demo exists yet, generate one;
+        // otherwise deliver the final product automatically.
+        if (nextStatus === "APPROVED") {
+          void (async () => {
+            try {
+              const existingDemo = await database.demoWorkspace.findFirst({
+                where: { enquiryId },
+                orderBy: { revision: "desc" },
+                select: { id: true }
+              });
+              if (!existingDemo) {
+                const full = await database.customerEnquiry.findUnique({
+                  where: { id: enquiryId },
+                  select: {
+                    id: true, name: true, companyName: true, contactEmail: true,
+                    contactPhone: true, projectType: true, requirements: true, requestedFeatures: true
+                  }
+                });
+                if (full) {
+                  await runAutoDemo(database, {
+                    id: full.id,
+                    name: full.name,
+                    companyName: full.companyName,
+                    contactEmail: full.contactEmail,
+                    contactPhone: full.contactPhone,
+                    projectType: full.projectType,
+                    requirements: full.requirements,
+                    requestedFeatures: Array.isArray(full.requestedFeatures) ? (full.requestedFeatures as string[]) : []
+                  });
+                }
+              } else {
+                await runFinalDelivery(database, enquiryId);
+              }
+            } catch (error) {
+              console.error("[enquiry] approval automation failed:", error instanceof Error ? error.message : error);
+            }
+          })();
+        }
         return;
       }
 
