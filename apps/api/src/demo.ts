@@ -6,6 +6,7 @@
 import { randomUUID } from "node:crypto";
 import type { DatabaseClient } from "@aslam-studio/database";
 import { sendDemoReadyNotification } from "./notifications.js";
+import { generateText } from "./llm.js";
 
 export interface DemoEnquiry {
   id: string;
@@ -48,10 +49,7 @@ export function extractHtml(raw: string): string | null {
   return text;
 }
 
-async function generateGeminiHtml(enquiry: DemoEnquiry): Promise<string | null> {
-  const apiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "").trim();
-  if (!apiKey) return null;
-  const model = (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim();
+async function generateDemoHtml(enquiry: DemoEnquiry): Promise<string | null> {
   const features = enquiry.requestedFeatures.length
     ? enquiry.requestedFeatures.join(", ")
     : "the main features implied by the requirements";
@@ -72,31 +70,9 @@ async function generateGeminiHtml(enquiry: DemoEnquiry): Promise<string | null> 
     `Requested features: ${features}\n` +
     `Build a clickable demo of this ${enquiry.projectType} app.`;
 
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-      {
-        method: "POST",
-        headers: { "x-goog-api-key": apiKey, "content-type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-          generationConfig: { temperature: 0.5, maxOutputTokens: 8192 }
-        })
-      }
-    );
-    const body = await res.text().catch(() => "");
-    if (!res.ok) {
-      console.error(`[demo] gemini failed ${res.status}: ${body.slice(0, 300)}`);
-      return null;
-    }
-    const data = JSON.parse(body) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
-    const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("").trim() || "";
-    return extractHtml(text);
-  } catch (error) {
-    console.error("[demo] gemini error:", error instanceof Error ? error.message : error);
-    return null;
-  }
+  const result = await generateText({ systemPrompt, userPrompt, temperature: 0.5, maxOutputTokens: 8192 });
+  if (!result) return null;
+  return extractHtml(result.text);
 }
 
 export function buildFallbackDemoHtml(enquiry: DemoEnquiry): string {
@@ -176,7 +152,7 @@ export async function runAutoDemo(database: DatabaseClient, enquiry: DemoEnquiry
       return;
     }
 
-    const html = (await generateGeminiHtml(enquiry)) ?? buildFallbackDemoHtml(enquiry);
+    const html = (await generateDemoHtml(enquiry)) ?? buildFallbackDemoHtml(enquiry);
 
     // Reuse the current requirements revision, or create a minimal one from the enquiry.
     let requirementId: string;

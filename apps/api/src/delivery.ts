@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import type { DatabaseClient } from "@aslam-studio/database";
 import { extractHtml, buildFallbackDemoHtml, type DemoEnquiry } from "./demo.js";
 import { sendProductDeliveredNotification } from "./notifications.js";
+import { generateText } from "./llm.js";
 
 function publicBaseUrl(): string {
   return (process.env.PUBLIC_BASE_URL || process.env.APP_URL || "https://aslam-software-studio-production.up.railway.app")
@@ -16,9 +17,6 @@ function publicBaseUrl(): string {
 }
 
 async function generateProductHtml(enquiry: DemoEnquiry): Promise<string | null> {
-  const apiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "").trim();
-  if (!apiKey) return null;
-  const model = (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim();
   const features = enquiry.requestedFeatures.length
     ? enquiry.requestedFeatures.join(", ")
     : "the main features implied by the requirements";
@@ -41,31 +39,9 @@ async function generateProductHtml(enquiry: DemoEnquiry): Promise<string | null>
     `Requested features: ${features}\n` +
     `Build the complete final ${enquiry.projectType} product.`;
 
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-      {
-        method: "POST",
-        headers: { "x-goog-api-key": apiKey, "content-type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-          generationConfig: { temperature: 0.4, maxOutputTokens: 12288 }
-        })
-      }
-    );
-    const body = await res.text().catch(() => "");
-    if (!res.ok) {
-      console.error(`[delivery] gemini failed ${res.status}: ${body.slice(0, 300)}`);
-      return null;
-    }
-    const data = JSON.parse(body) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
-    const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("").trim() || "";
-    return extractHtml(text);
-  } catch (error) {
-    console.error("[delivery] gemini error:", error instanceof Error ? error.message : error);
-    return null;
-  }
+  const result = await generateText({ systemPrompt, userPrompt, temperature: 0.4, maxOutputTokens: 12288 });
+  if (!result) return null;
+  return extractHtml(result.text);
 }
 
 export async function runFinalDelivery(database: DatabaseClient, enquiryId: string): Promise<void> {
