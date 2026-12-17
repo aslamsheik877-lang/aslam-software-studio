@@ -4,11 +4,15 @@
 // A missing key skips that provider. A failed call falls through to the next provider,
 // so one provider outage or quota limit does not stop the automation.
 
+import { canUseAi, recordAiUse } from "./ai-budget.js";
+
 export interface LlmRequest {
   systemPrompt: string;
   userPrompt: string;
   maxOutputTokens?: number;
   temperature?: number;
+  // Budget bucket: "demo", "ai-reply", "proposal", "delivery" or "general".
+  purpose?: string;
 }
 
 export interface LlmResult {
@@ -154,12 +158,19 @@ export async function generateText(req: LlmRequest): Promise<LlmResult | null> {
     console.log("[llm] no AI provider key configured");
     return null;
   }
+  const purpose = req.purpose?.trim() || "general";
+  const budget = await canUseAi(purpose);
+  if (!budget.allowed) {
+    console.log(`[llm] skipped (${purpose}): ${budget.reason} (used ${budget.used}/${budget.limit})`);
+    return null;
+  }
   for (let i = 0; i < providers.length; i += 1) {
     const { provider, apiKey } = providers[i]!;
     try {
       const text = await callProvider(provider, apiKey, req);
       if (text) {
         if (i > 0) console.log(`[llm] using fallback provider ${provider}`);
+        await recordAiUse(purpose, provider);
         return { text, provider };
       }
     } catch (error) {

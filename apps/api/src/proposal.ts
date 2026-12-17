@@ -98,7 +98,8 @@ export async function generateProposal(input: ProposalInput): Promise<ProposalRe
       systemPrompt,
       userPrompt,
       maxOutputTokens: 900,
-      temperature: 0.65
+      temperature: 0.65,
+      purpose: "proposal"
     });
     if (result && result.text) {
       const parsed = parseJsonFromText(result.text);

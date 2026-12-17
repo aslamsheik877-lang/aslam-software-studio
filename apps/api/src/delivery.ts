@@ -9,6 +9,7 @@ import type { DatabaseClient } from "@aslam-studio/database";
 import { extractHtml, buildFallbackDemoHtml, type DemoEnquiry } from "./demo.js";
 import { sendProductDeliveredNotification } from "./notifications.js";
 import { generateText } from "./llm.js";
+import { buildZip } from "./zip.js";
 
 function publicBaseUrl(): string {
   return (process.env.PUBLIC_BASE_URL || process.env.APP_URL || "https://aslam-software-studio-production.up.railway.app")
@@ -39,7 +40,7 @@ async function generateProductHtml(enquiry: DemoEnquiry): Promise<string | null>
     `Requested features: ${features}\n` +
     `Build the complete final ${enquiry.projectType} product.`;
 
-  const result = await generateText({ systemPrompt, userPrompt, temperature: 0.4, maxOutputTokens: 12288 });
+  const result = await generateText({ systemPrompt, userPrompt, temperature: 0.4, maxOutputTokens: 12288, purpose: "delivery" });
   if (!result) return null;
   return extractHtml(result.text);
 }
@@ -96,6 +97,7 @@ export async function runFinalDelivery(database: DatabaseClient, enquiryId: stri
       buildFallbackDemoHtml(enquiryData);
 
     const productUrl = `${publicBaseUrl()}/product/${latestDemo.environmentKey}`;
+    const zipUrl = `${productUrl}/download`;
     const deliveredAt = new Date();
 
     await database.$transaction(async (tx) => {
@@ -109,7 +111,7 @@ export async function runFinalDelivery(database: DatabaseClient, enquiryId: stri
           action: "delivery.product_delivered",
           entityType: "demo_workspace",
           entityId: latestDemo.id,
-          metadata: { enquiryId, productUrl }
+          metadata: { enquiryId, productUrl, zipUrl }
         }
       });
       await tx.outboxEvent.create({
@@ -137,9 +139,115 @@ export async function runFinalDelivery(database: DatabaseClient, enquiryId: stri
         contactPhone: enquiry.contactPhone,
         projectType: enquiry.projectType
       },
-      productUrl
+      productUrl,
+      zipUrl
     });
   } catch (error) {
     console.error("[delivery] failed:", error instanceof Error ? error.message : error);
   }
+}
+
+export interface ProductPackageInfo {
+  name: string;
+  companyName: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  projectType: string;
+  requirements: string;
+  requestedFeatures: string[];
+  source: string;
+  productHtml: string;
+  deliveredAt: Date | null;
+}
+
+function safeSlug(value: string): string {
+  const slug = value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50);
+  return slug || "aslam-studio-project";
+}
+
+// Builds the customer ZIP: final product + README + requirements + details JSON.
+export function buildProductZip(info: ProductPackageInfo): { buffer: Buffer; filename: string } {
+  const deliveredAt = (info.deliveredAt ?? new Date()).toISOString();
+  const features = info.requestedFeatures.length
+    ? info.requestedFeatures.map((f) => `- ${f}`).join("\n")
+    : "- Main workflow\n- Dashboard\n- Reports";
+
+  const readme = [
+    `# ${info.projectType} — ${info.name}`,
+    "",
+    "Delivered by ASLAM Software Studio.",
+    "",
+    "## Files in this ZIP",
+    "- `index.html` — complete final product. Open this file in any browser to use it. No server or install is needed.",
+    "- `REQUIREMENTS.md` — customer requirements and delivered features.",
+    "- `PROJECT-DETAILS.json` — project details in machine-readable form.",
+    "",
+    "## How to use",
+    "1. Unzip this folder.",
+    "2. Double-click `index.html` to open the product in your browser.",
+    "3. To publish it online, upload `index.html` to any static hosting (Netlify, Vercel, GitHub Pages, cPanel, Hostinger).",
+    "4. Data is stored in the browser (localStorage), so it works without a backend.",
+    "",
+    "## Customer details",
+    `- Name: ${info.name}`,
+    `- Company: ${info.companyName || "-"}`,
+    `- Email: ${info.contactEmail || "-"}`,
+    `- Phone: ${info.contactPhone || "-"}`,
+    `- Project type: ${info.projectType}`,
+    `- Lead source: ${info.source}`,
+    `- Delivered at: ${deliveredAt}`,
+    "",
+    "## Requested features delivered",
+    features,
+    "",
+    "## Questions or changes",
+    "Reply to our email or WhatsApp message and the team will help.",
+    "",
+    "- ASLAM Software Studio"
+  ].join("\n");
+
+  const requirementsMd = [
+    `# Requirements — ${info.name}`,
+    "",
+    "## Customer requirement (as received)",
+    "",
+    info.requirements || "-",
+    "",
+    "## Requested features",
+    "",
+    features,
+    ""
+  ].join("\n");
+
+  const detailsJson = JSON.stringify(
+    {
+      project: {
+        name: info.name,
+        companyName: info.companyName,
+        projectType: info.projectType,
+        source: info.source,
+        deliveredAt
+      },
+      customer: {
+        name: info.name,
+        companyName: info.companyName,
+        email: info.contactEmail,
+        phone: info.contactPhone
+      },
+      requirements: info.requirements,
+      requestedFeatures: info.requestedFeatures,
+      files: ["index.html", "README.md", "REQUIREMENTS.md", "PROJECT-DETAILS.json"],
+      deliveredBy: "ASLAM Software Studio"
+    },
+    null,
+    2
+  );
+
+  const buffer = buildZip([
+    { name: "index.html", content: info.productHtml },
+    { name: "README.md", content: readme },
+    { name: "REQUIREMENTS.md", content: requirementsMd },
+    { name: "PROJECT-DETAILS.json", content: detailsJson }
+  ]);
+  return { buffer, filename: `${safeSlug(info.name)}-${info.projectType.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.zip` };
 }

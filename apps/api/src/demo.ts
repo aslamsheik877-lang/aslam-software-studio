@@ -49,7 +49,7 @@ export function extractHtml(raw: string): string | null {
   return text;
 }
 
-async function generateDemoHtml(enquiry: DemoEnquiry): Promise<string | null> {
+async function generateDemoHtml(enquiry: DemoEnquiry, instructions?: string): Promise<string | null> {
   const features = enquiry.requestedFeatures.length
     ? enquiry.requestedFeatures.join(", ")
     : "the main features implied by the requirements";
@@ -61,6 +61,9 @@ async function generateDemoHtml(enquiry: DemoEnquiry): Promise<string | null> {
     "Make it look modern, clean and mobile responsive. Include realistic sample data and working interactions " +
     "(tabs, filters, buttons, forms with local state). Do not include any login credentials or backend calls. " +
     "Include a small 'Demo preview by ASLAM Software Studio' note. " +
+    (instructions
+      ? "This is a REVISED demo. You MUST apply every requested change from the owner / customer feedback. "
+      : "") +
     "Output ONLY raw HTML starting with <!DOCTYPE html>. No explanations, no markdown fences.";
 
   const userPrompt =
@@ -68,9 +71,10 @@ async function generateDemoHtml(enquiry: DemoEnquiry): Promise<string | null> {
     `Project type: ${enquiry.projectType}\n` +
     `Requirements: ${enquiry.requirements}\n` +
     `Requested features: ${features}\n` +
+    (instructions ? `Changes requested by the owner / customer (apply all of them):\n${instructions}\n` : "") +
     `Build a clickable demo of this ${enquiry.projectType} app.`;
 
-  const result = await generateText({ systemPrompt, userPrompt, temperature: 0.5, maxOutputTokens: 8192 });
+  const result = await generateText({ systemPrompt, userPrompt, temperature: 0.5, maxOutputTokens: 8192, purpose: "demo" });
   if (!result) return null;
   return extractHtml(result.text);
 }
@@ -139,7 +143,27 @@ export function buildFallbackDemoHtml(enquiry: DemoEnquiry): string {
 </html>`;
 }
 
-export async function runAutoDemo(database: DatabaseClient, enquiry: DemoEnquiry): Promise<void> {
+export interface AutoDemoOptions {
+  // Owner / customer change requests for a revised demo.
+  instructions?: string;
+  // Send the ready notification to the customer. Default true.
+  notify?: boolean;
+  // If true, keep the old demo when AI cannot generate a new one (manual rebuild).
+  requireAi?: boolean;
+}
+
+export interface AutoDemoResult {
+  demoId: string;
+  revision: number;
+  previewUrl: string;
+  usedAi: boolean;
+}
+
+export async function runAutoDemo(
+  database: DatabaseClient,
+  enquiry: DemoEnquiry,
+  options: AutoDemoOptions = {}
+): Promise<AutoDemoResult | null> {
   try {
     console.log(`[demo] generating demo for enquiry ${enquiry.id}`);
     const owner = await database.user.findFirst({
@@ -149,10 +173,16 @@ export async function runAutoDemo(database: DatabaseClient, enquiry: DemoEnquiry
     });
     if (!owner) {
       console.log("[demo] skipped: no active user to own the demo workspace");
-      return;
+      return null;
     }
 
-    const html = (await generateDemoHtml(enquiry)) ?? buildFallbackDemoHtml(enquiry);
+    const instructions = options.instructions?.trim() || undefined;
+    const aiHtml = await generateDemoHtml(enquiry, instructions);
+    if (!aiHtml && options.requireAi) {
+      console.log(`[demo] rebuild skipped for enquiry ${enquiry.id}: AI unavailable (limit or provider error)`);
+      return null;
+    }
+    const html = aiHtml ?? buildFallbackDemoHtml(enquiry);
 
     // Reuse the current requirements revision, or create a minimal one from the enquiry.
     let requirementId: string;
@@ -227,10 +257,15 @@ export async function runAutoDemo(database: DatabaseClient, enquiry: DemoEnquiry
       await tx.auditEvent.create({
         data: {
           actorType: "SYSTEM",
-          action: "demo_workspace.auto_generated",
+          action: instructions ? "demo_workspace.rebuilt" : "demo_workspace.auto_generated",
           entityType: "demo_workspace",
           entityId: created.id,
-          metadata: { enquiryId: enquiry.id, revision: created.revision, previewUrl }
+          metadata: {
+            enquiryId: enquiry.id,
+            revision: created.revision,
+            previewUrl,
+            ...(instructions ? { instructions: instructions.slice(0, 500), usedAi: Boolean(aiHtml) } : {})
+          }
         }
       });
       await tx.outboxEvent.create({
@@ -251,18 +286,77 @@ export async function runAutoDemo(database: DatabaseClient, enquiry: DemoEnquiry
 
     console.log(`[demo] ready enquiry=${enquiry.id} demo=${demo.id} url=${previewUrl}`);
 
-    await sendDemoReadyNotification({
-      enquiry: {
-        name: enquiry.name,
-        companyName: enquiry.companyName,
-        contactEmail: enquiry.contactEmail,
-        contactPhone: enquiry.contactPhone,
-        projectType: enquiry.projectType
-      },
-      demoName,
-      previewUrl
-    });
+    if (options.notify !== false) {
+      await sendDemoReadyNotification({
+        enquiry: {
+          name: enquiry.name,
+          companyName: enquiry.companyName,
+          contactEmail: enquiry.contactEmail,
+          contactPhone: enquiry.contactPhone,
+          projectType: enquiry.projectType
+        },
+        demoName,
+        previewUrl
+      });
+    }
+    return { demoId: demo.id, revision: demo.revision, previewUrl, usedAi: Boolean(aiHtml) };
   } catch (error) {
     console.error("[demo] auto generation failed:", error instanceof Error ? error.message : error);
+    return null;
   }
+}
+
+export interface RebuildDemoResult {
+  ok: boolean;
+  error?: string;
+  demo?: AutoDemoResult;
+}
+
+// Dashboard: rebuild the demo with owner / customer change requests.
+// Creates a new revision and does NOT send it to the customer automatically.
+export async function rebuildDemo(
+  database: DatabaseClient,
+  enquiryId: string,
+  instructions?: string
+): Promise<RebuildDemoResult> {
+  const enquiry = await database.customerEnquiry.findUnique({
+    where: { id: enquiryId },
+    select: {
+      id: true, name: true, companyName: true, contactEmail: true, contactPhone: true,
+      projectType: true, requirements: true, requestedFeatures: true
+    }
+  });
+  if (!enquiry) return { ok: false, error: "Enquiry not found." };
+
+  const latest = await database.demoWorkspace.findFirst({
+    where: { enquiryId },
+    orderBy: { revision: "desc" },
+    select: { id: true }
+  });
+
+  const demoEnquiry: DemoEnquiry = {
+    id: enquiry.id,
+    name: enquiry.name,
+    companyName: enquiry.companyName,
+    contactEmail: enquiry.contactEmail,
+    contactPhone: enquiry.contactPhone,
+    projectType: enquiry.projectType,
+    requirements: enquiry.requirements,
+    requestedFeatures: Array.isArray(enquiry.requestedFeatures) ? (enquiry.requestedFeatures as string[]) : []
+  };
+  const clean = instructions?.trim() || undefined;
+  const result = await runAutoDemo(database, demoEnquiry, {
+    ...(clean ? { instructions: clean } : {}),
+    notify: false,
+    requireAi: Boolean(latest)
+  });
+  if (!result) {
+    return {
+      ok: false,
+      error: latest
+        ? "AI se naya demo nahi bana (daily AI limit ya provider busy). Purana demo safe hai, thodi der baad try karo."
+        : "Demo nahi bana. Thodi der baad try karo."
+    };
+  }
+  return { ok: true, demo: result };
 }

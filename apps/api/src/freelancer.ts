@@ -7,6 +7,7 @@
 
 import type { DatabaseClient } from "@aslam-studio/database";
 import { runAutoDemo, type DemoEnquiry } from "./demo.js";
+import { canUseAi, countLeadsToday, leadDailyLimit } from "./ai-budget.js";
 import { randomUUID } from "node:crypto";
 
 const API_BASE = "https://www.freelancer.com/api";
@@ -153,7 +154,18 @@ export async function syncFreelancerProjects(database: DatabaseClient): Promise<
   }
   try {
     const fetchLimit = Math.min(50, Math.max(1, Number(process.env.FREELANCER_PROJECT_LIMIT || "20") || 20));
-    const maxNew = Math.min(20, Math.max(1, Number(process.env.FREELANCER_MAX_NEW || "5") || 5));
+    const configuredMaxNew = Math.min(20, Math.max(1, Number(process.env.FREELANCER_MAX_NEW || "5") || 5));
+
+    // Daily lead cap across all auto sources, so AI quota stays free for demos
+    // and for the final product of approved customers.
+    const leadLimit = leadDailyLimit();
+    const leadsToday = await countLeadsToday();
+    const remainingToday = Math.max(0, leadLimit - leadsToday);
+    if (remainingToday <= 0) {
+      console.log(`[freelancer] sync skipped: daily lead limit reached (${leadsToday}/${leadLimit})`);
+      return;
+    }
+    const maxNew = Math.min(configuredMaxNew, remainingToday);
     const words = keywords();
 
     const projects = await fetchActiveProjects(token, fetchLimit);
@@ -163,6 +175,12 @@ export async function syncFreelancerProjects(database: DatabaseClient): Promise<
     let created = 0;
     for (const project of matched) {
       if (created >= maxNew) break;
+      // Keep AI budget for the demo of each new lead; stop when only reserve is left.
+      const budget = await canUseAi("demo");
+      if (!budget.allowed) {
+        console.log(`[freelancer] sync stopped: ${budget.reason} (used ${budget.used}/${budget.limit})`);
+        break;
+      }
       const input = toEnquiryInput(project);
       const existing = await database.customerEnquiry.findFirst({
         where: { source: input.source },

@@ -41,7 +41,7 @@ export async function generateAiReply(enquiry: EnquiryForAiReply): Promise<strin
     `Requirements: ${enquiry.requirements}\n` +
     `Requested features: ${features}`;
 
-  const result = await generateText({ systemPrompt, userPrompt, temperature: 0.6, maxOutputTokens: 400 });
+  const result = await generateText({ systemPrompt, userPrompt, temperature: 0.6, maxOutputTokens: 400, purpose: "ai-reply" });
   return result?.text ?? null;
 }
 

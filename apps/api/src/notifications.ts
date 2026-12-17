@@ -130,15 +130,42 @@ export interface DemoReadyContext {
   previewUrl: string;
 }
 
-export async function sendDemoReadyNotification(ctx: DemoReadyContext): Promise<void> {
+export interface NotifyChannels {
+  email?: boolean;
+  whatsapp?: boolean;
+}
+
+export interface ChannelResult {
+  status: "sent" | "failed" | "skipped" | "not_configured";
+  detail?: string;
+}
+
+export interface DemoSendResult {
+  email: ChannelResult;
+  whatsapp: ChannelResult;
+}
+
+export async function sendDemoReadyNotification(ctx: DemoReadyContext, channels: NotifyChannels = {}): Promise<DemoSendResult> {
   const { enquiry, demoName, previewUrl } = ctx;
+  const wantEmail = channels.email !== false;
+  const wantWhatsapp = channels.whatsapp !== false;
+  const result: DemoSendResult = {
+    email: { status: "skipped", detail: "Email channel not requested" },
+    whatsapp: { status: "skipped", detail: "WhatsApp channel not requested" }
+  };
   const tasks: Promise<void>[] = [];
 
   // --- Email via Resend ---
   const resendKey = process.env.RESEND_API_KEY?.trim();
   const fromEmail = (process.env.EMAIL_FROM || process.env.RESEND_FROM || "").trim();
   const toEmail = enquiry.contactEmail?.trim();
-  if (resendKey && fromEmail && toEmail) {
+  if (wantEmail && !resendKey) {
+    result.email = { status: "not_configured", detail: "RESEND_API_KEY missing" };
+  } else if (wantEmail && !fromEmail) {
+    result.email = { status: "not_configured", detail: "EMAIL_FROM missing" };
+  } else if (wantEmail && !toEmail) {
+    result.email = { status: "skipped", detail: "No customer email" };
+  } else if (wantEmail && toEmail) {
     const subject = `Your live demo is ready — ${enquiry.projectType}`;
     const text =
       `Hi ${enquiry.name},\n\n` +
@@ -157,11 +184,15 @@ export async function sendDemoReadyNotification(ctx: DemoReadyContext): Promise<
           if (!res.ok) {
             const body = await res.text().catch(() => "");
             console.error(`[notify] demo resend failed ${res.status}: ${body.slice(0, 300)}`);
+            result.email = { status: "failed", detail: `Resend ${res.status}: ${body.slice(0, 120)}` };
           } else {
+            result.email = { status: "sent", detail: toEmail };
             console.log(`[notify] demo email sent to ${toEmail}`);
           }
         } catch (error) {
-          console.error("[notify] demo resend error:", error instanceof Error ? error.message : error);
+          const message = error instanceof Error ? error.message : "network error";
+          console.error("[notify] demo resend error:", message);
+          result.email = { status: "failed", detail: message };
         }
       })()
     );
@@ -171,7 +202,11 @@ export async function sendDemoReadyNotification(ctx: DemoReadyContext): Promise<
   const waToken = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
   const waPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
   const waTo = normalizePhone(enquiry.contactPhone);
-  if (waToken && waPhoneId && waTo) {
+  if (wantWhatsapp && (!waToken || !waPhoneId)) {
+    result.whatsapp = { status: "not_configured", detail: "WhatsApp service not configured" };
+  } else if (wantWhatsapp && !waTo) {
+    result.whatsapp = { status: "skipped", detail: "No customer phone" };
+  } else if (wantWhatsapp && waTo && waToken && waPhoneId) {
     const waBody =
       `Hi ${enquiry.name}, your live demo (${demoName}) is ready: ${previewUrl} ` +
       `Open it and reply with your feedback. - ASLAM Software Studio`;
@@ -192,17 +227,22 @@ export async function sendDemoReadyNotification(ctx: DemoReadyContext): Promise<
           if (!res.ok) {
             const body = await res.text().catch(() => "");
             console.error(`[notify] demo whatsapp failed ${res.status}: ${body.slice(0, 300)}`);
+            result.whatsapp = { status: "failed", detail: `WhatsApp ${res.status}: ${body.slice(0, 120)}` };
           } else {
+            result.whatsapp = { status: "sent", detail: waTo };
             console.log(`[notify] demo whatsapp sent to ${waTo}`);
           }
         } catch (error) {
-          console.error("[notify] demo whatsapp error:", error instanceof Error ? error.message : error);
+          const message = error instanceof Error ? error.message : "network error";
+          console.error("[notify] demo whatsapp error:", message);
+          result.whatsapp = { status: "failed", detail: message };
         }
       })()
     );
   }
 
   await Promise.allSettled(tasks);
+  return result;
 }
 
 export interface ProductDeliveredContext {
@@ -214,10 +254,13 @@ export interface ProductDeliveredContext {
     projectType: string;
   };
   productUrl: string;
+  // Direct ZIP download (final product + README + requirements files).
+  zipUrl?: string;
 }
 
 export async function sendProductDeliveredNotification(ctx: ProductDeliveredContext): Promise<void> {
   const { enquiry, productUrl } = ctx;
+  const zipUrl = ctx.zipUrl || `${productUrl}/download`;
   const tasks: Promise<void>[] = [];
 
   // --- Email via Resend ---
@@ -229,7 +272,8 @@ export async function sendProductDeliveredNotification(ctx: ProductDeliveredCont
     const text =
       `Hi ${enquiry.name},\n\n` +
       `Thank you for approving the demo. Your final product (${enquiry.projectType}) is ready:\n\n` +
-      `${productUrl}\n\n` +
+      `Live product: ${productUrl}\n` +
+      `Download full project ZIP (code + README + requirements + details): ${zipUrl}\n\n` +
       `Open the link on your phone or computer to use it. Reply to this email with any questions or feedback.\n\n` +
       `Best regards,\nASLAM Software Studio`;
     tasks.push(
@@ -260,6 +304,7 @@ export async function sendProductDeliveredNotification(ctx: ProductDeliveredCont
   if (waToken && waPhoneId && waTo) {
     const waBody =
       `Hi ${enquiry.name}, your final product (${enquiry.projectType}) is ready: ${productUrl} ` +
+      `Full project ZIP (code + README + details): ${zipUrl} ` +
       `Open it to use. Reply here for any help. - ASLAM Software Studio`;
     const apiVersion = (process.env.WHATSAPP_API_VERSION || "v20.0").trim();
     tasks.push(

@@ -6,11 +6,13 @@ import { fileURLToPath } from "node:url";
 import { createDatabaseClient, type DatabaseClient } from "@aslam-studio/database";
 import { createSessionToken, digestSessionToken, hashPassword, parseCookies, verifyPassword } from "./security.js";
 import { validateCustomerEnquiry } from "./customer-enquiries.js";
-import { sendQuotationSentNotification } from "./notifications.js";
+import { sendDemoReadyNotification, sendQuotationSentNotification } from "./notifications.js";
 import { sendAiAutoReply } from "./ai-reply.js";
-import { runAutoDemo } from "./demo.js";
-import { runFinalDelivery } from "./delivery.js";
+import { rebuildDemo, runAutoDemo } from "./demo.js";
+import { buildProductZip, runFinalDelivery } from "./delivery.js";
 import { startFreelancerSync } from "./freelancer.js";
+import { getAiBudgetStatus, setAiBudgetDatabase } from "./ai-budget.js";
+import { huntLocalBusinesses, MAP_CATEGORIES } from "./maps-hunt.js";
 import { getTokenExpiryStatus, startTokenExpiryWatch } from "./token-expiry.js";
 import { createRazorpayPaymentLink, handleRazorpayWebhook, isRazorpayConfigured, verifyRazorpayWebhook } from "./payments.js";
 import { generateProposal } from "./proposal.js";
@@ -584,7 +586,7 @@ export function createApiServer(database: DatabaseClient) {
         return;
       }
 
-      // Public: delivered final product page.
+      // Public: delivered final product page (with a ZIP download bar).
       const productMatch = url.pathname.match(/^\/product\/([A-Za-z0-9_-]{10,80})$/);
       if (request.method === "GET" && productMatch) {
         const environmentKey = productMatch[1]!;
@@ -597,6 +599,10 @@ export function createApiServer(database: DatabaseClient) {
           response.end("<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>Product not ready</title></head><body style='font-family:system-ui,sans-serif;padding:40px;background:#0b1220;color:#e6edf7'><h1>Product not ready</h1><p>This product link is not valid or the product is still being prepared.</p></body></html>");
           return;
         }
+        const downloadBar = `<div style="position:fixed;right:14px;bottom:14px;z-index:2147483647"><a href="/product/${environmentKey}/download" style="display:inline-block;background:#4f9cf9;color:#04101f;font:700 13px system-ui,sans-serif;padding:10px 14px;border-radius:999px;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.35)">Download project ZIP</a></div>`;
+        const lower = product.finalHtml.toLowerCase();
+        const bodyIdx = lower.lastIndexOf("</body>");
+        const withBar = bodyIdx === -1 ? product.finalHtml + downloadBar : product.finalHtml.slice(0, bodyIdx) + downloadBar + product.finalHtml.slice(bodyIdx);
         response.writeHead(200, {
           "content-type": "text/html; charset=utf-8",
           "cache-control": "no-store",
@@ -604,7 +610,53 @@ export function createApiServer(database: DatabaseClient) {
           "referrer-policy": "no-referrer",
           "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: https:; font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'"
         });
-        response.end(product.finalHtml);
+        response.end(withBar);
+        return;
+      }
+
+      // Public: ZIP download of the final product with README, requirements and details files.
+      const productDownloadMatch = url.pathname.match(/^\/product\/([A-Za-z0-9_-]{10,80})\/download$/);
+      if (request.method === "GET" && productDownloadMatch) {
+        const environmentKey = productDownloadMatch[1]!;
+        const product = await database.demoWorkspace.findUnique({
+          where: { environmentKey },
+          select: {
+            finalHtml: true, deliveredAt: true,
+            enquiry: {
+              select: {
+                name: true, companyName: true, contactEmail: true, contactPhone: true,
+                projectType: true, requirements: true, requestedFeatures: true, source: true
+              }
+            }
+          }
+        });
+        if (!product || !product.finalHtml) {
+          send(response, 404, { error: "Product not ready." });
+          return;
+        }
+        const features = Array.isArray(product.enquiry.requestedFeatures)
+          ? (product.enquiry.requestedFeatures as unknown[]).filter((f): f is string => typeof f === "string")
+          : [];
+        const { buffer, filename } = buildProductZip({
+          name: product.enquiry.name,
+          companyName: product.enquiry.companyName,
+          contactEmail: product.enquiry.contactEmail,
+          contactPhone: product.enquiry.contactPhone,
+          projectType: product.enquiry.projectType,
+          requirements: product.enquiry.requirements,
+          requestedFeatures: features,
+          source: product.enquiry.source,
+          productHtml: product.finalHtml,
+          deliveredAt: product.deliveredAt
+        });
+        response.writeHead(200, {
+          "content-type": "application/zip",
+          "content-length": String(buffer.length),
+          "content-disposition": `attachment; filename="${filename}"`,
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff"
+        });
+        response.end(buffer);
         return;
       }
 
@@ -735,7 +787,7 @@ export function createApiServer(database: DatabaseClient) {
           select: {
             id: true, name: true, contactEmail: true, contactPhone: true,
             companyName: true, projectType: true, requirements: true,
-            requestedFeatures: true, status: true, createdAt: true, updatedAt: true,
+            requestedFeatures: true, status: true, source: true, createdAt: true, updatedAt: true,
             _count: { select: { messages: true } },
             messages: {
               where: { visibility: "INTERNAL" },
@@ -746,7 +798,7 @@ export function createApiServer(database: DatabaseClient) {
             demoWorkspaces: {
               orderBy: { revision: "desc" },
               take: 1,
-              select: { id: true, status: true, revision: true, previewUrl: true, feedbackEntries: true, createdAt: true }
+              select: { id: true, status: true, revision: true, previewUrl: true, environmentKey: true, feedbackEntries: true, deliveredAt: true, createdAt: true }
             },
             payments: {
               orderBy: { createdAt: "desc" },
@@ -852,6 +904,7 @@ export function createApiServer(database: DatabaseClient) {
           return;
         }
         const events = await database.auditEvent.findMany({
+          where: { NOT: { action: "ai.generate" } },
           orderBy: { createdAt: "desc" },
           take: limit,
           select: {
@@ -1536,6 +1589,169 @@ export function createApiServer(database: DatabaseClient) {
         return;
       }
 
+      // Admin: daily AI budget + leads status.
+      if (request.method === "GET" && url.pathname === "/admin/ai-budget") {
+        if (!requirePermission(auth, "customer-enquiry:read")) {
+          send(response, 403, { error: "Insufficient permission." });
+          return;
+        }
+        send(response, 200, await getAiBudgetStatus());
+        return;
+      }
+
+      // Admin: send a finished demo to the customer by real email / WhatsApp.
+      const sendDemoRoute = url.pathname.match(/^\/admin\/customer-enquiries\/([0-9a-f-]{36})\/send-demo$/i);
+      if (sendDemoRoute && request.method === "POST") {
+        if (!requirePermission(auth, "customer-enquiry:manage")) {
+          send(response, 403, { error: "Insufficient permission." });
+          return;
+        }
+        const enquiryId = sendDemoRoute[1]!;
+        const body = await readJson(request);
+        const rawChannels = Array.isArray(body.channels) ? body.channels : [body.channel];
+        const wantEmail = rawChannels.some((c) => typeof c === "string" && c.toUpperCase() === "EMAIL");
+        const wantWhatsapp = rawChannels.some((c) => typeof c === "string" && c.toUpperCase() === "WHATSAPP");
+        if (!wantEmail && !wantWhatsapp) {
+          send(response, 400, { error: "Channel chuno: EMAIL ya WHATSAPP." });
+          return;
+        }
+        const enquiry = await database.customerEnquiry.findUnique({
+          where: { id: enquiryId },
+          select: { id: true, name: true, companyName: true, contactEmail: true, contactPhone: true, projectType: true }
+        });
+        if (!enquiry) {
+          send(response, 404, { error: "Enquiry not found." });
+          return;
+        }
+        const latestDemo = await database.demoWorkspace.findFirst({
+          where: { enquiryId },
+          orderBy: { revision: "desc" },
+          select: { id: true, name: true, previewUrl: true, environmentKey: true }
+        });
+        if (!latestDemo || !latestDemo.previewUrl) {
+          send(response, 400, { error: "Pehle demo banao, phir client ko bhejo." });
+          return;
+        }
+        const inputEmail = typeof body.email === "string" ? body.email.trim() : "";
+        const inputPhone = typeof body.phone === "string" ? body.phone.trim() : "";
+        if (inputEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inputEmail)) {
+          send(response, 400, { error: "Valid email likho." });
+          return;
+        }
+        if (inputPhone && inputPhone.replace(/\D/g, "").length < 7) {
+          send(response, 400, { error: "Valid phone number likho." });
+          return;
+        }
+        const email = inputEmail || enquiry.contactEmail || null;
+        const phone = inputPhone || enquiry.contactPhone || null;
+        if (wantEmail && !email) {
+          send(response, 400, { error: "Is lead me client ka email nahi hai. Email daalo ya Freelancer chat se bhejo." });
+          return;
+        }
+        if (wantWhatsapp && !phone) {
+          send(response, 400, { error: "Is lead me client ka phone nahi hai. Phone daalo ya Freelancer chat se bhejo." });
+          return;
+        }
+        const contactUpdates: { contactEmail?: string | null; contactPhone?: string | null } = {};
+        if (email && email !== enquiry.contactEmail) contactUpdates.contactEmail = email;
+        if (phone && phone !== enquiry.contactPhone) contactUpdates.contactPhone = phone;
+        if (Object.keys(contactUpdates).length) {
+          await database.customerEnquiry.update({ where: { id: enquiryId }, data: contactUpdates });
+        }
+        const result = await sendDemoReadyNotification(
+          {
+            enquiry: {
+              name: enquiry.name,
+              companyName: enquiry.companyName,
+              contactEmail: email,
+              contactPhone: phone,
+              projectType: enquiry.projectType
+            },
+            demoName: latestDemo.name,
+            previewUrl: latestDemo.previewUrl
+          },
+          { email: wantEmail, whatsapp: wantWhatsapp }
+        );
+        await database.auditEvent.create({
+          data: {
+            actorType: "USER", actorUserId: auth.userId,
+            action: "demo_workspace.sent_to_customer",
+            entityType: "demo_workspace", entityId: latestDemo.id, requestId,
+            metadata: {
+              enquiryId,
+              channels: { email: wantEmail, whatsapp: wantWhatsapp },
+              result: { email: result.email.status, whatsapp: result.whatsapp.status }
+            }
+          }
+        });
+        const okEmail = wantEmail && result.email.status === "sent";
+        const okWhatsapp = wantWhatsapp && result.whatsapp.status === "sent";
+        if (!okEmail && !okWhatsapp) {
+          const reasons = [
+            wantEmail ? `Email: ${result.email.detail || result.email.status}` : "",
+            wantWhatsapp ? `WhatsApp: ${result.whatsapp.detail || result.whatsapp.status}` : ""
+          ].filter(Boolean).join(" | ");
+          send(response, 502, { error: `Send nahi hua — ${reasons}`, result });
+          return;
+        }
+        send(response, 200, { status: "sent", result, previewUrl: latestDemo.previewUrl });
+        return;
+      }
+
+      // Admin: rebuild a demo with owner / customer change requests (new revision).
+      const rebuildDemoRoute = url.pathname.match(/^\/admin\/customer-enquiries\/([0-9a-f-]{36})\/rebuild-demo$/i);
+      if (rebuildDemoRoute && request.method === "POST") {
+        if (!requirePermission(auth, "customer-enquiry:manage")) {
+          send(response, 403, { error: "Insufficient permission." });
+          return;
+        }
+        const enquiryId = rebuildDemoRoute[1]!;
+        const body = await readJson(request);
+        const instructions = typeof body.instructions === "string" ? body.instructions.trim() : "";
+        if (instructions.length > 4000) {
+          send(response, 400, { error: "Changes 4000 characters se chhote likho." });
+          return;
+        }
+        if (instructions.length > 0 && instructions.length < 3) {
+          send(response, 400, { error: "Changes thoda detail me likho." });
+          return;
+        }
+        const result = await rebuildDemo(database, enquiryId, instructions || undefined);
+        if (!result.ok) {
+          send(response, result.error === "Enquiry not found." ? 404 : 409, { error: result.error || "Demo nahi bana." });
+          return;
+        }
+        send(response, 201, { demo: result.demo });
+        return;
+      }
+
+      // Admin: find local business leads near an area (OpenStreetMap / Maps hunt).
+      if (request.method === "POST" && url.pathname === "/admin/lead-hunt/maps") {
+        if (!requirePermission(auth, "customer-enquiry:manage")) {
+          send(response, 403, { error: "Insufficient permission." });
+          return;
+        }
+        const body = await readJson(request);
+        const area = typeof body.area === "string" ? body.area.trim().slice(0, 120) : "";
+        if (area.length < 2) {
+          send(response, 400, { error: "Area ya city ka naam likho (jaise: Indiranagar, Bengaluru)." });
+          return;
+        }
+        const categories = Array.isArray(body.categories)
+          ? body.categories.filter((c): c is string => typeof c === "string" && c in MAP_CATEGORIES).slice(0, 6)
+          : [];
+        try {
+          const result = await huntLocalBusinesses(database, {
+            area,
+            ...(categories.length ? { categories } : {})
+          });
+          send(response, 200, result);
+        } catch (error) {
+          send(response, 400, { error: error instanceof Error ? error.message : "Lead hunt failed." });
+        }
+        return;
+      }
+
       if (request.method === "GET" && url.pathname === "/admin/identities") {
         if (!requirePermission(auth, "identity:read")) {
           send(response, 403, { error: "Insufficient permission." });
@@ -1673,6 +1889,7 @@ export async function startApi(): Promise<void> {
   if (!connectionString) throw new Error("DATABASE_URL is required.");
   const database = createDatabaseClient(connectionString);
   await database.$connect();
+  setAiBudgetDatabase(database);
   const port = Number(process.env.PORT ?? "3000");
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("PORT must be a valid TCP port.");
   const server = createApiServer(database);

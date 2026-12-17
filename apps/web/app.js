@@ -18,8 +18,9 @@
 
   const state = {
     user: null, permissions: [],
-    enquiries: [], quotations: [], users: [], roles: [], activity: [], tokenAlerts: []
+    enquiries: [], quotations: [], users: [], roles: [], activity: [], tokenAlerts: [], aiBudget: null
   };
+  const HUNT_CATEGORIES = ["cafe", "restaurant", "gym", "hotel", "store", "salon"];
   const ui = { tab: "overview", search: "", filter: "ALL", loading: true };
 
   const $ = (sel) => document.querySelector(sel);
@@ -83,19 +84,30 @@
     return data;
   }
 
+  function sourceLabel(source) {
+    const s = String(source || "");
+    if (s.startsWith("FREELANCER")) return "Freelancer";
+    if (s.startsWith("MAPS")) return "Maps lead";
+    if (s === "WEBSITE") return "Website";
+    if (s === "ADMIN") return "Manual";
+    return s || "Other";
+  }
+
   function mapEnquiry(e) {
     return {
       id: e.id, name: e.name, company: e.companyName || "", email: e.contactEmail || "",
       phone: e.contactPhone || "", projectType: e.projectType, requirements: e.requirements,
       features: Array.isArray(e.requestedFeatures) ? e.requestedFeatures : [],
-      status: e.status, createdAt: e.createdAt,
+      status: e.status, source: e.source || "WEBSITE", createdAt: e.createdAt,
       notes: (e.messages || []).map((m) => ({ body: m.body, author: (m.author && m.author.displayName) || "—", at: m.createdAt })),
       demo: (() => {
         const d = Array.isArray(e.demoWorkspaces) && e.demoWorkspaces.length ? e.demoWorkspaces[0] : null;
         if (!d) return null;
         const fb = Array.isArray(d.feedbackEntries) ? d.feedbackEntries : [];
         return {
-          status: d.status, previewUrl: d.previewUrl || "", revision: d.revision || 1,
+          id: d.id, status: d.status, previewUrl: d.previewUrl || "", revision: d.revision || 1,
+          environmentKey: d.environmentKey || "",
+          deliveredAt: d.deliveredAt || null,
           feedback: fb.map((f) => ({
             body: (f && f.body) || "",
             source: (f && f.source) || "TEAM",
@@ -154,8 +166,14 @@
     } catch { state.tokenAlerts = []; }
   }
 
+  async function loadAiBudget() {
+    try {
+      state.aiBudget = await api("/admin/ai-budget");
+    } catch { state.aiBudget = null; }
+  }
+
   async function loadAll() {
-    await Promise.all([loadEnquiries(), loadQuotations(), loadUsers(), loadActivity(), loadTokenExpiry()]);
+    await Promise.all([loadEnquiries(), loadQuotations(), loadUsers(), loadActivity(), loadTokenExpiry(), loadAiBudget()]);
   }
 
   function renderTokenAlert() {
@@ -213,6 +231,10 @@
       case "payment.link_created": return "Payment link bana" + (m.amount ? ` (${inr(Number(m.amount))})` : "");
       case "payment.paid": return "Payment mil gaya" + (m.amount ? ` (${inr(Number(m.amount))})` : "");
       case "demo_workspace.auto_generated": return "Auto demo generate hua";
+      case "demo_workspace.rebuilt": return "Demo changes ke saath dobara bana";
+      case "demo_workspace.sent_to_customer": return "Demo client ko bheja gaya";
+      case "customer_enquiry.freelancer_imported": return "Freelancer se project aaya" + (m.title ? ` (${m.title})` : "");
+      case "customer_enquiry.map_lead_imported": return "Maps hunt se lead aaya" + (m.name ? ` (${m.name})` : "");
       case "delivery.product_delivered": return "Final product deliver hua";
       case "demo_workspace.customer_feedback": return "Customer ne demo pe feedback diya";
       case "demo_workspace.customer_feedback_approved": return "Customer ne demo approve kiya";
@@ -276,6 +298,7 @@
     }));
     const maxPipeline = Math.max(1, ...pipeline.map((p) => p.n));
     const recent = [...state.enquiries].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 4);
+    const b = state.aiBudget;
 
     view.innerHTML = `
       <div class="grid stats">
@@ -299,6 +322,12 @@
           <div class="value">${state.enquiries.filter((e) => e.status === "APPROVED").length}</div>
           <div class="hint">Approved enquiries</div>
         </div>
+        ${b ? `
+        <div class="stat">
+          <div class="label">AI budget aaj</div>
+          <div class="value">${b.used}/${b.limit}</div>
+          <div class="hint">Leads aaj <b>${b.leadsToday}/${b.leadLimit}</b> · delivery reserve <b>${b.reserve}</b></div>
+        </div>` : ""}
       </div>
 
       <div class="grid two-col">
@@ -372,6 +401,9 @@
 
   function enquiryCard(e) {
     const manage = can("customer-enquiry:manage");
+    const d = e.demo;
+    const productUrl = d && d.previewUrl ? d.previewUrl.replace(/\/demo\/([A-Za-z0-9_-]+)$/, "/product/$1") : "";
+    const zipUrl = productUrl ? `${productUrl}/download` : "";
     return `
       <div class="item" data-enquiry="${e.id}">
         <div class="item-top">
@@ -379,14 +411,39 @@
             <div class="initials">${esc(initials(e.name))}</div>
             <div>
               <h3>${esc(e.name)}</h3>
-              <div class="meta">${esc(e.company || "—")}<span class="dot">•</span>${esc(e.email || e.phone || "no contact")}</div>
+              <div class="meta"><span class="source-badge">${esc(sourceLabel(e.source))}</span> ${esc(e.company || "—")}<span class="dot">•</span>${esc(e.projectType)}</div>
             </div>
           </div>
           <span class="status ${statusClass(e.status)}">${label(e.status)}</span>
         </div>
 
+        <div class="contact-row">
+          <span><b>Email:</b> ${e.email ? `<a href="mailto:${esc(e.email)}">${esc(e.email)}</a>` : `<span class="muted">nahi hai</span>`}</span>
+          <span><b>Phone:</b> ${e.phone ? `<a href="https://wa.me/${esc(e.phone.replace(/\D/g, ""))}" target="_blank" rel="noopener">${esc(e.phone)}</a>` : `<span class="muted">nahi hai</span>`}</span>
+          <span class="muted">${timeAgo(e.createdAt)}</span>
+        </div>
+
         <p class="req">${esc(e.requirements)}</p>
         ${e.features.length ? `<div class="tags">${e.features.map((f) => `<span class="tag">${esc(f)}</span>`).join("")}</div>` : ""}
+
+        <div class="demo-box">
+          <div class="demo-box-head">
+            <b>Demo</b>
+            ${d ? `<span class="status ${statusClass(d.status)}">${label(d.status)}</span> <span class="muted">v${esc(d.revision)}</span>${d.deliveredAt ? ` <span class="tag">Final delivered</span>` : ""}` : `<span class="muted">abhi nahi bana</span>`}
+          </div>
+          ${d ? `<div class="muted demo-note">Client ko bhejne se pehle demo kholo aur check karo. Kuch change chahiye to rebuild karo.</div>` : ""}
+          <div class="item-actions" style="margin-top:0">
+            ${d && d.previewUrl ? `<button class="ghost small" type="button" data-preview="${esc(d.previewUrl)}">Demo dekho</button>` : ""}
+            ${manage && d ? `<button class="ghost small" type="button" data-send-demo="${e.id}" data-channel="EMAIL">Send Email</button>
+              <button class="ghost small" type="button" data-send-demo="${e.id}" data-channel="WHATSAPP">Send WhatsApp</button>` : ""}
+            ${manage ? `<button class="ghost small" type="button" data-rebuild-demo="${e.id}">${d ? "Changes ke saath rebuild" : "Demo banao"}</button>` : ""}
+            ${d && d.deliveredAt && productUrl ? `<a class="ghost small" href="${esc(productUrl)}" target="_blank" rel="noopener">Final product</a>
+              <a class="ghost small" href="${esc(zipUrl)}" target="_blank" rel="noopener">Download ZIP</a>` : ""}
+          </div>
+          ${d ? (d.feedback.length
+            ? d.feedback.map((f) => `<div class="note" style="margin-top:8px"><b>${f.source === "CUSTOMER" ? "Customer feedback" : "Team feedback"}</b>${f.approved ? " · Approved" : ""}${f.at ? ` · <span class="time">${timeAgo(f.at)}</span>` : ""}<br />${esc(f.body)}</div>`).join("")
+            : `<div class="muted" style="font-size:12px;margin-top:8px">Customer ne abhi koi feedback nahi diya.</div>`) : ""}
+        </div>
 
         <div class="item-actions">
           ${manage ? `
@@ -404,12 +461,6 @@
         ${e.notes.length ? `
           <div class="notes">
             ${e.notes.map((n) => `<div class="note"><b>${esc(n.author)}</b> · <span class="time">${timeAgo(n.at)}</span><br />${esc(n.body)}</div>`).join("")}
-          </div>` : ""}
-
-        ${e.demo && (e.demo.previewUrl || e.demo.feedback.length) ? `
-          <div class="notes">
-            <div class="note"><b>Demo v${esc(e.demo.revision)}</b> · <span class="time">${esc(e.demo.status)}</span>${e.demo.previewUrl ? ` · <a href="${esc(e.demo.previewUrl)}" target="_blank" rel="noopener">Open demo</a>` : ""}</div>
-            ${e.demo.feedback.length ? e.demo.feedback.map((f) => `<div class="note"><b>${f.source === "CUSTOMER" ? "Customer feedback" : "Team feedback"}</b>${f.approved ? " · Approved" : ""}${f.at ? ` · <span class="time">${timeAgo(f.at)}</span>` : ""}<br />${esc(f.body)}</div>`).join("") : `<div class="note"><span class="muted">Customer ne abhi koi feedback nahi diya.</span></div>`}
           </div>` : ""}
 
         ${e.payments && e.payments.length ? `
@@ -577,12 +628,47 @@
     }
   }
 
+  function renderHunt() {
+    const b = state.aiBudget;
+    view.innerHTML = `
+      <div class="grid two-col">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Local business hunt (Maps)</h2>
+            <span>OpenStreetMap — free, no key</span>
+          </div>
+          <div class="grid" style="gap:14px">
+            <div class="field"><label for="huntArea">Area / city</label><input id="huntArea" type="text" placeholder="Jaise: Indiranagar, Bengaluru" /></div>
+            <div class="field"><label>Business type</label>
+              <div class="hunt-cats">${HUNT_CATEGORIES.map((c) => `<label class="hunt-cat"><input type="checkbox" value="${c}" ${["cafe", "gym", "hotel", "store"].includes(c) ? "checked" : ""} /> ${label(c)}</label>`).join("")}</div>
+            </div>
+            <div><button class="primary" id="huntBtn" type="button">Find local leads</button></div>
+          </div>
+          <div id="huntResult" hidden style="margin-top:16px"></div>
+          <p class="muted" style="margin-top:12px;font-size:12.5px">Aas-paas ke business (cafe, gym, hotel, store...) dhoondh kar leads banate hain. Har din sirf ${b ? b.leadLimit : 4} naye auto leads aate hain, taaki AI limit bachi rahe.</p>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Aaj ka AI budget</h2><span>${b ? esc(b.date) : ""}</span></div>
+          ${b ? `
+            <div class="bars">
+              <div class="bar-row"><div class="name">AI calls</div><div class="bar"><span style="width:${Math.min(100, Math.round((b.used / Math.max(1, b.limit)) * 100))}%"></span></div><div class="val" style="width:auto">${b.used}/${b.limit}</div></div>
+              <div class="bar-row"><div class="name">Leads aaj</div><div class="bar"><span style="width:${Math.min(100, Math.round((b.leadsToday / Math.max(1, b.leadLimit)) * 100))}%"></span></div><div class="val" style="width:auto">${b.leadsToday}/${b.leadLimit}</div></div>
+            </div>
+            <div class="notes">
+              <div class="note"><b>Final delivery ke liye ${b.reserve} AI calls reserved hain.</b> Demo aur leads ke liye aaj ${b.autoRemaining} calls bachi hain.</div>
+              <div class="note">Budget khatam hone par bhi kaam rukta nahi: demo template se banta hai aur final product approved demo se.</div>
+            </div>` : `<div class="muted">Budget info load nahi hui.</div>`}
+        </div>
+      </div>`;
+  }
+
   function render() {
     const titles = {
       overview: ["Overview", "Aaj ka studio status, ek jagah."],
-      enquiries: ["Enquiries", "Customer enquiries dekho, status badlo, note likho."],
+      enquiries: ["Enquiries", "Customer enquiries dekho, demo check karo, client ko bhejo."],
       quotations: ["Quotations", "Quotation banao aur status aage badhao."],
       tools: ["Proposals", "AI se Freelancer bid aur WhatsApp message banao."],
+      hunt: ["Lead hunt", "Maps se aas-paas ke business dhoondo aur leads banao."],
       users: ["Team", "Users aur unke roles."]
     };
 
@@ -591,6 +677,7 @@
       enquiries: can("customer-enquiry:read"),
       quotations: can("quotation:read"),
       tools: can("customer-enquiry:read"),
+      hunt: can("customer-enquiry:read"),
       users: can("identity:read")
     };
     document.querySelectorAll(".nav-item").forEach((btn) => {
@@ -615,7 +702,109 @@
     else if (ui.tab === "enquiries") renderEnquiries();
     else if (ui.tab === "quotations") renderQuotations();
     else if (ui.tab === "tools") renderTools();
+    else if (ui.tab === "hunt") renderHunt();
     else renderUsers();
+  }
+
+  /* ---------- demo send / rebuild / preview ---------- */
+
+  const previewModal = $("#previewModal");
+  const previewFrame = $("#previewFrame");
+  if (previewModal && previewFrame) {
+    $("#previewClose").addEventListener("click", () => previewModal.close());
+    previewModal.addEventListener("close", () => { previewFrame.src = "about:blank"; });
+  }
+
+  function openDemoPreview(url) {
+    if (!previewModal || !previewFrame) { window.open(url, "_blank", "noopener"); return; }
+    const link = $("#previewOpenLink");
+    if (link) link.href = url;
+    previewFrame.src = url;
+    previewModal.showModal();
+  }
+
+  async function doSendDemo(enquiryId, payload) {
+    try {
+      const res = await api(`/admin/customer-enquiries/${enquiryId}/send-demo`, { method: "POST", body: payload });
+      const r = res.result || {};
+      const parts = [];
+      if (r.email && r.email.status === "sent") parts.push(`Email bheja gaya (${r.email.detail})`);
+      if (r.whatsapp && r.whatsapp.status === "sent") parts.push(`WhatsApp bheja gaya (${r.whatsapp.detail})`);
+      toast(parts.join(" · ") || "Send ho gaya.");
+      return res;
+    } catch (error) {
+      toast(error.message || "Send nahi hua.", true);
+      return null;
+    }
+  }
+
+  async function sendDemoToCustomer(e, channel) {
+    const needEmail = channel === "EMAIL";
+    const existing = needEmail ? e.email : e.phone;
+    if (!existing) {
+      openModal({
+        title: needEmail ? "Client ka email daalo" : "Client ka WhatsApp number daalo",
+        hint: String(e.source || "").startsWith("FREELANCER")
+          ? "Freelancer lead me client ka contact nahi hota. Email/phone daalo to yahan se bhej denge."
+          : `${e.name} ka contact daalo.`,
+        saveLabel: needEmail ? "Send Email" : "Send WhatsApp",
+        fields: needEmail
+          ? [{ name: "email", label: "Email", type: "email", placeholder: "client@email.com", value: e.email || "" }]
+          : [{ name: "phone", label: "Phone (country code ke saath)", placeholder: "+91 98…", value: e.phone || "" }],
+        submit: async (data) => {
+          const payload = { channels: [channel] };
+          if (needEmail) {
+            const v = (data.email || "").trim();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { toast("Valid email likho.", true); return false; }
+            payload.email = v;
+          } else {
+            const v = (data.phone || "").trim();
+            if (v.replace(/\D/g, "").length < 7) { toast("Valid phone number likho.", true); return false; }
+            payload.phone = v;
+          }
+          const res = await doSendDemo(e.id, payload);
+          if (!res) return false;
+          await Promise.all([loadEnquiries(), loadActivity()]);
+          render();
+          return true;
+        }
+      });
+      return;
+    }
+    const labelText = needEmail ? "Email" : "WhatsApp";
+    if (!window.confirm(`${labelText} ${e.name} ko (${existing}) bhejein?`)) return;
+    const res = await doSendDemo(e.id, { channels: [channel] });
+    if (res) {
+      await Promise.all([loadEnquiries(), loadActivity()]);
+      render();
+    }
+  }
+
+  function openRebuildDemo(e) {
+    const hasDemo = Boolean(e.demo);
+    openModal({
+      title: hasDemo ? "Demo me changes karo" : "Demo banao",
+      hint: hasDemo
+        ? `${e.name}: customer/owner ne jo changes kahe woh likho. Naya demo revision banega — client ko auto nahi jayega.`
+        : `${e.name} ka demo AI se banega.`,
+      saveLabel: hasDemo ? "Rebuild demo" : "Demo banao",
+      fields: [{ name: "instructions", label: "Changes (optional)", type: "textarea", placeholder: "Jaise: menu me prices add karo, colour blue karo, booking form me date add karo…" }],
+      submit: async (data) => {
+        const instructions = (data.instructions || "").trim();
+        if (hasDemo && instructions && instructions.length < 3) { toast("Changes thoda detail me likho.", true); return false; }
+        toast("Demo ban raha hai… 20-60 second lag sakte hain.");
+        try {
+          await api(`/admin/customer-enquiries/${e.id}/rebuild-demo`, { method: "POST", body: { instructions } });
+          toast("Naya demo ready hai. 'Demo dekho' se check karo.");
+        } catch (error) {
+          toast(error.message || "Demo nahi bana.", true);
+          return false;
+        }
+        await Promise.all([loadEnquiries(), loadActivity(), loadAiBudget()]);
+        render();
+        return true;
+      }
+    });
   }
 
   /* ---------- modal ---------- */
@@ -754,6 +943,55 @@
 
     const filter = event.target.closest("[data-filter]");
     if (filter) { ui.filter = filter.dataset.filter; render(); return; }
+
+    const previewBtn = event.target.closest("[data-preview]");
+    if (previewBtn) { openDemoPreview(previewBtn.dataset.preview); return; }
+
+    const sendDemoBtn = event.target.closest("[data-send-demo]");
+    if (sendDemoBtn) {
+      const e = enquiryById(sendDemoBtn.dataset.sendDemo);
+      if (e) await sendDemoToCustomer(e, sendDemoBtn.dataset.channel === "WHATSAPP" ? "WHATSAPP" : "EMAIL");
+      return;
+    }
+
+    const rebuildBtn = event.target.closest("[data-rebuild-demo]");
+    if (rebuildBtn) {
+      const e = enquiryById(rebuildBtn.dataset.rebuildDemo);
+      if (e) openRebuildDemo(e);
+      return;
+    }
+
+    if (event.target.closest("#huntBtn")) {
+      const areaEl = $("#huntArea");
+      const area = areaEl ? areaEl.value.trim() : "";
+      if (area.length < 2) { toast("Area / city likho.", true); return; }
+      const cats = Array.from(view.querySelectorAll(".hunt-cat input:checked")).map((el) => el.value);
+      const btn = $("#huntBtn");
+      if (btn) { btn.disabled = true; btn.textContent = "Dhoondh raha hoon…"; }
+      try {
+        const res = await api("/admin/lead-hunt/maps", {
+          method: "POST",
+          body: { area, ...(cats.length ? { categories: cats } : {}) }
+        });
+        const box = $("#huntResult");
+        if (box) {
+          box.hidden = false;
+          box.innerHTML = `<div class="notes">
+            <div class="note"><b>${esc(res.resolvedArea)}</b> — ${res.found} business mile, <b>${res.created.length} naye leads</b> bane.${res.limitReached ? ` Aaj ki lead limit (${res.leadsToday}/${res.leadLimit}) puri ho gayi.` : ""}</div>
+            ${(res.created || []).map((c) => `<div class="note"><b>${esc(c.name)}</b> · ${esc(label(c.category))}${c.phone ? ` · ${esc(c.phone)}` : ""}${c.email ? ` · ${esc(c.email)}` : ""}</div>`).join("")}
+          </div>`;
+        }
+        toast(`${(res.created || []).length} naye leads aaye.`);
+        await Promise.all([loadEnquiries(), loadActivity(), loadAiBudget()]);
+        const navCount = $("#navEnquiryCount");
+        if (navCount) navCount.textContent = state.enquiries.filter((x) => x.status === "NEW").length;
+      } catch (error) {
+        toast(error.message || "Lead hunt fail hua.", true);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Find local leads"; }
+      }
+      return;
+    }
 
     const noteBtn = event.target.closest("[data-note]");
     if (noteBtn) {
