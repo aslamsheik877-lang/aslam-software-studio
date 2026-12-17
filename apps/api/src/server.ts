@@ -288,6 +288,28 @@ export function createApiServer(database: DatabaseClient) {
         return;
       }
 
+      // Real screenshots of the demo pages, shown as gallery thumbnails on the public site.
+      const demoThumbMatch = url.pathname.match(/^\/thumbs\/([a-z0-9-]+)\.jpg$/);
+      if (request.method === "GET" && demoThumbMatch) {
+        const templateId = demoThumbMatch[1]!;
+        if (!DEMO_TEMPLATE_IDS.has(templateId)) {
+          send(response, 404, { error: "Thumbnail not found." });
+          return;
+        }
+        try {
+          const body = await readFile(join(WEB_DIR, "site", "thumbs", `${templateId}.jpg`));
+          response.writeHead(200, {
+            "content-type": "image/jpeg",
+            "cache-control": "public, max-age=86400",
+            "x-content-type-options": "nosniff"
+          });
+          response.end(body);
+        } catch {
+          send(response, 404, { error: "Thumbnail not found." });
+        }
+        return;
+      }
+
       // Full-size starter demo pages (one per template, opened in a new tab from the gallery preview).
       const demoPageMatch = url.pathname.match(/^\/demos\/([a-z0-9-]+)\/?$/);
       if (request.method === "GET" && demoPageMatch) {
