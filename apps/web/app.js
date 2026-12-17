@@ -18,7 +18,7 @@
 
   const state = {
     user: null, permissions: [],
-    enquiries: [], quotations: [], users: [], roles: [], activity: []
+    enquiries: [], quotations: [], users: [], roles: [], activity: [], tokenAlerts: []
   };
   const ui = { tab: "overview", search: "", filter: "ALL", loading: true };
 
@@ -147,8 +147,27 @@
     } catch { state.activity = []; }
   }
 
+  async function loadTokenExpiry() {
+    try {
+      const data = await api("/admin/token-expiry");
+      state.tokenAlerts = Array.isArray(data.tokens) ? data.tokens : [];
+    } catch { state.tokenAlerts = []; }
+  }
+
   async function loadAll() {
-    await Promise.all([loadEnquiries(), loadQuotations(), loadUsers(), loadActivity()]);
+    await Promise.all([loadEnquiries(), loadQuotations(), loadUsers(), loadActivity(), loadTokenExpiry()]);
+  }
+
+  function renderTokenAlert() {
+    const box = $("#tokenAlert");
+    if (!box) return;
+    const due = state.tokenAlerts.filter((t) => typeof t.daysLeft === "number" && t.daysLeft <= 4);
+    if (!due.length) { box.hidden = true; box.innerHTML = ""; return; }
+    box.hidden = false;
+    box.innerHTML = due.map((t) => {
+      const when = t.daysLeft < 0 ? "expire ho gaya hai" : `${t.daysLeft} din me expire hoga`;
+      return `<strong>${esc(t.name)}</strong> ${esc(when)} (${esc(String(t.expiresAt).slice(0, 10))}). Naya token banao aur Railway Variables me update karo.`;
+    }).join("<br>");
   }
 
   /* ---------- session ---------- */
@@ -583,6 +602,7 @@
 
     $("#pageTitle").textContent = titles[ui.tab][0];
     $("#pageSub").textContent = titles[ui.tab][1];
+    renderTokenAlert();
     $("#navEnquiryCount").textContent = state.enquiries.filter((e) => e.status === "NEW").length;
     $("#newEnquiryBtn").hidden = !can("customer-enquiry:manage");
 

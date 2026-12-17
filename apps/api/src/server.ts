@@ -11,6 +11,7 @@ import { sendAiAutoReply } from "./ai-reply.js";
 import { runAutoDemo } from "./demo.js";
 import { runFinalDelivery } from "./delivery.js";
 import { startFreelancerSync } from "./freelancer.js";
+import { getTokenExpiryStatus, startTokenExpiryWatch } from "./token-expiry.js";
 import { createRazorpayPaymentLink, handleRazorpayWebhook, isRazorpayConfigured, verifyRazorpayWebhook } from "./payments.js";
 import { generateProposal } from "./proposal.js";
 
@@ -699,6 +700,16 @@ export function createApiServer(database: DatabaseClient) {
 
       if (request.method === "GET" && url.pathname === "/auth/me") {
         send(response, 200, { user: auth });
+        return;
+      }
+
+      if (request.method === "GET" && url.pathname === "/admin/token-expiry") {
+        if (!["customer-enquiry:read", "identity:read"].some((permission) => requirePermission(auth, permission))) {
+          send(response, 403, { error: "Insufficient permission." });
+          return;
+        }
+        const tokens = await getTokenExpiryStatus(database);
+        send(response, 200, { warnDays: 4, tokens });
         return;
       }
 
@@ -1668,6 +1679,8 @@ export async function startApi(): Promise<void> {
   server.listen(port, "0.0.0.0");
   // Freelancer lead auto-sync (env-gated on FREELANCER_ACCESS_TOKEN).
   startFreelancerSync(database);
+  // Token expiry watch: email + WhatsApp the owner 4 days before a token expires.
+  startTokenExpiryWatch(database);
   const shutdown = async () => {
     server.close();
     await database.$disconnect();

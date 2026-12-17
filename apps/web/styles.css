@@ -377,6 +377,8 @@ dialog::backdrop { background: rgba(4,4,8,.72); backdrop-filter: blur(4px); }
 button:disabled { opacity: .6; cursor: wait; }
 
 /* Toasts */
+.token-alert { margin: 0 0 14px; padding: 11px 14px; border-radius: 12px; border: 1px solid rgba(255,180,120,.4); background: rgba(255,180,120,.12); color: #ffd9b8; font-size: 13px; line-height: 1.55; }
+.token-alert strong { color: #fff; }
 .toasts { position: fixed; right: 20px; bottom: 20px; z-index: 50; display: flex; flex-direction: column; gap: 9px; }
 .toast {
   padding: 11px 15px;
