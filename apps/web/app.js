@@ -785,8 +785,8 @@
     openModal({
       title: hasDemo ? "Demo me changes karo" : "Demo banao",
       hint: hasDemo
-        ? `${e.name}: customer/owner ne jo changes kahe woh likho. Naya demo revision banega — client ko auto nahi jayega.`
-        : `${e.name} ka demo AI se banega.`,
+        ? `${e.name}: changes likhoge to AI apply karega. Khali chhod kar Rebuild dabao to premium studio template se naya demo banega. Client ko auto nahi jayega.`
+        : `${e.name} ka demo premium studio template se banega.`,
       saveLabel: hasDemo ? "Rebuild demo" : "Demo banao",
       fields: [{ name: "instructions", label: "Changes (optional)", type: "textarea", placeholder: "Jaise: menu me prices add karo, colour blue karo, booking form me date add karo…" }],
       submit: async (data) => {

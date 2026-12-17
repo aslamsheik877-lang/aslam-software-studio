@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import type { DatabaseClient } from "@aslam-studio/database";
 import { sendDemoReadyNotification } from "./notifications.js";
 import { generateText } from "./llm.js";
+import { buildTemplateDemoHtml, pickTemplate } from "./demo-templates.js";
 
 export interface DemoEnquiry {
   id: string;
@@ -17,6 +18,7 @@ export interface DemoEnquiry {
   projectType: string;
   requirements: string;
   requestedFeatures: string[];
+  source?: string;
 }
 
 function escapeHtml(value: string): string {
@@ -54,15 +56,27 @@ async function generateDemoHtml(enquiry: DemoEnquiry, instructions?: string): Pr
     ? enquiry.requestedFeatures.join(", ")
     : "the main features implied by the requirements";
 
+  const template = pickTemplate({
+    name: enquiry.name,
+    companyName: enquiry.companyName,
+    projectType: enquiry.projectType,
+    requirements: enquiry.requirements,
+    requestedFeatures: enquiry.requestedFeatures,
+    ...(enquiry.source ? { source: enquiry.source } : {})
+  });
+
   const systemPrompt =
     "You are a senior front-end engineer at ASLAM Software Studio. " +
     "Create a single self-contained HTML file for a live customer demo. " +
+    "Quality bar: this must look like a premium, agency-built production website — NOT a simple template. " +
     "Use inline CSS and inline JavaScript only. Do not use any external resources (no CDNs, fonts, images or scripts). " +
-    "Make it look modern, clean and mobile responsive. Include realistic sample data and working interactions " +
-    "(tabs, filters, buttons, forms with local state). Do not include any login credentials or backend calls. " +
+    "Design system: CSS variables for the palette, strong typography scale, generous spacing, gradients, soft shadows, rounded cards, hover and reveal animations, sticky navbar with mobile menu. " +
+    "Build AT LEAST 10 rich sections: sticky nav, hero with headline + CTA + stats, featured services/features cards, interactive catalogue/menu/tabs with filters and search, working cart or booking or enquiry flow with validation and localStorage, testimonials/reviews, gallery or showcase, FAQ accordion, contact section with WhatsApp button, and footer. " +
+    "Include realistic sample data (real-sounding names, prices, photos via CSS gradients/emoji/SVG only), working tabs, filters, add-to-cart/booking, forms with success states and toast notifications. " +
+    "Write 700+ lines of polished HTML/CSS/JS. No lorem ipsum, no placeholder-looking text, no login credentials, no backend calls. " +
     "Include a small 'Demo preview by ASLAM Software Studio' note. " +
     (instructions
-      ? "This is a REVISED demo. You MUST apply every requested change from the owner / customer feedback. "
+      ? "This is a REVISED demo. You MUST keep the full premium quality and apply every requested change from the owner / customer feedback. "
       : "") +
     "Output ONLY raw HTML starting with <!DOCTYPE html>. No explanations, no markdown fences.";
 
@@ -71,10 +85,11 @@ async function generateDemoHtml(enquiry: DemoEnquiry, instructions?: string): Pr
     `Project type: ${enquiry.projectType}\n` +
     `Requirements: ${enquiry.requirements}\n` +
     `Requested features: ${features}\n` +
+    `Design direction to match the studio's premium quality bar — ${template.label}: ${template.summary}\n` +
     (instructions ? `Changes requested by the owner / customer (apply all of them):\n${instructions}\n` : "") +
-    `Build a clickable demo of this ${enquiry.projectType} app.`;
+    `Build a premium, complete, clickable demo for this ${enquiry.projectType} project.`;
 
-  const result = await generateText({ systemPrompt, userPrompt, temperature: 0.5, maxOutputTokens: 8192, purpose: "demo" });
+  const result = await generateText({ systemPrompt, userPrompt, temperature: 0.5, maxOutputTokens: 16384, purpose: "demo" });
   if (!result) return null;
   return extractHtml(result.text);
 }
@@ -150,6 +165,8 @@ export interface AutoDemoOptions {
   notify?: boolean;
   // If true, keep the old demo when AI cannot generate a new one (manual rebuild).
   requireAi?: boolean;
+  // Reject an AI rebuild that is smaller than this many characters (thin output).
+  minAiHtmlChars?: number;
 }
 
 export interface AutoDemoResult {
@@ -177,12 +194,38 @@ export async function runAutoDemo(
     }
 
     const instructions = options.instructions?.trim() || undefined;
-    const aiHtml = await generateDemoHtml(enquiry, instructions);
-    if (!aiHtml && options.requireAi) {
-      console.log(`[demo] rebuild skipped for enquiry ${enquiry.id}: AI unavailable (limit or provider error)`);
-      return null;
+    let html: string;
+    let usedAi = false;
+    let templateId: string | null = null;
+
+    if (!instructions) {
+      // Premium handcrafted template from the public site, personalized for this
+      // customer. This keeps the demo quality high and uses zero AI quota.
+      const templateDemo = await buildTemplateDemoHtml(enquiry);
+      if (templateDemo) {
+        html = templateDemo.html;
+        templateId = templateDemo.template.id;
+        console.log(`[demo] premium template "${templateId}" used for enquiry ${enquiry.id}`);
+      } else {
+        const aiHtml = await generateDemoHtml(enquiry);
+        html = aiHtml ?? buildFallbackDemoHtml(enquiry);
+        usedAi = Boolean(aiHtml);
+      }
+    } else {
+      // Rebuild with change requests: AI rewrites the full premium demo.
+      const aiHtml = await generateDemoHtml(enquiry, instructions);
+      const tooSmall = Boolean(aiHtml && options.minAiHtmlChars && aiHtml.length < options.minAiHtmlChars);
+      if (!aiHtml || tooSmall) {
+        console.log(`[demo] rebuild skipped for enquiry ${enquiry.id}: AI unavailable or output too small${aiHtml ? ` (${aiHtml.length} chars)` : ""}`);
+        if (options.requireAi) return null;
+        const templateDemo = await buildTemplateDemoHtml(enquiry);
+        html = templateDemo?.html ?? buildFallbackDemoHtml(enquiry);
+        templateId = templateDemo?.template.id ?? null;
+      } else {
+        html = aiHtml;
+        usedAi = true;
+      }
     }
-    const html = aiHtml ?? buildFallbackDemoHtml(enquiry);
 
     // Reuse the current requirements revision, or create a minimal one from the enquiry.
     let requirementId: string;
@@ -264,7 +307,9 @@ export async function runAutoDemo(
             enquiryId: enquiry.id,
             revision: created.revision,
             previewUrl,
-            ...(instructions ? { instructions: instructions.slice(0, 500), usedAi: Boolean(aiHtml) } : {})
+            usedAi,
+            ...(templateId ? { template: templateId } : {}),
+            ...(instructions ? { instructions: instructions.slice(0, 500) } : {})
           }
         }
       });
@@ -299,10 +344,67 @@ export async function runAutoDemo(
         previewUrl
       });
     }
-    return { demoId: demo.id, revision: demo.revision, previewUrl, usedAi: Boolean(aiHtml) };
+    return { demoId: demo.id, revision: demo.revision, previewUrl, usedAi };
   } catch (error) {
     console.error("[demo] auto generation failed:", error instanceof Error ? error.message : error);
     return null;
+  }
+}
+
+// One-time (idempotent) upgrade: earlier Freelancer / Maps lead demos were built
+// with the plain AI/fallback output. Replace them with the premium template demo,
+// personalized for the lead, without touching website customer demos.
+export async function upgradeLegacyDemos(database: DatabaseClient, limit = 40): Promise<number> {
+  try {
+    const enquiries = await database.customerEnquiry.findMany({
+      where: {
+        status: { in: ["NEW", "QUALIFYING", "DEMO_IN_PROGRESS", "DEMO_READY", "QUOTED"] },
+        OR: [{ source: { startsWith: "FREELANCER" } }, { source: { startsWith: "MAPS" } }],
+        demoWorkspaces: { some: {} }
+      },
+      orderBy: { createdAt: "desc" },
+      take: limit,
+      select: {
+        id: true, name: true, companyName: true, contactEmail: true, contactPhone: true,
+        projectType: true, requirements: true, requestedFeatures: true, source: true,
+        demoWorkspaces: { orderBy: { revision: "desc" }, take: 1, select: { id: true } }
+      }
+    });
+    let upgraded = 0;
+    for (const enquiry of enquiries) {
+      const latest = enquiry.demoWorkspaces[0];
+      if (!latest) continue;
+      const audit = await database.auditEvent.findFirst({
+        where: {
+          entityType: "demo_workspace", entityId: latest.id,
+          action: { in: ["demo_workspace.auto_generated", "demo_workspace.rebuilt"] }
+        },
+        orderBy: { createdAt: "desc" },
+        select: { metadata: true }
+      });
+      const meta = (audit?.metadata ?? null) as Record<string, unknown> | null;
+      if (meta && (meta.template || meta.instructions || meta.usedAi)) continue;
+      const result = await runAutoDemo(
+        database,
+        {
+          id: enquiry.id,
+          name: enquiry.name,
+          companyName: enquiry.companyName,
+          contactEmail: enquiry.contactEmail,
+          contactPhone: enquiry.contactPhone,
+          projectType: enquiry.projectType,
+          requirements: enquiry.requirements,
+          requestedFeatures: Array.isArray(enquiry.requestedFeatures) ? (enquiry.requestedFeatures as string[]) : [],
+          source: enquiry.source
+        },
+        { notify: false }
+      );
+      if (result) upgraded += 1;
+    }
+    return upgraded;
+  } catch (error) {
+    console.error("[demo] legacy upgrade failed:", error instanceof Error ? error.message : error);
+    return 0;
   }
 }
 
@@ -323,7 +425,7 @@ export async function rebuildDemo(
     where: { id: enquiryId },
     select: {
       id: true, name: true, companyName: true, contactEmail: true, contactPhone: true,
-      projectType: true, requirements: true, requestedFeatures: true
+      projectType: true, requirements: true, requestedFeatures: true, source: true
     }
   });
   if (!enquiry) return { ok: false, error: "Enquiry not found." };
@@ -331,7 +433,7 @@ export async function rebuildDemo(
   const latest = await database.demoWorkspace.findFirst({
     where: { enquiryId },
     orderBy: { revision: "desc" },
-    select: { id: true }
+    select: { id: true, demoHtml: true }
   });
 
   const demoEnquiry: DemoEnquiry = {
@@ -342,13 +444,16 @@ export async function rebuildDemo(
     contactPhone: enquiry.contactPhone,
     projectType: enquiry.projectType,
     requirements: enquiry.requirements,
-    requestedFeatures: Array.isArray(enquiry.requestedFeatures) ? (enquiry.requestedFeatures as string[]) : []
+    requestedFeatures: Array.isArray(enquiry.requestedFeatures) ? (enquiry.requestedFeatures as string[]) : [],
+    source: enquiry.source
   };
   const clean = instructions?.trim() || undefined;
+  const minAiHtmlChars = Math.max(12000, Math.floor((latest?.demoHtml?.length ?? 0) * 0.6));
   const result = await runAutoDemo(database, demoEnquiry, {
     ...(clean ? { instructions: clean } : {}),
     notify: false,
-    requireAi: Boolean(latest)
+    requireAi: Boolean(latest),
+    minAiHtmlChars
   });
   if (!result) {
     return {

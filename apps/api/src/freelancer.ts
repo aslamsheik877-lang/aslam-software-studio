@@ -229,7 +229,8 @@ export async function syncFreelancerProjects(database: DatabaseClient): Promise<
         contactPhone: input.contactPhone,
         projectType: input.projectType,
         requirements: input.requirements,
-        requestedFeatures: input.requestedFeatures
+        requestedFeatures: input.requestedFeatures,
+        source: input.source
       };
       await runAutoDemo(database, demoEnquiry);
     }

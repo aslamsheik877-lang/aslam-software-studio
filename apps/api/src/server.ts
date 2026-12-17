@@ -8,7 +8,7 @@ import { createSessionToken, digestSessionToken, hashPassword, parseCookies, ver
 import { validateCustomerEnquiry } from "./customer-enquiries.js";
 import { sendDemoReadyNotification, sendQuotationSentNotification } from "./notifications.js";
 import { sendAiAutoReply } from "./ai-reply.js";
-import { rebuildDemo, runAutoDemo } from "./demo.js";
+import { rebuildDemo, runAutoDemo, upgradeLegacyDemos } from "./demo.js";
 import { buildProductZip, runFinalDelivery } from "./delivery.js";
 import { startFreelancerSync } from "./freelancer.js";
 import { getAiBudgetStatus, setAiBudgetDatabase } from "./ai-budget.js";
@@ -1898,6 +1898,12 @@ export async function startApi(): Promise<void> {
   startFreelancerSync(database);
   // Token expiry watch: email + WhatsApp the owner 4 days before a token expires.
   startTokenExpiryWatch(database);
+  // Upgrade old Freelancer / Maps lead demos to the premium template demos.
+  setTimeout(() => {
+    void upgradeLegacyDemos(database).then((count) => {
+      if (count > 0) console.log(`[demo] upgraded ${count} lead demo(s) to premium templates`);
+    });
+  }, 25_000).unref();
   const shutdown = async () => {
     server.close();
     await database.$disconnect();
