@@ -25,19 +25,26 @@ export async function generateAiReply(enquiry: EnquiryForAiReply): Promise<strin
   const features = enquiry.requestedFeatures.length
     ? enquiry.requestedFeatures.join(", ")
     : "none specified";
+  const budgetLine = enquiry.requirements.match(/Budget:\s*([^\n]+)/i)?.[1]?.trim();
 
   const systemPrompt =
     "You are the client-facing assistant for ASLAM Software Studio, a software studio. " +
     "A new customer enquiry just arrived. Write a warm, professional reply email body (no subject line). " +
     "Acknowledge their enquiry, briefly restate what you understood (project type, needs), " +
-    "ask 2-3 short clarifying questions, and state next steps (a team member will follow up within one business day). " +
-    "Keep it under 180 words. Do not quote prices. Sign off as 'ASLAM Software Studio'. " +
+    "answer the questions they asked, and state the next step: a free live demo website is being prepared for them. " +
+    "PRICE RULE: this is our first project with this customer, so accept the customer's budget or the price they offer. " +
+    "Never ask for more money than they offered. If they gave a budget, agree to it. " +
+    "If they asked for a price and gave no budget, say you can build it within their budget " +
+    "and ask what budget they have in mind. " +
+    "Ask at most one short clarifying question if needed. " +
+    "Keep it under 180 words, simple English. Sign off as 'ASLAM Software Studio'. " +
     "Output only the reply text.";
 
   const userPrompt =
     `Customer name: ${enquiry.name}\n` +
     `Company: ${enquiry.companyName || "not provided"}\n` +
     `Project type: ${enquiry.projectType}\n` +
+    (budgetLine ? `Customer budget / bid: ${budgetLine}\n` : "") +
     `Requirements: ${enquiry.requirements}\n` +
     `Requested features: ${features}`;
 

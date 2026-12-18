@@ -23,21 +23,24 @@ export function startOfUtcDay(now: Date = new Date()): Date {
 }
 
 function envInt(name: string, fallback: number, min: number, max: number): number {
-  const raw = Number(process.env[name]);
+  // An empty string must use the default, not become 0.
+  const raw = process.env[name]?.trim() ? Number(process.env[name]) : NaN;
   if (!Number.isFinite(raw)) return fallback;
   return Math.min(max, Math.max(min, Math.floor(raw)));
 }
 
+// Raised defaults: free Gemini + Groq quota easily covers this, and the
+// delivery reserve still keeps AI calls free for approved customers.
 export function aiDailyLimit(): number {
-  return envInt("AI_DAILY_LIMIT", 60, 1, 1000);
+  return envInt("AI_DAILY_LIMIT", 120, 1, 1000);
 }
 
 export function aiDeliveryReserve(): number {
-  return envInt("AI_DELIVERY_RESERVE", 10, 0, 500);
+  return envInt("AI_DELIVERY_RESERVE", 15, 0, 500);
 }
 
 export function leadDailyLimit(): number {
-  return envInt("LEAD_DAILY_LIMIT", 4, 1, 50);
+  return envInt("LEAD_DAILY_LIMIT", 20, 1, 100);
 }
 
 export async function getAiUsedToday(now: Date = new Date()): Promise<number> {

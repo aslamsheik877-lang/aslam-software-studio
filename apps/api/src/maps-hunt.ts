@@ -180,22 +180,38 @@ async function fetchNearby(lat: number, lon: number, categories: string[], radiu
   throw new Error(`OpenStreetMap server abhi busy hai (${lastError}). 1-2 minute baad dobara try karo.`);
 }
 
+export interface MapHuntOptions {
+  area: string;
+  categories?: string[];
+  // Source tag prefix; "AUTO-MAPS:" marks leads found by the daily auto hunt.
+  sourcePrefix?: string;
+  // Stop after creating this many leads in this run (daily cap still applies).
+  maxLeads?: number;
+  // Skip businesses that have no phone and no email (cannot be contacted).
+  requireContact?: boolean;
+  radiusMeters?: number;
+}
+
 export async function huntLocalBusinesses(
   database: DatabaseClient,
-  input: { area: string; categories?: string[] }
+  input: MapHuntOptions
 ): Promise<MapHuntResult> {
   const area = input.area.trim().slice(0, 120);
   const categories = (input.categories && input.categories.length ? input.categories : Object.keys(MAP_CATEGORIES))
     .filter((c) => c in MAP_CATEGORIES);
+  const sourcePrefix = input.sourcePrefix || "MAPS:";
+  const radiusMeters = Math.min(30000, Math.max(500, input.radiusMeters ?? 4000));
   const leadLimit = leadDailyLimit();
+  const runCap = input.maxLeads && input.maxLeads > 0 ? input.maxLeads : leadLimit;
   let leadsToday = await countLeadsToday();
+  let createdThisRun = 0;
 
   const located = await geocode(area);
   if (!located) {
     throw new Error(`Area nahi mila: "${area}". City ya area ka pura naam likho (jaise: Indiranagar, Bengaluru).`);
   }
 
-  const elements = await fetchNearby(located.lat, located.lon, categories, 4000);
+  const elements = await fetchNearby(located.lat, located.lon, categories, radiusMeters);
   const result: MapHuntResult = {
     area,
     resolvedArea: located.displayName,
@@ -215,8 +231,12 @@ export async function huntLocalBusinesses(
       result.skipped += 1;
       continue;
     }
-    const source = `MAPS:${element.type}/${element.id}`;
-    const existing = await database.customerEnquiry.findFirst({ where: { source }, select: { id: true } });
+    const source = `${sourcePrefix}${element.type}/${element.id}`;
+    // Same business already imported by any hunt (manual or auto)?
+    const existing = await database.customerEnquiry.findFirst({
+      where: { source: { endsWith: `:${element.type}/${element.id}` } },
+      select: { id: true }
+    });
     if (existing) {
       result.skipped += 1;
       continue;
@@ -226,7 +246,7 @@ export async function huntLocalBusinesses(
       result.skipped += 1;
       continue;
     }
-    if (leadsToday >= leadLimit) {
+    if (leadsToday >= leadLimit || createdThisRun >= runCap) {
       result.limitReached = true;
       break;
     }
@@ -235,6 +255,10 @@ export async function huntLocalBusinesses(
     const config = MAP_CATEGORIES[category] || MAP_CATEGORIES.store!;
     const phone = cleanPhone(tags.phone || tags["contact:phone"] || tags["contact:mobile"]);
     const email = cleanEmail(tags.email || tags["contact:email"]);
+    if (input.requireContact && !phone && !email) {
+      result.skipped += 1;
+      continue;
+    }
     const website = (tags.website || tags["contact:website"] || "").trim().slice(0, 200);
     const address = [tags["addr:housenumber"], tags["addr:street"], tags["addr:suburb"], tags["addr:city"], tags["addr:postcode"]]
       .filter(Boolean).join(", ").slice(0, 240);
@@ -285,6 +309,7 @@ export async function huntLocalBusinesses(
 
     seenNames.add(nameKey);
     leadsToday += 1;
+    createdThisRun += 1;
     result.created.push({ id: record.id, name, category, phone, email, source });
     result.leadsToday = leadsToday;
   }
@@ -292,6 +317,6 @@ export async function huntLocalBusinesses(
   if (leadsToday >= leadLimit) {
     result.leadsToday = leadsToday;
   }
-  console.log(`[maps-hunt] area="${area}" found=${result.found} created=${result.created.length} skipped=${result.skipped} leadsToday=${result.leadsToday}/${leadLimit}`);
+  console.log(`[maps-hunt] area="${area}" prefix=${sourcePrefix} found=${result.found} created=${result.created.length} skipped=${result.skipped} leadsToday=${result.leadsToday}/${leadLimit}`);
   return result;
 }

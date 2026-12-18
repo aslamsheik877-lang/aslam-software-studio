@@ -13,6 +13,8 @@ import { buildProductZip, runFinalDelivery } from "./delivery.js";
 import { startFreelancerSync } from "./freelancer.js";
 import { getAiBudgetStatus, setAiBudgetDatabase } from "./ai-budget.js";
 import { huntLocalBusinesses, MAP_CATEGORIES } from "./maps-hunt.js";
+import { startAutoLeadHunt } from "./lead-hunt-auto.js";
+import { handleWhatsAppWebhook, verifyWhatsAppSignature, whatsAppVerifyToken } from "./whatsapp-chat.js";
 import { getTokenExpiryStatus, startTokenExpiryWatch } from "./token-expiry.js";
 import { createRazorpayPaymentLink, handleRazorpayWebhook, isRazorpayConfigured, verifyRazorpayWebhook } from "./payments.js";
 import { generateProposal } from "./proposal.js";
@@ -386,6 +388,43 @@ export function createApiServer(database: DatabaseClient) {
           "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
         });
         response.end("<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>Payment successful</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,Segoe UI,sans-serif;background:#060913;color:#eef2ff;padding:24px;text-align:center}.card{max-width:460px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:38px 28px}.tick{width:66px;height:66px;border-radius:50%;margin:0 auto 18px;display:grid;place-items:center;background:linear-gradient(135deg,#22c55e,#16a34a);font-size:30px}h1{font-size:26px;margin:0 0 10px}p{color:#9aa4c7;line-height:1.55;margin:0 0 8px}a{display:inline-block;margin-top:18px;color:#22d3ee;text-decoration:none;font-weight:700}</style></head><body><div class='card'><div class='tick'>✓</div><h1>Payment received. Thank you!</h1><p>We got your payment. Your final product delivery is being prepared and will reach you on email and WhatsApp shortly.</p><a href='/'>Back to website</a></div></body></html>");
+        return;
+      }
+
+      // Public: WhatsApp webhook verification (Meta dashboard -> WhatsApp -> Configuration).
+      if (request.method === "GET" && url.pathname === "/public/whatsapp/webhook") {
+        const mode = url.searchParams.get("hub.mode");
+        const token = url.searchParams.get("hub.verify_token");
+        const challenge = url.searchParams.get("hub.challenge") || "";
+        if (mode === "subscribe" && token && token === whatsAppVerifyToken()) {
+          response.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
+          response.end(challenge);
+        } else {
+          send(response, 403, { error: "Invalid verify token." });
+        }
+        return;
+      }
+
+      // Public: incoming WhatsApp customer messages -> AI chat reply.
+      if (request.method === "POST" && url.pathname === "/public/whatsapp/webhook") {
+        const rawBody = await readRawBody(request, 512 * 1024);
+        const sigHeader = request.headers["x-hub-signature-256"];
+        if (!verifyWhatsAppSignature(rawBody, typeof sigHeader === "string" ? sigHeader : undefined)) {
+          send(response, 401, { error: "Invalid signature." });
+          return;
+        }
+        let payload: unknown;
+        try {
+          payload = JSON.parse(rawBody);
+        } catch {
+          send(response, 400, { error: "Invalid JSON." });
+          return;
+        }
+        // Acknowledge fast (Meta retries slow webhooks); reply runs in background.
+        send(response, 200, { status: "ok" });
+        void handleWhatsAppWebhook(database, payload).catch((error) => {
+          console.error("[wa-chat] webhook failed:", error instanceof Error ? error.message : error);
+        });
         return;
       }
 
@@ -1898,6 +1937,9 @@ export async function startApi(): Promise<void> {
   startFreelancerSync(database);
   // Token expiry watch: email + WhatsApp the owner 4 days before a token expires.
   startTokenExpiryWatch(database);
+  // Daily automatic lead hunt (free OpenStreetMap data, fixed area + categories,
+  // one active lead at a time). Time and area come from env.
+  startAutoLeadHunt(database);
   // Upgrade old Freelancer / Maps lead demos to the premium template demos.
   setTimeout(() => {
     void upgradeLegacyDemos(database).then((count) => {
