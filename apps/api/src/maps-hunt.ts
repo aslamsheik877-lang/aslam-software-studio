@@ -109,6 +109,23 @@ async function geocode(area: string): Promise<{ lat: number; lon: number; displa
   return { lat, lon, displayName: (first.display_name || area).slice(0, 200) };
 }
 
+// Overpass mirrors: the main server is often busy (502 / timeout), so try a
+// few public mirrors before giving up. A busy server must show a clear error,
+// not a fake "0 businesses found" result.
+const OVERPASS_MAIN = "https://overpass-api.de/api/interpreter";
+const OVERPASS_MIRRORS = [
+  "https://overpass.kumi.systems/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter"
+];
+// Main server first, then quick retry (it is often at capacity for a few
+// seconds), then mirrors, then a final main retry.
+const OVERPASS_ATTEMPTS: Array<{ endpoint: string; waitMs: number }> = [
+  { endpoint: OVERPASS_MAIN, waitMs: 0 },
+  { endpoint: OVERPASS_MAIN, waitMs: 2000 },
+  ...OVERPASS_MIRRORS.map((endpoint) => ({ endpoint, waitMs: 0 })),
+  { endpoint: OVERPASS_MAIN, waitMs: 4000 }
+];
+
 async function fetchNearby(lat: number, lon: number, categories: string[], radiusMeters: number): Promise<OverpassElement[]> {
   const parts: string[] = [];
   for (const category of categories) {
@@ -120,23 +137,47 @@ async function fetchNearby(lat: number, lon: number, categories: string[], radiu
   }
   if (!parts.length) return [];
   const query = `[out:json][timeout:25];\n(\n${parts.join("\n")}\n);\nout tags center 60;`;
-  const res = await fetch("https://overpass-api.de/api/interpreter", {
-    method: "POST",
-    headers: {
-      "content-type": "application/x-www-form-urlencoded",
-      "user-agent": USER_AGENT,
-      accept: "application/json"
-    },
-    body: `data=${encodeURIComponent(query)}`,
-    signal: AbortSignal.timeout(35_000)
-  });
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    console.error(`[maps-hunt] overpass failed ${res.status}: ${body.slice(0, 200)}`);
-    return [];
+  let lastError = "koi server jawab nahi diya";
+  for (const { endpoint, waitMs } of OVERPASS_ATTEMPTS) {
+    if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          "user-agent": USER_AGENT,
+          accept: "application/json"
+        },
+        body: `data=${encodeURIComponent(query)}`,
+        signal: AbortSignal.timeout(25_000)
+      });
+      if (!res.ok) {
+        lastError = `HTTP ${res.status}`;
+        console.error(`[maps-hunt] ${endpoint} failed ${res.status}`);
+        continue;
+      }
+      const text = await res.text();
+      let data: { elements?: OverpassElement[] };
+      try {
+        data = JSON.parse(text) as { elements?: OverpassElement[] };
+      } catch {
+        lastError = "non-JSON reply";
+        console.error(`[maps-hunt] ${endpoint} returned non-JSON (${text.slice(0, 80)})`);
+        continue;
+      }
+      if (!Array.isArray(data.elements)) {
+        lastError = "missing elements";
+        console.error(`[maps-hunt] ${endpoint} reply has no elements`);
+        continue;
+      }
+      console.log(`[maps-hunt] overpass ok via ${endpoint} (${data.elements.length} elements)`);
+      return data.elements;
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : "network error";
+      console.error(`[maps-hunt] ${endpoint} error: ${lastError}`);
+    }
   }
-  const data = JSON.parse(await res.text()) as { elements?: OverpassElement[] };
-  return Array.isArray(data.elements) ? data.elements : [];
+  throw new Error(`OpenStreetMap server abhi busy hai (${lastError}). 1-2 minute baad dobara try karo.`);
 }
 
 export async function huntLocalBusinesses(

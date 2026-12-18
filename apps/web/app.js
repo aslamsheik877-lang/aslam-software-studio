@@ -17,11 +17,11 @@
   const PROJECT_TYPES = ["Website", "Mobile app", "Web app", "E-commerce", "AI automation", "Other"];
 
   const state = {
-    user: null, permissions: [],
+    user: null, permissions: [], features: {},
     enquiries: [], quotations: [], users: [], roles: [], activity: [], tokenAlerts: [], aiBudget: null
   };
   const HUNT_CATEGORIES = ["cafe", "restaurant", "gym", "hotel", "store", "salon"];
-  const ui = { tab: "overview", search: "", filter: "ALL", loading: true };
+  const ui = { tab: "overview", search: "", filter: "ALL", loading: true, hunt: { area: "", cats: null, result: null, error: "" } };
 
   const $ = (sel) => document.querySelector(sel);
   const view = $("#view");
@@ -193,6 +193,7 @@
   function applySession(user) {
     state.user = user;
     state.permissions = Array.isArray(user && user.permissions) ? user.permissions : [];
+    state.features = (user && user.features) || {};
     const name = (user && user.displayName) || "User";
     $("#userName").textContent = name;
     $("#userRole").textContent = (user && user.roles && user.roles.length) ? user.roles.map(label).join(", ") : "No role";
@@ -453,7 +454,7 @@
             <button class="ghost small" data-note="${e.id}">Add note</button>
             ${can("quotation:manage") ? `<button class="ghost small" data-quote="${e.id}">New quotation</button>` : ""}
             <button class="ghost small" data-proposal="${e.id}">Proposal</button>
-            <button class="ghost small" data-payment-link="${e.id}">Payment link</button>
+            ${state.features.razorpay ? `<button class="ghost small" data-payment-link="${e.id}">Payment link</button>` : ""}
           ` : `<span class="muted" style="font-size:12px">View only</span>`}
           <span class="muted" style="margin-left:auto;font-size:12px">${esc(e.projectType)} · ${timeAgo(e.createdAt)}</span>
         </div>
@@ -628,8 +629,21 @@
     }
   }
 
+  function huntResultHtml(res) {
+    const created = res.created || [];
+    return `<div class="notes">
+      <div class="note"><b>${esc(res.resolvedArea)}</b> — ${res.found} business mile, <b>${created.length} naye leads</b> bane.${res.limitReached ? ` Aaj ki lead limit (${res.leadsToday}/${res.leadLimit}) puri ho gayi; kal aur leads aayenge.` : ""}</div>
+      ${created.length
+        ? created.map((c) => `<div class="note"><b>${esc(c.name)}</b> · ${esc(label(c.category))}${c.phone ? ` · ${esc(c.phone)}` : ""}${c.email ? ` · ${esc(c.email)}` : ""}</div>`).join("")
+        : `<div class="note">Is area me abhi koi naya business nahi mila${res.skipped ? ` (${res.skipped} pehle se list me hain ya unka naam nahi tha)` : ""}.</div>`}
+    </div>
+    <div style="margin-top:10px"><button class="ghost small" type="button" data-tab="enquiries">Enquiries tab me sab leads dekho</button></div>`;
+  }
+
   function renderHunt() {
     const b = state.aiBudget;
+    const h = ui.hunt;
+    const checkedCats = h.cats || ["cafe", "gym", "hotel", "store"];
     view.innerHTML = `
       <div class="grid two-col">
         <div class="panel">
@@ -638,14 +652,14 @@
             <span>OpenStreetMap — free, no key</span>
           </div>
           <div class="grid" style="gap:14px">
-            <div class="field"><label for="huntArea">Area / city</label><input id="huntArea" type="text" placeholder="Jaise: Indiranagar, Bengaluru" /></div>
+            <div class="field"><label for="huntArea">Area / city</label><input id="huntArea" type="text" placeholder="Jaise: Indiranagar, Bengaluru" value="${esc(h.area || "")}" /></div>
             <div class="field"><label>Business type</label>
-              <div class="hunt-cats">${HUNT_CATEGORIES.map((c) => `<label class="hunt-cat"><input type="checkbox" value="${c}" ${["cafe", "gym", "hotel", "store"].includes(c) ? "checked" : ""} /> ${label(c)}</label>`).join("")}</div>
+              <div class="hunt-cats">${HUNT_CATEGORIES.map((c) => `<label class="hunt-cat"><input type="checkbox" value="${c}" ${checkedCats.includes(c) ? "checked" : ""} /> ${label(c)}</label>`).join("")}</div>
             </div>
             <div><button class="primary" id="huntBtn" type="button">Find local leads</button></div>
           </div>
-          <div id="huntResult" hidden style="margin-top:16px"></div>
-          <p class="muted" style="margin-top:12px;font-size:12.5px">Aas-paas ke business (cafe, gym, hotel, store...) dhoondh kar leads banate hain. Har din sirf ${b ? b.leadLimit : 4} naye auto leads aate hain, taaki AI limit bachi rahe.</p>
+          <div id="huntResult" ${(h.result || h.error) ? "" : "hidden"} style="margin-top:16px">${h.error ? `<div class="notes"><div class="note"><b>Hunt nahi hua:</b> ${esc(h.error)}</div></div>` : h.result ? huntResultHtml(h.result) : ""}</div>
+          <p class="muted" style="margin-top:12px;font-size:12.5px">Area likho (jaise Indiranagar, Bengaluru) aur <b>Find local leads</b> dabao. Results isi panel me neeche dikhte hain, aur naye leads <b>Enquiries</b> tab me aa jaate hain. Har din sirf ${b ? b.leadLimit : 4} naye auto leads aate hain, taaki AI limit bachi rahe.</p>
         </div>
         <div class="panel">
           <div class="panel-head"><h2>Aaj ka AI budget</h2><span>${b ? esc(b.date) : ""}</span></div>
@@ -677,7 +691,7 @@
       enquiries: can("customer-enquiry:read"),
       quotations: can("quotation:read"),
       tools: can("customer-enquiry:read"),
-      hunt: can("customer-enquiry:read"),
+      hunt: can("customer-enquiry:manage"),
       users: can("identity:read")
     };
     document.querySelectorAll(".nav-item").forEach((btn) => {
@@ -966,6 +980,7 @@
       const area = areaEl ? areaEl.value.trim() : "";
       if (area.length < 2) { toast("Area / city likho.", true); return; }
       const cats = Array.from(view.querySelectorAll(".hunt-cat input:checked")).map((el) => el.value);
+      ui.hunt = { area, cats, result: null, error: "" };
       const btn = $("#huntBtn");
       if (btn) { btn.disabled = true; btn.textContent = "Dhoondh raha hoon…"; }
       try {
@@ -973,23 +988,15 @@
           method: "POST",
           body: { area, ...(cats.length ? { categories: cats } : {}) }
         });
-        const box = $("#huntResult");
-        if (box) {
-          box.hidden = false;
-          box.innerHTML = `<div class="notes">
-            <div class="note"><b>${esc(res.resolvedArea)}</b> — ${res.found} business mile, <b>${res.created.length} naye leads</b> bane.${res.limitReached ? ` Aaj ki lead limit (${res.leadsToday}/${res.leadLimit}) puri ho gayi.` : ""}</div>
-            ${(res.created || []).map((c) => `<div class="note"><b>${esc(c.name)}</b> · ${esc(label(c.category))}${c.phone ? ` · ${esc(c.phone)}` : ""}${c.email ? ` · ${esc(c.email)}` : ""}</div>`).join("")}
-          </div>`;
-        }
+        ui.hunt = { area, cats, result: res, error: "" };
         toast(`${(res.created || []).length} naye leads aaye.`);
         await Promise.all([loadEnquiries(), loadActivity(), loadAiBudget()]);
-        const navCount = $("#navEnquiryCount");
-        if (navCount) navCount.textContent = state.enquiries.filter((x) => x.status === "NEW").length;
       } catch (error) {
-        toast(error.message || "Lead hunt fail hua.", true);
-      } finally {
-        if (btn) { btn.disabled = false; btn.textContent = "Find local leads"; }
+        const message = error.message || "Lead hunt fail hua.";
+        ui.hunt = { area, cats, result: null, error: message };
+        toast(message, true);
       }
+      render();
       return;
     }
 
@@ -1154,6 +1161,9 @@
 
   $("#searchInput").addEventListener("input", (event) => {
     ui.search = event.target.value;
+    // Search only filters Enquiries, Quotations and Team. On other tabs, jump
+    // to Enquiries so typing always shows a result.
+    if (!["enquiries", "quotations", "users"].includes(ui.tab)) ui.tab = "enquiries";
     render();
   });
 

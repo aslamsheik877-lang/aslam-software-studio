@@ -751,7 +751,7 @@ export function createApiServer(database: DatabaseClient) {
       }
 
       if (request.method === "GET" && url.pathname === "/auth/me") {
-        send(response, 200, { user: auth });
+        send(response, 200, { user: { ...auth, features: { razorpay: isRazorpayConfigured() } } });
         return;
       }
 
