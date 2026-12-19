@@ -4,7 +4,8 @@
 //  1. The lead's own website (og:image + <img> photos) — the best match for the business.
 //  2. Wikimedia Commons search for "<city> <category>" — free licensed real photos.
 //  3. AI-generated preview images (Gemini image model when it is available, else
-//     Hugging Face Inference Providers when HF_TOKEN is set, else the free no-key
+//     the free Hugging Face ZeroGPU FLUX Space when HF_TOKEN is set, else Hugging
+//     Face Inference Providers when the account has credits, else the free no-key
 //     Pollinations image service) when the research found too few real photos. Prompts are built from the lead's category, city and brand, so
 //     the demo never looks empty and never needs a manual fix.
 // Each image is downloaded, size-limited, and embedded in the demo HTML as a data
@@ -362,7 +363,7 @@ async function generateHuggingFaceImage(prompt: string): Promise<{ buffer: Buffe
   if (huggingFaceImageDisabled) return null;
   const token = (process.env.HF_TOKEN || process.env.HUGGINGFACE_API_KEY || process.env.HUGGINGFACE_HUB_TOKEN || "").trim();
   if (!token) return null;
-  const model = (process.env.HF_IMAGE_MODEL || "black-forest-labs/FLUX.1-schnell").trim();
+  const model = (process.env.HF_IMAGE_MODEL || "stabilityai/stable-diffusion-3-medium-diffusers").trim();
   const modelPath = model.split("/").map(encodeURIComponent).join("/");
   const url = `https://router.huggingface.co/hf-inference/models/${modelPath}`;
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -399,6 +400,58 @@ async function generateHuggingFaceImage(prompt: string): Promise<{ buffer: Buffe
     }
   }
   return null;
+}
+
+// Free Hugging Face ZeroGPU Space (black-forest-labs/FLUX.1-schnell).
+// A free HF account gets 5 minutes of GPU per day (2 minutes without a token).
+// One image takes about 8 seconds. Calls use the Gradio queue API: POST
+// /gradio_api/call/infer returns an event id; GET .../<id> streams the result.
+let huggingFaceSpaceDisabled = false;
+
+async function generateHuggingFaceSpaceImage(prompt: string): Promise<{ buffer: Buffer; mime: string } | null> {
+  if (huggingFaceSpaceDisabled) return null;
+  const space = (process.env.HF_IMAGE_SPACE_URL || "https://black-forest-labs-flux-1-schnell.hf.space").trim().replace(/\/+$/, "");
+  const token = (process.env.HF_TOKEN || process.env.HUGGINGFACE_API_KEY || process.env.HUGGINGFACE_HUB_TOKEN || "").trim();
+  const authHeaders: Record<string, string> = {};
+  if (token) {
+    authHeaders["X-HF-Authorization"] = `Bearer ${token}`;
+    authHeaders.authorization = `Bearer ${token}`;
+  }
+  const base = `${space}/gradio_api/call/infer`;
+  try {
+    const submit = await fetch(base, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...authHeaders },
+      body: JSON.stringify({ data: [prompt.slice(0, 900), Math.floor(Math.random() * 2_000_000_000), true, 1024, 720, 4] }),
+      signal: AbortSignal.timeout(30_000)
+    });
+    if (!submit.ok) {
+      const body = await submit.text().catch(() => "");
+      if (submit.status === 429 || /quota|exceeded/i.test(body)) huggingFaceSpaceDisabled = true;
+      console.log(`[demo-images] hf space submit skipped (${submit.status}): ${body.replace(/\s+/g, " ").slice(0, 120)}`);
+      return null;
+    }
+    const { event_id: eventId } = (await submit.json()) as { event_id?: string };
+    if (!eventId) return null;
+    const stream = await fetch(`${base}/${encodeURIComponent(eventId)}`, {
+      headers: { ...authHeaders, accept: "text/event-stream" },
+      signal: AbortSignal.timeout(120_000)
+    });
+    const text = await stream.text();
+    const complete = text.match(/event:\s*complete\s*\ndata:\s*(\[[^\n]*\])/);
+    if (!complete) {
+      if (/quota|exceeded|rate limit|too many/i.test(text)) huggingFaceSpaceDisabled = true;
+      console.log(`[demo-images] hf space no image: ${text.replace(/\s+/g, " ").slice(0, 140)}`);
+      return null;
+    }
+    const data = JSON.parse(complete[1]!) as Array<{ url?: string } | null>;
+    const imageUrl = data[0]?.url;
+    if (!imageUrl) return null;
+    return await downloadImage(imageUrl, 45_000);
+  } catch (error) {
+    console.log(`[demo-images] hf space error: ${error instanceof Error ? error.message : error}`);
+    return null;
+  }
 }
 
 // Free no-key Pollinations classic endpoint: ONE image per 45 seconds per IP.
@@ -440,9 +493,10 @@ async function generatePollinationsImage(prompt: string): Promise<{ buffer: Buff
 
 // Generates preview images with AI when the research found too few real photos.
 // Tries Gemini first (when GEMINI_API_KEY is set and the image model is usable),
-// then Hugging Face Inference Providers (when HF_TOKEN is set), then the free
-// no-key Pollinations image service. Requests run one by one because the free
-// image service allows one image per 45 seconds.
+// then the free Hugging Face ZeroGPU Space (HF_TOKEN gives the account's daily
+// quota), then Hugging Face Inference Providers (when HF_TOKEN has credits),
+// then the free no-key Pollinations image service. Requests run one by one
+// because Pollinations allows one image per 45 seconds.
 export async function generateAiImages(
   input: { category?: string; city?: string; country?: string },
   limit: number
@@ -458,6 +512,7 @@ export async function generateAiImages(
     const prompt = prompts[index]!;
     const file =
       (await generateGeminiImage(prompt)) ||
+      (await generateHuggingFaceSpaceImage(prompt)) ||
       (await generateHuggingFaceImage(prompt)) ||
       (await generatePollinationsImage(prompt));
     if (!file) continue;
