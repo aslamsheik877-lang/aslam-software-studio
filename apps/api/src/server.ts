@@ -9,6 +9,7 @@ import { validateCustomerEnquiry } from "./customer-enquiries.js";
 import { sendDemoReadyNotification, sendQuotationSentNotification } from "./notifications.js";
 import { sendAiAutoReply } from "./ai-reply.js";
 import { rebuildDemo, runAutoDemo, upgradeLegacyDemos } from "./demo.js";
+import { publishCuratedDemos } from "./curated-demos.js";
 import { buildProductZip, runFinalDelivery } from "./delivery.js";
 import { startFreelancerSync } from "./freelancer.js";
 import { getAiBudgetStatus, setAiBudgetDatabase } from "./ai-budget.js";
@@ -311,6 +312,26 @@ export function createApiServer(database: DatabaseClient) {
           response.end(body);
         } catch {
           send(response, 404, { error: "Thumbnail not found." });
+        }
+        return;
+      }
+
+      // Images for bespoke (curated) demos, stored under apps/web/site/custom/<folder>/.
+      const demoAssetMatch = url.pathname.match(/^\/demo-assets\/([a-z0-9-]+)\/([a-z0-9-]+\.(?:jpg|jpeg|png|webp))$/);
+      if (request.method === "GET" && demoAssetMatch) {
+        const folder = demoAssetMatch[1]!;
+        const file = demoAssetMatch[2]!;
+        try {
+          const body = await readFile(join(WEB_DIR, "site", "custom", folder, file));
+          const type = file.endsWith(".png") ? "image/png" : file.endsWith(".webp") ? "image/webp" : "image/jpeg";
+          response.writeHead(200, {
+            "content-type": type,
+            "cache-control": "public, max-age=86400",
+            "x-content-type-options": "nosniff"
+          });
+          response.end(body);
+        } catch {
+          send(response, 404, { error: "Asset not found." });
         }
         return;
       }
@@ -1942,6 +1963,10 @@ export async function startApi(): Promise<void> {
   startAutoLeadHunt(database);
   // Ensure real inbound WhatsApp messages are delivered to our webhook (WABA -> app).
   void ensureWhatsAppWabaSubscribed();
+  // Publish bespoke, owner-reviewed demos (new revision; never auto-sent).
+  setTimeout(() => {
+    void publishCuratedDemos(database);
+  }, 15_000).unref();
   // Upgrade old Freelancer / Maps lead demos to the premium template demos.
   setTimeout(() => {
     void upgradeLegacyDemos(database).then((count) => {

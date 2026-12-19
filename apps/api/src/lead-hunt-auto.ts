@@ -14,6 +14,7 @@ import type { DatabaseClient } from "@aslam-studio/database";
 import { countLeadsToday, leadDailyLimit } from "./ai-budget.js";
 import { runAutoDemo, type DemoEnquiry } from "./demo.js";
 import { huntLocalBusinesses, MAP_CATEGORIES } from "./maps-hunt.js";
+import { researchLead } from "./lead-research.js";
 
 export const AUTO_LEAD_SOURCE_PREFIX = "AUTO-MAPS:";
 const DAILY_AUDIT_ACTION = "lead_hunt.auto_daily";
@@ -127,6 +128,17 @@ export async function runAutoLeadHunt(
   });
   let demoUrl: string | undefined;
   if (full) {
+    // Step 1: collect the lead's details (website, phone, country, currency,
+    // language, images) before building the demo.
+    const brief = await researchLead(database, {
+      id: full.id,
+      name: full.name,
+      companyName: full.companyName,
+      contactEmail: full.contactEmail,
+      contactPhone: full.contactPhone,
+      projectType: full.projectType,
+      requirements: full.requirements
+    });
     const demoEnquiry: DemoEnquiry = {
       id: full.id,
       name: full.name,
@@ -134,13 +146,15 @@ export async function runAutoLeadHunt(
       contactEmail: full.contactEmail,
       contactPhone: full.contactPhone,
       projectType: full.projectType,
-      requirements: full.requirements,
+      requirements: `${full.requirements}\n\n--- Lead research (auto-collected before demo) ---\nCountry: ${brief.country} | Currency: ${brief.currency} | Language: ${brief.language}${brief.rtl ? " (Arabic + English, RTL)" : ""}`,
       requestedFeatures: Array.isArray(full.requestedFeatures) ? (full.requestedFeatures as string[]) : [],
       source: full.source
     };
-    // Template demo: zero AI quota, zero cost.
-    const demo = await runAutoDemo(database, demoEnquiry);
+    // Template demo: zero AI quota, zero cost. notify=false: the owner checks
+    // the demo in the admin panel and sends it to the customer after approval.
+    const demo = await runAutoDemo(database, demoEnquiry, { notify: false });
     demoUrl = demo?.previewUrl;
+    if (demoUrl) console.log(`[lead-hunt-auto] demo ready for OWNER review (not sent to customer): ${demoUrl}`);
   }
 
   console.log(

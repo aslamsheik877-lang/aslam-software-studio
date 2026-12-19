@@ -75,6 +75,7 @@ async function generateDemoHtml(enquiry: DemoEnquiry, instructions?: string): Pr
     "Include realistic sample data (real-sounding names, prices, photos via CSS gradients/emoji/SVG only), working tabs, filters, add-to-cart/booking, forms with success states and toast notifications. " +
     "Write 700+ lines of polished HTML/CSS/JS. No lorem ipsum, no placeholder-looking text, no login credentials, no backend calls. " +
     "Include a small 'Demo preview by ASLAM Software Studio' note. " +
+    "Use the customer's REAL local details from the Requirements and the Lead research section: their city, country, address, phone, email, currency (for example SAR for Saudi Arabia, never a default currency), and their local language (for example Arabic + English with RTL support for Saudi Arabia). Match the structure and quality of leading competitor websites in that market and add our own polish. Never invent a different country, currency or brand. " +
     (instructions
       ? "This is a REVISED demo. You MUST keep the full premium quality and apply every requested change from the owner / customer feedback. "
       : "") +

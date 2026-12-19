@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Crowne Plaza Riyadh Palace — Free live demo by ASLAM Software Studio</title>
+<meta name="description" content="Crowne Plaza Riyadh Palace — a landmark of hospitality in the Ministries District, Riyadh. Rooms and suites, dining, pool and events. Free website demo by ASLAM Software Studio." />
+<style>
+  :root{
+    --green-900:#08211c; --green-800:#0c2f27; --green-700:#12463a; --green-600:#1a5c4b;
+    --gold:#c9a45c; --gold-soft:#e6cf9c; --gold-dark:#9f7c3a;
+    --sand:#f7f2e8; --cream:#fbf8f2; --ink:#15221e; --muted:#66736d; --line:#e5dccb; --white:#fff;
+    --shadow:0 18px 50px rgba(8,33,28,.14); --radius:18px;
+    --serif:"Playfair Display","Didot","Bodoni MT","Times New Roman",Georgia,serif;
+    --sans:"Inter","Segoe UI",system-ui,-apple-system,Roboto,Arial,"Tahoma",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--cream);line-height:1.6;overflow-x:hidden;padding-bottom:96px}
+  body[dir="rtl"]{font-family:"Tahoma","Segoe UI",Arial,sans-serif}
+  img{max-width:100%;display:block}
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit}
+  .wrap{width:min(1220px,92vw);margin:0 auto}
+  .eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:.72rem;letter-spacing:.24em;text-transform:uppercase;color:var(--gold-dark);font-weight:700}
+  .eyebrow::before{content:"";width:34px;height:1px;background:var(--gold)}
+  h1,h2,h3,.serif{font-family:var(--serif);font-weight:600;letter-spacing:-.01em;line-height:1.12}
+  h2{font-size:clamp(1.9rem,3.6vw,3rem);margin:.35em 0 .25em}
+  .lead{color:var(--muted);font-size:1.05rem;max-width:62ch}
+  .section{padding:clamp(64px,8vw,112px) 0}
+  .section.alt{background:var(--sand)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;cursor:pointer;border-radius:999px;padding:14px 26px;font-weight:600;font-size:.95rem;transition:transform .25s ease,box-shadow .25s ease,background .25s ease,color .25s ease}
+  .btn:hover{transform:translateY(-2px)}
+  .btn-gold{background:linear-gradient(135deg,var(--gold-soft),var(--gold));color:#241b07;box-shadow:0 10px 26px rgba(201,164,92,.38)}
+  .btn-dark{background:var(--green-800);color:#fff}
+  .btn-ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
+  .btn-ghost:hover{background:rgba(255,255,255,.12)}
+  .btn-outline{background:transparent;border-color:var(--green-800);color:var(--green-800)}
+
+  /* demo ribbon */
+  .demo-ribbon{position:relative;z-index:60;display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;background:#08211c;color:#f3e9d2;font-size:.8rem;padding:8px 14px;letter-spacing:.02em;text-align:center}
+  .demo-ribbon b{color:var(--gold-soft)}
+  .demo-ribbon span{opacity:.72}
+
+  /* top bar */
+  .topbar{background:var(--green-900);color:#e9e2d1;font-size:.82rem}
+  .topbar .wrap{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:9px 0;flex-wrap:wrap}
+  .topbar .group{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+  .topbar a{display:inline-flex;gap:7px;align-items:center;opacity:.92}
+  .topbar a:hover{opacity:1;color:var(--gold-soft)}
+  .lang-toggle{display:inline-flex;border:1px solid rgba(255,255,255,.28);border-radius:999px;overflow:hidden}
+  .lang-toggle button{background:transparent;color:#e9e2d1;border:0;padding:4px 13px;font-size:.78rem;cursor:pointer;font-weight:600}
+  .lang-toggle button.active{background:var(--gold);color:#241b07}
+
+  /* nav */
+  header.nav{position:sticky;top:0;z-index:50;background:rgba(251,248,242,.92);backdrop-filter:blur(14px);border-bottom:1px solid rgba(201,164,92,.25);transition:box-shadow .3s ease}
+  header.nav.scrolled{box-shadow:0 10px 34px rgba(8,33,28,.1)}
+  .nav-inner{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:14px 0}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand-mark{width:46px;height:46px;flex:0 0 46px;border-radius:50%;background:radial-gradient(circle at 30% 25%,var(--green-700),var(--green-900));display:grid;place-items:center;color:var(--gold-soft);font-family:var(--serif);font-size:1.35rem;border:1px solid var(--gold);box-shadow:inset 0 0 0 3px rgba(201,164,92,.2)}
+  .brand-name{font-family:var(--serif);font-size:1.05rem;line-height:1.15;font-weight:700;color:var(--green-900)}
+  .brand-sub{font-size:.66rem;letter-spacing:.26em;text-transform:uppercase;color:var(--gold-dark);font-weight:700}
+  nav.links{display:flex;gap:24px;align-items:center}
+  nav.links a{font-size:.87rem;font-weight:600;color:#2b3a34;position:relative;padding:4px 0}
+  nav.links a::after{content:"";position:absolute;left:0;bottom:-2px;width:0;height:2px;background:var(--gold);transition:width .3s ease}
+  nav.links a:hover::after{width:100%}
+  .nav-cta{display:flex;gap:10px;align-items:center}
+  .nav-cta .btn{padding:11px 22px;font-size:.86rem}
+  .burger{display:none;background:transparent;border:1px solid var(--line);border-radius:12px;width:44px;height:44px;cursor:pointer;align-items:center;justify-content:center;font-size:1.25rem;color:var(--green-900)}
+
+  /* hero */
+  .hero{position:relative;min-height:min(90vh,820px);display:flex;align-items:flex-end;color:#fff;background:#08211c}
+  .hero-bg{position:absolute;inset:0;background:url("/demo-assets/riyadh-palace/hero.jpg") center/cover no-repeat;transform:scale(1.04);animation:heroZoom 14s ease-out forwards}
+  @keyframes heroZoom{to{transform:scale(1)}}
+  .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,33,28,.42) 0%,rgba(8,33,28,.18) 36%,rgba(8,33,28,.82) 100%)}
+  .hero-content{position:relative;z-index:2;padding:110px 0 190px;width:100%}
+  .hero-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);padding:7px 16px;border-radius:999px;font-size:.76rem;letter-spacing:.16em;text-transform:uppercase;backdrop-filter:blur(6px)}
+  .hero h1{font-size:clamp(2.5rem,6vw,5rem);margin:22px 0 16px;max-width:15ch;text-shadow:0 6px 30px rgba(0,0,0,.35)}
+  .hero h1 em{font-style:italic;color:var(--gold-soft)}
+  .hero p{font-size:clamp(1rem,1.5vw,1.18rem);max-width:56ch;color:#f1ebe0;margin:0 0 30px}
+  .hero-actions{display:flex;gap:14px;flex-wrap:wrap}
+  .hero-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:52px;max-width:880px}
+  .hero-stats div{border-top:1px solid rgba(255,255,255,.28);padding-top:12px}
+  .hero-stats b{display:block;font-family:var(--serif);font-size:1.75rem;line-height:1.1;color:var(--gold-soft)}
+  .hero-stats span{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;opacity:.86}
+
+  /* booking bar */
+  .booking-bar-wrap{position:relative;z-index:5;margin-top:-96px}
+  .booking-bar{background:#fff;border-radius:22px;box-shadow:var(--shadow);padding:20px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:14px;align-items:end;border:1px solid rgba(201,164,92,.28)}
+  .field label{display:block;font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-dark);font-weight:700;margin-bottom:6px}
+  .field input,.field select{width:100%;border:1px solid var(--line);background:var(--cream);border-radius:12px;padding:12px 13px;font:inherit;font-size:.92rem;color:var(--ink);outline:none;transition:border .2s ease,box-shadow .2s ease}
+  .field input:focus,.field select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,164,92,.22)}
+  .booking-bar .btn{height:46px;white-space:nowrap}
+  .booking-hint{font-size:.8rem;color:var(--muted);margin:12px 4px 0}
+
+  /* about / welcome */
+  .welcome-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(28px,5vw,70px);align-items:center}
+  .welcome-media{position:relative}
+  .welcome-media img{border-radius:var(--radius);box-shadow:var(--shadow);aspect-ratio:4/3;object-fit:cover;width:100%}
+  .heritage-card{position:absolute;bottom:-26px;right:-14px;background:var(--green-800);color:#f5eedd;border-radius:16px;padding:18px 22px;max-width:250px;box-shadow:var(--shadow);border:1px solid rgba(201,164,92,.45)}
+  body[dir="rtl"] .heritage-card{right:auto;left:-14px}
+  .heritage-card b{font-family:var(--serif);font-size:1.05rem;color:var(--gold-soft);display:block}
+  .heritage-card span{font-size:.8rem;opacity:.88}
+  .check-list{list-style:none;padding:0;margin:22px 0 28px;display:grid;gap:12px}
+  .check-list li{display:flex;gap:12px;align-items:flex-start;font-size:.96rem}
+  .check-list li::before{content:"✦";color:var(--gold-dark);font-size:.9rem;margin-top:2px}
+
+  /* rooms */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:26px 0 30px}
+  .tabs button{border:1px solid var(--line);background:#fff;color:#33443d;padding:9px 20px;border-radius:999px;font-size:.85rem;font-weight:600;cursor:pointer;transition:all .25s ease}
+  .tabs button.active,.tabs button:hover{background:var(--green-800);border-color:var(--green-800);color:#fff}
+  .rooms-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:26px}
+  .room-card{background:#fff;border-radius:var(--radius);overflow:hidden;border:1px solid rgba(201,164,92,.25);box-shadow:0 12px 34px rgba(8,33,28,.07);display:flex;flex-direction:column;transition:transform .35s ease,box-shadow .35s ease}
+  .room-card:hover{transform:translateY(-6px);box-shadow:var(--shadow)}
+  .room-media{position:relative;aspect-ratio:16/10;overflow:hidden}
+  .room-media img{width:100%;height:100%;object-fit:cover;transition:transform .8s ease}
+  .room-card:hover .room-media img{transform:scale(1.07)}
+  .room-tag{position:absolute;top:14px;inset-inline-start:14px;background:rgba(8,33,28,.82);color:var(--gold-soft);font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700;padding:6px 12px;border-radius:999px;backdrop-filter:blur(4px)}
+  .room-body{padding:22px 22px 24px;display:flex;flex-direction:column;flex:1}
+  .room-body h3{font-size:1.32rem;margin:0 0 6px;color:var(--green-900)}
+  .room-meta{display:flex;flex-wrap:wrap;gap:14px;font-size:.8rem;color:var(--muted);margin:4px 0 12px}
+  .room-desc{font-size:.9rem;color:#4d5c55;margin:0 0 18px;flex:1}
+  .room-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px dashed var(--line);padding-top:16px}
+  .price{font-family:var(--serif);font-size:1.45rem;color:var(--green-900);line-height:1}
+  .price small{font-family:var(--sans);font-size:.72rem;color:var(--muted);display:block;letter-spacing:.04em;margin-top:3px}
+  .room-foot .btn{padding:10px 20px;font-size:.84rem}
+  .rate-note{font-size:.78rem;color:var(--muted);margin-top:20px}
+
+  /* amenities */
+  .amen-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:34px}
+  .amen{background:#fff;border:1px solid rgba(201,164,92,.25);border-radius:16px;padding:22px;display:flex;gap:14px;align-items:flex-start;transition:transform .3s ease,border-color .3s ease}
+  .amen:hover{transform:translateY(-4px);border-color:var(--gold)}
+  .amen-ico{width:44px;height:44px;flex:0 0 44px;border-radius:12px;background:linear-gradient(135deg,#0f372e,#0a2620);display:grid;place-items:center;color:var(--gold-soft);font-size:1.15rem}
+  .amen b{display:block;font-size:.98rem;margin-bottom:2px;color:var(--green-900)}
+  .amen span{font-size:.84rem;color:var(--muted)}
+
+  /* dining */
+  .dining-feature{display:grid;grid-template-columns:1.1fr .9fr;gap:34px;align-items:center;margin-bottom:40px}
+  .dining-feature img{border-radius:var(--radius);aspect-ratio:16/10;object-fit:cover;box-shadow:var(--shadow);width:100%}
+  .dining-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+  .dine-card{background:var(--green-800);color:#f3ecdb;border-radius:var(--radius);padding:28px;position:relative;overflow:hidden}
+  .dine-card::after{content:"";position:absolute;inset-inline-end:-40px;top:-40px;width:140px;height:140px;border-radius:50%;border:1px solid rgba(201,164,92,.35)}
+  .dine-card h3{margin:0 0 6px;font-size:1.35rem;color:var(--gold-soft)}
+  .dine-card .when{font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;color:#cbbd9b;font-weight:700}
+  .dine-card p{font-size:.9rem;color:#e4dcc9;margin:10px 0 18px}
+  .dine-price{display:inline-block;background:var(--gold);color:#241b07;font-weight:700;border-radius:999px;padding:6px 16px;font-size:.84rem}
+
+  /* offers */
+  .offers-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px;margin-top:30px}
+  .offer{background:#fff;border-radius:var(--radius);overflow:hidden;box-shadow:0 12px 34px rgba(8,33,28,.08);border:1px solid rgba(201,164,92,.28);display:flex;flex-direction:column}
+  .offer img{aspect-ratio:16/9;object-fit:cover;width:100%}
+  .offer-body{padding:24px;display:flex;flex-direction:column;flex:1}
+  .offer-body h3{margin:0 0 8px;font-size:1.4rem;color:var(--green-900)}
+  .offer-body p{font-size:.9rem;color:#4d5c55;margin:0 0 16px}
+  .offer-body ul{margin:0 0 20px;padding-inline-start:18px;font-size:.86rem;color:#4d5c55;display:grid;gap:6px}
+  .offer-body .btn{margin-top:auto;align-self:flex-start}
+
+  /* events */
+  .events{background:linear-gradient(135deg,var(--green-900),var(--green-700));color:#f5eedd;position:relative;overflow:hidden}
+  .events::before{content:"";position:absolute;inset-inline-start:-120px;bottom:-160px;width:420px;height:420px;border-radius:50%;border:1px solid rgba(201,164,92,.25)}
+  .events-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,64px);align-items:center;position:relative;z-index:2}
+  .events .lead{color:#d9d1bd}
+  .events img{border-radius:var(--radius);box-shadow:0 24px 60px rgba(0,0,0,.35);aspect-ratio:4/3;object-fit:cover;width:100%}
+  .halls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:26px 0 30px}
+  .hall{border:1px solid rgba(201,164,92,.34);border-radius:14px;padding:16px 18px;background:rgba(255,255,255,.04)}
+  .hall b{display:block;font-family:var(--serif);font-size:1.05rem;color:var(--gold-soft)}
+  .hall span{font-size:.8rem;color:#cfc6b0}
+
+  /* gallery */
+  .gallery{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:210px;gap:14px;margin-top:30px}
+  .gallery figure{margin:0;border-radius:16px;overflow:hidden;position:relative;cursor:zoom-in;box-shadow:0 10px 28px rgba(8,33,28,.1)}
+  .gallery img{width:100%;height:100%;object-fit:cover;transition:transform .8s ease}
+  .gallery figure:hover img{transform:scale(1.08)}
+  .gallery figcaption{position:absolute;inset-inline-start:14px;bottom:12px;color:#fff;font-size:.8rem;font-weight:600;text-shadow:0 2px 10px rgba(0,0,0,.6);z-index:2}
+  .gallery figure::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(8,33,28,.65))}
+  .g-wide{grid-column:span 2}
+  .g-tall{grid-row:span 2}
+
+  /* reviews */
+  .reviews-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+  .score{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid rgba(201,164,92,.3);padding:14px 22px;border-radius:16px;box-shadow:0 10px 28px rgba(8,33,28,.06)}
+  .score b{font-family:var(--serif);font-size:2.3rem;color:var(--green-900);line-height:1}
+  .score span{font-size:.8rem;color:var(--muted)}
+  .stars{color:var(--gold-dark);letter-spacing:2px;font-size:.9rem}
+  .review-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px;margin-top:30px}
+  .review{background:#fff;border-radius:var(--radius);padding:26px;border:1px solid rgba(201,164,92,.25);box-shadow:0 10px 30px rgba(8,33,28,.06)}
+  .review p{font-size:.94rem;color:#3d4c46;margin:12px 0 18px;font-style:italic}
+  .reviewer{display:flex;align-items:center;gap:12px}
+  .avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--gold-soft),var(--gold));display:grid;place-items:center;font-weight:700;color:#241b07}
+  .reviewer b{display:block;font-size:.9rem}
+  .reviewer span{font-size:.76rem;color:var(--muted)}
+
+  /* location */
+  .loc-grid{display:grid;grid-template-columns:.95fr 1.05fr;gap:34px;align-items:stretch;margin-top:30px}
+  .loc-card{background:#fff;border-radius:var(--radius);padding:32px;border:1px solid rgba(201,164,92,.28);box-shadow:0 12px 34px rgba(8,33,28,.07)}
+  .loc-list{list-style:none;padding:0;margin:20px 0 26px;display:grid;gap:14px}
+  .loc-list li{display:flex;gap:12px;font-size:.92rem}
+  .loc-list b{display:block;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-dark)}
+  .map-frame{border-radius:var(--radius);overflow:hidden;min-height:380px;border:1px solid rgba(201,164,92,.28);box-shadow:var(--shadow)}
+  .map-frame iframe{width:100%;height:100%;min-height:380px;border:0;display:block}
+
+  /* faq */
+  .faq{max-width:860px;margin:28px auto 0}
+  .faq-item{border-bottom:1px solid var(--line)}
+  .faq-q{width:100%;background:transparent;border:0;text-align:start;padding:20px 4px;display:flex;justify-content:space-between;gap:18px;align-items:center;font-size:1rem;font-weight:600;color:var(--green-900);cursor:pointer}
+  .faq-q i{font-style:normal;font-size:1.3rem;color:var(--gold-dark);transition:transform .3s ease;flex:0 0 auto}
+  .faq-item.open .faq-q i{transform:rotate(45deg)}
+  .faq-a{max-height:0;overflow:hidden;transition:max-height .35s ease;color:var(--muted);font-size:.93rem}
+  .faq-a p{margin:0 4px 20px;max-width:70ch}
+
+  /* contact */
+  .contact{background:linear-gradient(135deg,var(--green-900),#103b31);color:#f4eddd}
+  .contact-grid{display:grid;grid-template-columns:1fr 1.05fr;gap:clamp(28px,5vw,64px);align-items:start}
+  .contact .lead{color:#d7cfba}
+  .contact-info{display:grid;gap:16px;margin-top:26px}
+  .contact-info a,.contact-info div{display:flex;gap:12px;align-items:center;font-size:.95rem}
+  .contact-info b{color:var(--gold-soft);font-weight:600}
+  .form-card{background:#fff;color:var(--ink);border-radius:var(--radius);padding:30px;box-shadow:0 24px 60px rgba(0,0,0,.3)}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .form-card .field{margin-bottom:14px}
+  .form-card textarea{width:100%;border:1px solid var(--line);background:var(--cream);border-radius:12px;padding:12px 13px;font:inherit;font-size:.92rem;min-height:100px;resize:vertical;outline:none}
+  .form-card textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,164,92,.22)}
+  .form-note{font-size:.78rem;color:var(--muted);margin-top:10px}
+  .form-ok{background:#e8f6ee;color:#125c37;border:1px solid #b7e2c9;border-radius:12px;padding:12px 16px;font-size:.9rem;margin-top:12px;display:none}
+
+  /* footer */
+  footer.site{background:#061a16;color:#cbbfa7;padding:64px 0 28px;font-size:.88rem}
+  .foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:34px}
+  footer.site h4{font-family:var(--serif);color:var(--gold-soft);font-size:1.05rem;margin:0 0 14px;font-weight:600}
+  footer.site a{display:block;padding:4px 0;opacity:.85}
+  footer.site a:hover{opacity:1;color:var(--gold-soft)}
+  .foot-brand{font-family:var(--serif);font-size:1.3rem;color:#fff;margin-bottom:10px;font-weight:700}
+  .foot-bottom{border-top:1px solid rgba(255,255,255,.1);margin-top:42px;padding-top:20px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font-size:.78rem;opacity:.72}
+
+  /* floating whatsapp */
+  .wa-float{position:fixed;inset-inline-end:20px;bottom:112px;z-index:70;width:56px;height:56px;border-radius:50%;background:#1faa59;color:#fff;display:grid;place-items:center;box-shadow:0 12px 30px rgba(31,170,89,.45);transition:transform .25s ease}
+  .wa-float:hover{transform:scale(1.08)}
+  .wa-float svg{width:28px;height:28px}
+
+  /* modal */
+  .modal{position:fixed;inset:0;z-index:200;display:none;align-items:flex-start;justify-content:center;padding:26px 16px 130px;background:rgba(6,22,19,.72);backdrop-filter:blur(5px);overflow-y:auto}
+  .modal.open{display:flex}
+  .modal-card{background:#fff;border-radius:22px;width:min(640px,100%);box-shadow:0 40px 90px rgba(0,0,0,.45);overflow:hidden;animation:pop .35s ease}
+  @keyframes pop{from{transform:translateY(18px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+  .modal-head{background:linear-gradient(135deg,var(--green-900),var(--green-700));color:#f5eedd;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px}
+  .modal-head h3{margin:0;font-size:1.4rem;color:var(--gold-soft)}
+  .modal-head button{background:rgba(255,255,255,.14);border:0;color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:1.1rem}
+  .modal-body{padding:24px 26px 28px}
+  .modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .summary{background:var(--sand);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:16px 0;font-size:.9rem}
+  .summary .row{display:flex;justify-content:space-between;gap:12px;padding:4px 0}
+  .summary .row.total{border-top:1px solid var(--line);margin-top:8px;padding-top:10px;font-weight:700;font-size:1.05rem;color:var(--green-900)}
+  .err{color:#b42318;font-size:.82rem;margin-top:8px;display:none}
+  .success{text-align:center;padding:14px 0 6px}
+  .success .tick{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#29a862,#178048);color:#fff;display:grid;place-items:center;font-size:1.7rem;margin:0 auto 14px}
+  .success h3{margin:0 0 8px;color:var(--green-900);font-size:1.5rem}
+  .success p{color:var(--muted);font-size:.92rem;margin:0 0 8px}
+
+  /* lightbox */
+  .lightbox{position:fixed;inset:0;z-index:300;background:rgba(4,14,12,.94);display:none;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
+  .lightbox.open{display:flex}
+  .lightbox img{max-width:94vw;max-height:86vh;border-radius:12px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .lightbox button{position:absolute;top:20px;inset-inline-end:24px;background:rgba(255,255,255,.12);border:0;color:#fff;width:42px;height:42px;border-radius:50%;font-size:1.2rem;cursor:pointer}
+
+  /* reveal */
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  @media (max-width:1020px){
+    nav.links{display:none;position:absolute;top:100%;left:0;right:0;background:var(--cream);flex-direction:column;align-items:flex-start;padding:18px 6vw 24px;gap:14px;border-bottom:1px solid var(--line);box-shadow:0 20px 40px rgba(8,33,28,.12)}
+    nav.links.open{display:flex}
+    .burger{display:inline-flex}
+    .booking-bar{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .booking-bar .btn{grid-column:span 2}
+    .welcome-grid,.dining-feature,.events-grid,.loc-grid,.contact-grid{grid-template-columns:1fr}
+    .foot-grid{grid-template-columns:1fr 1fr}
+    .gallery{grid-template-columns:repeat(2,1fr);grid-auto-rows:190px}
+  }
+  @media (max-width:620px){
+    .hero-stats{grid-template-columns:repeat(2,1fr)}
+    .topbar .group:first-child a:nth-child(2){display:none}
+    .booking-bar{grid-template-columns:1fr;margin-top:-70px}
+    .booking-bar .btn{grid-column:auto}
+    .nav-cta .btn{display:none}
+    .heritage-card{position:static;margin-top:16px;max-width:none}
+    .form-row,.modal-grid{grid-template-columns:1fr}
+    .foot-grid{grid-template-columns:1fr}
+    .gallery{grid-template-columns:1fr 1fr;grid-auto-rows:150px}
+    .g-wide{grid-column:span 2}
+    .halls{grid-template-columns:1fr}
+    .wa-float{bottom:128px}
+  }
+</style>
+</head>
+<body>
+
+<div class="demo-ribbon"><b>✦ Free live demo</b> prepared for Crowne Plaza Riyadh Palace <span>by ASLAM Software Studio</span></div>
+
+<div class="topbar">
+  <div class="wrap">
+    <div class="group">
+      <a href="tel:+966114054444">☎ +966 11 405 4444</a>
+      <a href="mailto:rph@crowneplazariyadh.com">✉ rph@crowneplazariyadh.com</a>
+      <a href="#location">📍 Prince Abdul Rahman Bin Abdul Aziz St., Ministries Area, Riyadh</a>
+    </div>
+    <div class="group">
+      <span data-en="Check-in 2:00 PM · Check-out 12:00 PM" data-ar="الوصول 2:00 ظهراً · المغادرة 12:00 ظهراً">Check-in 2:00 PM · Check-out 12:00 PM</span>
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button type="button" id="langEn" class="active">EN</button>
+        <button type="button" id="langAr">عربي</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<header class="nav" id="siteNav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="Crowne Plaza Riyadh Palace">
+      <span class="brand-mark">♛</span>
+      <span>
+        <span class="brand-name" data-en="Crowne Plaza Riyadh Palace" data-ar="كراون بلازا الرياض بالاس">Crowne Plaza Riyadh Palace</span><br />
+        <span class="brand-sub" data-en="Ministries District · Riyadh" data-ar="حي الوزارات · الرياض">Ministries District · Riyadh</span>
+      </span>
+    </a>
+    <nav class="links" id="navLinks">
+      <a href="#rooms" data-en="Rooms &amp; Suites" data-ar="الغرف والأجنحة">Rooms &amp; Suites</a>
+      <a href="#experiences" data-en="Experiences" data-ar="المرافق">Experiences</a>
+      <a href="#dining" data-en="Dining" data-ar="المطاعم">Dining</a>
+      <a href="#offers" data-en="Offers" data-ar="العروض">Offers</a>
+      <a href="#events" data-en="Meetings &amp; Events" data-ar="الاجتماعات والمناسبات">Meetings &amp; Events</a>
+      <a href="#gallery" data-en="Gallery" data-ar="معرض الصور">Gallery</a>
+      <a href="#location" data-en="Location" data-ar="الموقع">Location</a>
+    </nav>
+    <div class="nav-cta">
+      <button class="btn btn-gold" type="button" data-book="" data-en="Book Now" data-ar="احجز الآن">Book Now</button>
+      <button class="burger" id="burger" type="button" aria-label="Menu">☰</button>
+    </div>
+  </div>
+</header>
+
+<section class="hero" id="top">
+  <div class="hero-bg"></div>
+  <div class="wrap hero-content">
+    <span class="hero-badge" data-en="✦ A registered Modern Heritage landmark · Riyadh" data-ar="✦ معلم تراثي حديث مسجل · الرياض">✦ A registered Modern Heritage landmark · Riyadh</span>
+    <h1 data-en="A landmark of hospitality in the heart of Riyadh" data-ar="عنوان الضيافة في قلب الرياض">A landmark of <em>hospitality</em> in the heart of Riyadh</h1>
+    <p data-en="Welcoming guests to the Ministries District for decades. 306 elegant rooms and suites, an outdoor pool, rejuvenating spa and The Palace Restaurant — minutes from Al Masmak Palace and Riyadh's business heart." data-ar="نرحب بضيوفنا في حي الوزارات منذ عقود. 306 غرف وأجنحة أنيقة، مسبح خارجي، سبا للاسترخاء، ومطعم القصر — على بعد دقائق من قصر المسمك وقلب الرياض التجاري.">Welcoming guests to the Ministries District for decades. 306 elegant rooms and suites, an outdoor pool, rejuvenating spa and The Palace Restaurant — minutes from Al Masmak Palace and Riyadh's business heart.</p>
+    <div class="hero-actions">
+      <button class="btn btn-gold" type="button" data-book="" data-en="Book Your Stay" data-ar="احجز إقامتك">Book Your Stay</button>
+      <a class="btn btn-ghost" href="#rooms" data-en="Explore Rooms" data-ar="استكشف الغرف">Explore Rooms</a>
+    </div>
+    <div class="hero-stats">
+      <div><b>306</b><span data-en="Rooms &amp; Suites" data-ar="غرفة وجناحاً">Rooms &amp; Suites</span></div>
+      <div><b>4.2★</b><span data-en="600+ guest reviews" data-ar="أكثر من 600 تقييم">600+ guest reviews</span></div>
+      <div><b data-en="39 km" data-ar="39 كم">39 km</b><span data-en="to King Khalid Airport" data-ar="إلى مطار الملك خالد">to King Khalid Airport</span></div>
+      <div><b data-en="3 km" data-ar="3 كم">3 km</b><span data-en="to Al Masmak Palace" data-ar="إلى قصر المسمك">to Al Masmak Palace</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap booking-bar-wrap">
+  <form class="booking-bar" id="bookingBar" novalidate>
+    <div class="field">
+      <label for="barCheckin" data-en="Check-in" data-ar="تاريخ الوصول">Check-in</label>
+      <input type="date" id="barCheckin" required />
+    </div>
+    <div class="field">
+      <label for="barCheckout" data-en="Check-out" data-ar="تاريخ المغادرة">Check-out</label>
+      <input type="date" id="barCheckout" required />
+    </div>
+    <div class="field">
+      <label for="barGuests" data-en="Guests" data-ar="عدد الضيوف">Guests</label>
+      <select id="barGuests">
+        <option value="1">1 Guest</option>
+        <option value="2" selected>2 Guests</option>
+        <option value="3">3 Guests</option>
+        <option value="4">4 Guests</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="barRoom" data-en="Room type" data-ar="نوع الغرفة">Room type</label>
+      <select id="barRoom">
+        <option value="" data-en="Any room" data-ar="أي غرفة">Any room</option>
+        <option value="standard-king">Standard King Room</option>
+        <option value="standard-twin">Standard Twin Room</option>
+        <option value="club-king">Club King Room</option>
+        <option value="one-bed-suite">One-Bedroom Suite</option>
+        <option value="presidential">Presidential Suite</option>
+      </select>
+    </div>
+    <button class="btn btn-dark" type="submit" data-en="Check Availability" data-ar="تحقق من التوفر">Check Availability</button>
+  </form>
+  <p class="booking-hint" data-en="Demo booking — no real reservation or payment is taken. Room photos are illustrative and rates are samples." data-ar="حجز تجريبي — لا يتم أخذ أي حجز أو دفع حقيقي. صور الغرف توضيحية والأسعار نماذج.">Demo booking — no real reservation or payment is taken. Room photos are illustrative and rates are samples.</p>
+</div>
+
+<section class="section" id="about">
+  <div class="wrap welcome-grid">
+    <div class="reveal">
+      <span class="eyebrow" data-en="Welcome" data-ar="مرحباً بكم">Welcome</span>
+      <h2 data-en="A living landmark in the Ministries District" data-ar="معلم حي في حي الوزارات">A living landmark in the Ministries District</h2>
+      <p class="lead" data-en="Recognised by the Saudi Heritage Commission as a registered Modern Heritage site, Crowne Plaza Riyadh Palace blends contemporary comfort with an address woven into the city's story." data-ar="معترف به من هيئة التراث السعودية كمعلم تراثي حديث مسجل، يجمع كراون بلازا الرياض بالاس بين الراحة العصرية وعنوان أصيل في تاريخ المدينة.">Recognised by the Saudi Heritage Commission as a registered Modern Heritage site, Crowne Plaza Riyadh Palace blends contemporary comfort with an address woven into the city's story.</p>
+      <ul class="check-list">
+        <li data-en="Heart of the Ministries &amp; banking district, minutes from downtown Riyadh" data-ar="في قلب حي الوزارات والبنوك، على بعد دقائق من وسط الرياض">Heart of the Ministries &amp; banking district, minutes from downtown Riyadh</li>
+        <li data-en="306 modern rooms and suites with city or courtyard views" data-ar="306 غرف وأجنحة عصرية بإطلالات على المدينة أو الفناء">306 modern rooms and suites with city or courtyard views</li>
+        <li data-en="Outdoor pool, fitness centre, Jacuzzi, sauna, steam room and massage" data-ar="مسبح خارجي، صالة رياضية، جاكوزي، ساونا، غرفة بخار ومساج">Outdoor pool, fitness centre, Jacuzzi, sauna, steam room and massage</li>
+        <li data-en="The Palace Restaurant, The Garden, Lobby Café and 24-hour in-room dining" data-ar="مطعم القصر، الحديقة، مقهى اللوبي وخدمة الغرف على مدار الساعة">The Palace Restaurant, The Garden, Lobby Café and 24-hour in-room dining</li>
+        <li data-en="Five meeting venues for 15 to 250 guests, weddings and outside catering" data-ar="خمس قاعات للاجتماعات من 15 إلى 250 ضيفاً، وحفلات زفاف وخدمة تموين خارجية">Five meeting venues for 15 to 250 guests, weddings and outside catering</li>
+      </ul>
+      <button class="btn btn-outline" type="button" data-book="" data-en="Plan Your Stay" data-ar="خطط لإقامتك">Plan Your Stay</button>
+    </div>
+    <div class="welcome-media reveal">
+      <img src="/demo-assets/riyadh-palace/lobby.jpg" alt="Hotel lobby with marble floors and crystal chandeliers" loading="lazy" />
+      <div class="heritage-card">
+        <b data-en="Registered Modern Heritage" data-ar="تراث حديث مسجل">Registered Modern Heritage</b>
+        <span data-en="By the Saudi Heritage Commission" data-ar="من هيئة التراث السعودية">By the Saudi Heritage Commission</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="rooms">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="eyebrow" data-en="Accommodation" data-ar="الإقامة">Accommodation</span>
+      <h2 data-en="Rooms &amp; Suites" data-ar="الغرف والأجنحة">Rooms &amp; Suites</h2>
+      <p class="lead" data-en="Space to work, dine and unwind — soft pillow-top beds, Egyptian cotton linens, a seating area and free high-speed Wi-Fi in every room." data-ar="مساحة للعمل والطعام والراحة — أسرّة فاخرة، أقمشة قطنية مصرية، منطقة جلوس وواي فاي مجاني عالي السرعة في كل غرفة.">Space to work, dine and unwind — soft pillow-top beds, Egyptian cotton linens, a seating area and free high-speed Wi-Fi in every room.</p>
+    </div>
+    <div class="tabs" id="roomTabs">
+      <button type="button" class="active" data-filter="all" data-en="All Rooms" data-ar="كل الغرف">All Rooms</button>
+      <button type="button" data-filter="room" data-en="Rooms" data-ar="الغرف">Rooms</button>
+      <button type="button" data-filter="club" data-en="Club" data-ar="كلوب">Club</button>
+      <button type="button" data-filter="suite" data-en="Suites" data-ar="الأجنحة">Suites</button>
+    </div>
+    <div class="rooms-grid" id="roomsGrid"></div>
+    <p class="rate-note" data-en="Rates shown are sample demo prices in Saudi Riyal (SAR), per night, excluding taxes and fees. Real rates depend on dates and availability." data-ar="الأسعار المعروضة نماذج تجريبية بالريال السعودي لليلة الواحدة، ولا تشمل الضرائب والرسوم. الأسعار الحقيقية تعتمد على التواريخ والتوفر.">Rates shown are sample demo prices in Saudi Riyal (SAR), per night, excluding taxes and fees. Real rates depend on dates and availability.</p>
+  </div>
+</section>
+
+<section class="section" id="experiences">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="eyebrow" data-en="Hotel Facilities" data-ar="مرافق الفندق">Hotel Facilities</span>
+      <h2 data-en="Make the most of your stay" data-ar="استمتع بأقصى ما تقدمه إقامتك">Make the most of your stay</h2>
+      <p class="lead" data-en="From a refreshing morning swim to a quiet evening at the spa, everything you need is right inside the hotel." data-ar="من سباحة صباحية منعشة إلى أمسية هادئة في السبا، كل ما تحتاجه موجود داخل الفندق.">From a refreshing morning swim to a quiet evening at the spa, everything you need is right inside the hotel.</p>
+    </div>
+    <div class="amen-grid">
+      <div class="amen reveal"><div class="amen-ico">🏊</div><div><b data-en="Outdoor Pool" data-ar="مسبح خارجي">Outdoor Pool</b><span data-en="Adults' pool and a separate children's pool" data-ar="مسبح للكبار وآخر للأطفال">Adults' pool and a separate children's pool</span></div></div>
+      <div class="amen reveal"><div class="amen-ico">🏋️</div><div><b data-en="Fitness Centre" data-ar="صالة رياضية">Fitness Centre</b><span data-en="Cardio and free weights beside the pool" data-ar="أجهزة كارديو وأوزان حرة بجانب المسبح">Cardio and free weights beside the pool</span></div></div>
+      <div class="amen reveal"><div class="amen-ico">💆</div><div><b data-en="Spa &amp; Wellness" data-ar="سبا وعافية">Spa &amp; Wellness</b><span data-en="Jacuzzi, sauna, steam room and massage" data-ar="جاكوزي، ساونا، غرفة بخار ومساج">Jacuzzi, sauna, steam room and massage</span></div></div>
+      <div class="amen reveal"><div class="amen-ico">🛎️</div><div><b data-en="24-Hour Room Service" data-ar="خدمة الغرف 24 ساعة">24-Hour Room Service</b><span data-en="In-room dining any time, day or night" data-ar="طعام في الغرفة في أي وقت">In-room dining any time, day or night</span></div></div>
+      <div class="amen reveal"><div class="amen-ico">📶</div><div><b data-en="Free Wi-Fi" data-ar="واي فاي مجاني">Free Wi-Fi</b><span data-en="High-speed wireless and wired internet" data-ar="إنترنت لاسلكي وسلكي عالي السرعة">High-speed wireless and wired internet</span></div></div>
+      <div class="amen reveal"><div class="amen-ico">🅿️</div><div><b data-en="Complimentary Parking" data-ar="مواقف مجانية">Complimentary Parking</b><span data-en="Secure self-parking for registered guests" data-ar="مواقف آمنة للضيوف المسجلين">Secure self-parking for registered guests</span></div></div>
+      <div class="amen reveal"><div class="amen-ico">👨‍👩‍👧</div><div><b data-en="Kids Eat Free" data-ar="الأطفال يأكلون مجاناً">Kids Eat Free</b><span data-en="Children under 12 eat free at breakfast" data-ar="الأطفال دون 12 عاماً يأكلون مجاناً في الإفطار">Children under 12 eat free at breakfast</span></div></div>
+      <div class="amen reveal"><div class="amen-ico">🧭</div><div><b data-en="Concierge &amp; Business" data-ar="الكونسيرج والأعمال">Concierge &amp; Business</b><span data-en="Concierge, executive lounge, business centre, laundry" data-ar="كونسيرج، صالة تنفيذية، مركز أعمال، مغسلة">Concierge, executive lounge, business centre, laundry</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="dining">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="eyebrow" data-en="Dining" data-ar="المطاعم">Dining</span>
+      <h2 data-en="Flavours of Riyadh, served with a view" data-ar="نكهات الرياض بإطلالة ساحرة">Flavours of Riyadh, served with a view</h2>
+    </div>
+    <div class="dining-feature" style="margin-top:30px">
+      <div class="reveal"><img src="/demo-assets/riyadh-palace/dining.jpg" alt="The Palace Restaurant buffet" loading="lazy" /></div>
+      <div class="reveal">
+        <h3 style="font-size:1.7rem;margin:0 0 10px;color:var(--green-900)" data-en="The Palace Restaurant" data-ar="مطعم القصر">The Palace Restaurant</h3>
+        <p class="lead" data-en="Our main dining venue, overlooking the pool, serves an international and local buffet for breakfast, lunch and dinner, with themed evenings and BBQ events every Thursday and Friday." data-ar="وجهتنا الرئيسية للطعام، تطل على المسبح، وتقدم بوفيه عالمياً ومحلياً للإفطار والغداء والعشاء، مع أمسيات مميزة وحفلات شواء كل خميس وجمعة.">Our main dining venue, overlooking the pool, serves an international and local buffet for breakfast, lunch and dinner, with themed evenings and BBQ events every Thursday and Friday.</p>
+        <ul class="check-list">
+          <li data-en="Daily breakfast buffet with live cooking stations" data-ar="بوفيه إفطار يومي مع محطات طهي مباشرة">Daily breakfast buffet with live cooking stations</li>
+          <li data-en="The Garden — outdoor dining among aromatic plants" data-ar="الحديقة — طعام في الهواء الطلق بين النباتات العطرية">The Garden — outdoor dining among aromatic plants</li>
+          <li data-en="Lobby Café for specialty coffee, pastries and light bites" data-ar="مقهى اللوبي للقهوة المختصة والمعجنات والوجبات الخفيفة">Lobby Café for specialty coffee, pastries and light bites</li>
+          <li data-en="24-hour in-room dining" data-ar="خدمة الطعام في الغرفة على مدار الساعة">24-hour in-room dining</li>
+        </ul>
+      </div>
+    </div>
+    <div class="dining-cards">
+      <div class="dine-card reveal">
+        <span class="when" data-en="Every Thursday · 7–11 PM" data-ar="كل خميس · 7–11 مساءً">Every Thursday · 7–11 PM</span>
+        <h3 data-en="Seafood Night" data-ar="ليلة المأكولات البحرية">Seafood Night</h3>
+        <p data-en="Live cooking of oriental grills, international dishes, fresh salads and desserts at The Palace Restaurant." data-ar="مشاوٍ شرقية طازجة، أطباق عالمية، سلطات وحلويات في مطعم القصر.">Live cooking of oriental grills, international dishes, fresh salads and desserts at The Palace Restaurant.</p>
+        <span class="dine-price" data-en="SAR 230 per guest" data-ar="230 ر.س للضيف">SAR 230 per guest</span>
+      </div>
+      <div class="dine-card reveal">
+        <span class="when" data-en="Every Friday · 7–11 PM" data-ar="كل جمعة · 7–11 مساءً">Every Friday · 7–11 PM</span>
+        <h3 data-en="Italian Night" data-ar="الليلة الإيطالية">Italian Night</h3>
+        <p data-en="Freshly crafted pasta, oven-baked pizza and irresistible desserts, all in one indulgent evening." data-ar="معكرونة طازجة، بيتزا من الفرن، وحلويات لا تُقاوم في أمسية واحدة.">Freshly crafted pasta, oven-baked pizza and irresistible desserts, all in one indulgent evening.</p>
+        <span class="dine-price" data-en="SAR 149 per guest" data-ar="149 ر.س للضيف">SAR 149 per guest</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="offers">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="eyebrow" data-en="Offers &amp; Packages" data-ar="العروض والباقات">Offers &amp; Packages</span>
+      <h2 data-en="Stay a little longer, save a little more" data-ar="أقم أكثر، ووفّر أكثر">Stay a little longer, save a little more</h2>
+      <p class="lead" data-en="Thoughtful packages for weekend escapes and business trips. Sample prices in SAR — confirm current offers with the reservations team." data-ar="باقات مدروسة لعطلات نهاية الأسبوع ورحلات العمل. الأسعار نماذج بالريال — تأكد من العروض الحالية مع فريق الحجوزات.">Thoughtful packages for weekend escapes and business trips. Sample prices in SAR — confirm current offers with the reservations team.</p>
+    </div>
+    <div class="offers-grid">
+      <div class="offer reveal">
+        <img src="/demo-assets/riyadh-palace/pool.jpg" alt="Outdoor pool at dusk" loading="lazy" />
+        <div class="offer-body">
+          <h3 data-en="Palace Weekend Escape" data-ar="عطلة نهاية الأسبوع في القصر">Palace Weekend Escape</h3>
+          <p data-en="A relaxing two-night break with breakfast and poolside time." data-ar="إقامة هادئة مع إفطار ووقت بجانب المسبح.">A relaxing two-night break with breakfast and poolside time.</p>
+          <ul>
+            <li data-en="Breakfast for 1 guest, 25% off for the second guest" data-ar="إفطار لضيف واحد وخصم 25% للضيف الثاني">Breakfast for 1 guest, 25% off for the second guest</li>
+            <li data-en="SAR 20 dinner credit per person, per night" data-ar="رصيد عشاء 20 ر.س للشخص لليلة">SAR 20 dinner credit per person, per night</li>
+            <li data-en="Late check-out until 4 PM · pool &amp; gym access" data-ar="مغادرة متأخرة حتى 4 مساءً · دخول المسبح والصالة">Late check-out until 4 PM · pool &amp; gym access</li>
+            <li data-en="Kids under 12 eat free at breakfast" data-ar="الأطفال دون 12 عاماً يأكلون مجاناً في الإفطار">Kids under 12 eat free at breakfast</li>
+          </ul>
+          <button class="btn btn-outline" type="button" data-book="one-bed-suite" data-en="Book this package" data-ar="احجز هذه الباقة">Book this package</button>
+        </div>
+      </div>
+      <div class="offer reveal">
+        <img src="/demo-assets/riyadh-palace/suite.jpg" alt="One-bedroom suite living room" loading="lazy" />
+        <div class="offer-body">
+          <h3 data-en="Corporate Elite Executive" data-ar="باقة رجال الأعمال التنفيذية">Corporate Elite Executive</h3>
+          <p data-en="The premium business hub in Riyadh, with Club Lounge access." data-ar="وجهة رجال الأعمال المميزة في الرياض، مع دخول صالة كلوب.">The premium business hub in Riyadh, with Club Lounge access.</p>
+          <ul>
+            <li data-en="Complimentary Club Lounge access" data-ar="دخول مجاني إلى صالة كلوب">Complimentary Club Lounge access</li>
+            <li data-en="Daily breakfast included for an invited guest" data-ar="إفطار يومي مجاني لضيف مدعو">Daily breakfast included for an invited guest</li>
+            <li data-en="Work desk, free Wi-Fi and business centre" data-ar="مكتب عمل، واي فاي مجاني ومركز أعمال">Work desk, free Wi-Fi and business centre</li>
+            <li data-en="Late check-out on request" data-ar="مغادرة متأخرة عند الطلب">Late check-out on request</li>
+          </ul>
+          <button class="btn btn-outline" type="button" data-book="club-king" data-en="Book this package" data-ar="احجز هذه الباقة">Book this package</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section events" id="events">
+  <div class="wrap events-grid">
+    <div class="reveal">
+      <span class="eyebrow" style="color:var(--gold-soft)" data-en="Meetings &amp; Events" data-ar="الاجتماعات والمناسبات">Meetings &amp; Events</span>
+      <h2 data-en="Where Riyadh gathers" data-ar="حيث تجتمع الرياض">Where Riyadh gathers</h2>
+      <p class="lead" data-en="Five flexible venues for 15 to 250 guests — from board meetings to weddings and diplomatic dinners — with dedicated planners and outside catering." data-ar="خمس قاعات مرنة من 15 إلى 250 ضيفاً — من اجتماعات العمل إلى الأعراس والحفلات الدبلوماسية — مع فريق تخطيط مخصص وخدمة تموين خارجية.">Five flexible venues for 15 to 250 guests — from board meetings to weddings and diplomatic dinners — with dedicated planners and outside catering.</p>
+      <div class="halls">
+        <div class="hall"><b data-en="Janadriyah Hall" data-ar="قاعة الجنادرية">Janadriyah Hall</b><span data-en="Up to 250 guests · theatre or wedding setup" data-ar="حتى 250 ضيفاً · مسرح أو حفل زفاف">Up to 250 guests · theatre or wedding setup</span></div>
+        <div class="hall"><b data-en="Al Masmak Meeting Room" data-ar="قاعة اجتماعات المسمك">Al Masmak Meeting Room</b><span data-en="Board meetings and presentations" data-ar="اجتماعات مجلس الإدارة والعروض">Board meetings and presentations</span></div>
+        <div class="hall"><b data-en="Neom Hall" data-ar="قاعة نيوم">Neom Hall</b><span data-en="Conferences and seminars" data-ar="مؤتمرات وندوات">Conferences and seminars</span></div>
+        <div class="hall"><b data-en="Banquet &amp; Catering" data-ar="القاعة والتموين">Banquet &amp; Catering</b><span data-en="Weddings, engagement parties, outside catering" data-ar="أعراس، حفلات خطوبة، تموين خارجي">Weddings, engagement parties, outside catering</span></div>
+      </div>
+      <a class="btn btn-gold" href="#contact" data-en="Plan Your Event" data-ar="خطط لمناسبتك">Plan Your Event</a>
+    </div>
+    <div class="reveal"><img src="/demo-assets/riyadh-palace/banquet.jpg" alt="Grand banquet hall" loading="lazy" /></div>
+  </div>
+</section>
+
+<section class="section" id="gallery">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="eyebrow" data-en="Gallery" data-ar="معرض الصور">Gallery</span>
+      <h2 data-en="Take a look around" data-ar="ألقِ نظرة من الداخل">Take a look around</h2>
+      <p class="lead" data-en="Illustrative images prepared for this demo — replace with the hotel's own photography when the site goes live." data-ar="صور توضيحية أُعدت لهذا العرض — تُستبدل بصور الفندق الرسمية عند إطلاق الموقع.">Illustrative images prepared for this demo — replace with the hotel's own photography when the site goes live.</p>
+    </div>
+    <div class="gallery">
+      <figure class="g-wide g-tall" data-full="/demo-assets/riyadh-palace/presidential.jpg"><img src="/demo-assets/riyadh-palace/presidential.jpg" alt="Presidential Suite" loading="lazy" /><figcaption data-en="Presidential Suite" data-ar="الجناح الرئاسي">Presidential Suite</figcaption></figure>
+      <figure data-full="/demo-assets/riyadh-palace/room-king.jpg"><img src="/demo-assets/riyadh-palace/room-king.jpg" alt="King bedroom" loading="lazy" /><figcaption data-en="Standard King Room" data-ar="غرفة كينج">Standard King Room</figcaption></figure>
+      <figure data-full="/demo-assets/riyadh-palace/lobby.jpg"><img src="/demo-assets/riyadh-palace/lobby.jpg" alt="Lobby" loading="lazy" /><figcaption data-en="The Lobby" data-ar="اللوبي">The Lobby</figcaption></figure>
+      <figure data-full="/demo-assets/riyadh-palace/suite.jpg"><img src="/demo-assets/riyadh-palace/suite.jpg" alt="One-bedroom suite" loading="lazy" /><figcaption data-en="One-Bedroom Suite" data-ar="جناح بغرفة نوم">One-Bedroom Suite</figcaption></figure>
+      <figure data-full="/demo-assets/riyadh-palace/pool.jpg"><img src="/demo-assets/riyadh-palace/pool.jpg" alt="Outdoor pool" loading="lazy" /><figcaption data-en="Outdoor Pool" data-ar="المسبح الخارجي">Outdoor Pool</figcaption></figure>
+      <figure data-full="/demo-assets/riyadh-palace/dining.jpg"><img src="/demo-assets/riyadh-palace/dining.jpg" alt="The Palace Restaurant" loading="lazy" /><figcaption data-en="The Palace Restaurant" data-ar="مطعم القصر">The Palace Restaurant</figcaption></figure>
+      <figure class="g-wide" data-full="/demo-assets/riyadh-palace/banquet.jpg"><img src="/demo-assets/riyadh-palace/banquet.jpg" alt="Banquet hall" loading="lazy" /><figcaption data-en="Janadriyah Hall" data-ar="قاعة الجنادرية">Janadriyah Hall</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="reviews">
+  <div class="wrap">
+    <div class="reviews-head reveal">
+      <div>
+        <span class="eyebrow" data-en="Guest Reviews" data-ar="آراء الضيوف">Guest Reviews</span>
+        <h2 data-en="Loved by guests, trusted by Riyadh" data-ar="محبوب من الضيوف، وموثوق في الرياض">Loved by guests, trusted by Riyadh</h2>
+      </div>
+      <div class="score"><b>4.2</b><div><div class="stars">★★★★☆</div><span data-en="610+ verified guest reviews" data-ar="أكثر من 610 تقييم موثق">610+ verified guest reviews</span></div></div>
+    </div>
+    <div class="review-grid">
+      <div class="review reveal"><div class="stars">★★★★★</div><p data-en="“Spacious room, very comfortable bed and a wonderful breakfast with local dishes. The staff made us feel at home from check-in to check-out.”" data-ar="«غرفة واسعة، سرير مريح جداً، وإفطار رائع بأطباق محلية. الطاقم جعلنا نشعر وكأننا في بيتنا من الوصول حتى المغادرة.»">“Spacious room, very comfortable bed and a wonderful breakfast with local dishes. The staff made us feel at home from check-in to check-out.”</p><div class="reviewer"><span class="avatar">AK</span><div><b>Ahmed K.</b><span data-en="Business trip · Riyadh" data-ar="رحلة عمل · الرياض">Business trip · Riyadh</span></div></div></div>
+      <div class="review reveal"><div class="stars">★★★★★</div><p data-en="“Great location in the Ministries area. The pool was a lovely surprise and the seafood night was excellent. We will be back with the family.”" data-ar="«موقع ممتاز في حي الوزارات. المسبح كان مفاجأة جميلة وليلة المأكولات البحرية ممتازة. سنعود مع العائلة.»">“Great location in the Ministries area. The pool was a lovely surprise and the seafood night was excellent. We will be back with the family.”</p><div class="reviewer"><span class="avatar">SM</span><div><b>Sara M.</b><span data-en="Family stay · Dammam" data-ar="إقامة عائلية · الدمام">Family stay · Dammam</span></div></div></div>
+      <div class="review reveal"><div class="stars">★★★★☆</div><p data-en="“Very helpful concierge, fast check-in and a calm executive lounge. A classic Riyadh address that still feels alive and welcoming.”" data-ar="«كونسيرج متعاون، إجراءات وصول سريعة، وصالة تنفيذية هادئة. عنوان كلاسيكي في الرياض لا يزال مفعماً بالحياة.»">“Very helpful concierge, fast check-in and a calm executive lounge. A classic Riyadh address that still feels alive and welcoming.”</p><div class="reviewer"><span class="avatar">JL</span><div><b>James L.</b><span data-en="Guest from London" data-ar="ضيف من لندن">Guest from London</span></div></div></div>
+    </div>
+    <p class="rate-note" data-en="Demo reviews — sample text for preview. The 4.2 rating is from the hotel's public IHG listing." data-ar="تقييمات تجريبية — نص نموذجي للمعاينة. تقييم 4.2 من صفحة الفندق العامة على IHG.">Demo reviews — sample text for preview. The 4.2 rating is from the hotel's public IHG listing.</p>
+  </div>
+</section>
+
+<section class="section" id="location">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="eyebrow" data-en="Location" data-ar="الموقع">Location</span>
+      <h2 data-en="In the heart of the capital" data-ar="في قلب العاصمة">In the heart of the capital</h2>
+      <p class="lead" data-en="On Prince Abdul Rahman Bin Abdul Aziz Street, surrounded by ministries, banks and the business district." data-ar="على شارع الأمير عبدالرحمن بن عبدالعزيز، بين الوزارات والبنوك وحي الأعمال.">On Prince Abdul Rahman Bin Abdul Aziz Street, surrounded by ministries, banks and the business district.</p>
+    </div>
+    <div class="loc-grid">
+      <div class="loc-card reveal">
+        <ul class="loc-list">
+          <li><span>📍</span><div><b data-en="Address" data-ar="العنوان">Address</b>Prince Abdul Rahman Bin Abdul Aziz St., Ministries Area, Riyadh 12628, Saudi Arabia</div></li>
+          <li><span>☎</span><div><b data-en="Front desk" data-ar="الاستقبال">Front desk</b><a href="tel:+966114054444">+966 11 405 4444</a></div></li>
+          <li><span>✉</span><div><b data-en="Email" data-ar="البريد الإلكتروني">Email</b><a href="mailto:rph@crowneplazariyadh.com">rph@crowneplazariyadh.com</a></div></li>
+          <li><span>✈</span><div><b data-en="Airport" data-ar="المطار">Airport</b><span data-en="King Khalid International Airport (RUH) — approx. 39 km" data-ar="مطار الملك خالد الدولي (RUH) — حوالي 39 كم">King Khalid International Airport (RUH) — approx. 39 km</span></div></li>
+          <li><span>🏛</span><div><b data-en="Nearby" data-ar="بالقرب">Nearby</b><span data-en="Al Masmak Palace (3 km), King Abdul Aziz National Museum, downtown Riyadh" data-ar="قصر المسمك (3 كم)، المتحف الوطني، وسط الرياض">Al Masmak Palace (3 km), King Abdul Aziz National Museum, downtown Riyadh</span></div></li>
+        </ul>
+        <a class="btn btn-dark" href="https://www.google.com/maps/search/?api=1&amp;query=Crowne+Plaza+Riyadh+Palace+Prince+Abdul+Rahman+Bin+Abdul+Aziz+St+Riyadh" target="_blank" rel="noopener" data-en="Get Directions" data-ar="الاتجاهات">Get Directions</a>
+      </div>
+      <div class="map-frame reveal">
+        <iframe title="Crowne Plaza Riyadh Palace map" src="https://www.google.com/maps?q=Crowne%20Plaza%20Riyadh%20Palace%2C%20Prince%20Abdul%20Rahman%20Bin%20Abdul%20Aziz%20St%2C%20Riyadh&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="faq">
+  <div class="wrap">
+    <div class="reveal" style="text-align:center">
+      <span class="eyebrow" data-en="Good to Know" data-ar="معلومات تهمك">Good to Know</span>
+      <h2 data-en="Frequently asked questions" data-ar="الأسئلة الشائعة">Frequently asked questions</h2>
+    </div>
+    <div class="faq" id="faq">
+      <div class="faq-item">
+        <button class="faq-q" type="button"><span data-en="What are the check-in and check-out times?" data-ar="ما هي أوقات الوصول والمغادرة؟">What are the check-in and check-out times?</span><i>+</i></button>
+        <div class="faq-a"><p data-en="Check-in is from 2:00 PM and check-out is at 12:00 PM. Contact the front desk for early check-in or late check-out options." data-ar="الوصول من 2:00 ظهراً والمغادرة الساعة 12:00 ظهراً. تواصل مع الاستقبال لخيارات الوصول المبكر أو المغادرة المتأخرة.">Check-in is from 2:00 PM and check-out is at 12:00 PM. Contact the front desk for early check-in or late check-out options.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" type="button"><span data-en="Does the hotel have a pool and gym?" data-ar="هل يوجد مسبح وصالة رياضية؟">Does the hotel have a pool and gym?</span><i>+</i></button>
+        <div class="faq-a"><p data-en="Yes. The hotel has an outdoor pool for adults and children, an outdoor fitness centre with cardio and free weights, plus a Jacuzzi, sauna, steam room and massage." data-ar="نعم. يوجد مسبح خارجي للكبار والأطفال، وصالة رياضية مجهزة بأجهزة كارديو وأوزان حرة، إضافة إلى جاكوزي وساونا وغرفة بخار ومساج.">Yes. The hotel has an outdoor pool for adults and children, an outdoor fitness centre with cardio and free weights, plus a Jacuzzi, sauna, steam room and massage.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" type="button"><span data-en="Is parking available?" data-ar="هل تتوفر مواقف سيارات؟">Is parking available?</span><i>+</i></button>
+        <div class="faq-a"><p data-en="Yes, complimentary secure self-parking is available for registered hotel guests, with in-and-out privileges." data-ar="نعم، تتوفر مواقف آمنة مجانية لضيوف الفندق المسجلين مع إمكانية الدخول والخروج.">Yes, complimentary secure self-parking is available for registered hotel guests, with in-and-out privileges.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" type="button"><span data-en="Is Wi-Fi free?" data-ar="هل الواي فاي مجاني؟">Is Wi-Fi free?</span><i>+</i></button>
+        <div class="faq-a"><p data-en="Yes. High-speed wireless and wired internet is free in all rooms and public areas." data-ar="نعم. الإنترنت اللاسلكي والسلكي عالي السرعة مجاني في جميع الغرف والمناطق العامة.">Yes. High-speed wireless and wired internet is free in all rooms and public areas.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" type="button"><span data-en="Are pets allowed?" data-ar="هل يُسمح بالحيوانات الأليفة؟">Are pets allowed?</span><i>+</i></button>
+        <div class="faq-a"><p data-en="No, pets are not allowed at Crowne Plaza Riyadh Palace." data-ar="لا، لا يُسمح بالحيوانات الأليفة في كراون بلازا الرياض بالاس.">No, pets are not allowed at Crowne Plaza Riyadh Palace.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" type="button"><span data-en="How far is the hotel from the airport?" data-ar="كم يبعد الفندق عن المطار؟">How far is the hotel from the airport?</span><i>+</i></button>
+        <div class="faq-a"><p data-en="King Khalid International Airport (RUH) is about 39 km, a short drive from the hotel. The concierge can help with transport options." data-ar="مطار الملك خالد الدولي (RUH) يبعد حوالي 39 كم، أي مسافة قصيرة بالسيارة. يمكن للكونسيرج المساعدة في خيارات النقل.">King Khalid International Airport (RUH) is about 39 km, a short drive from the hotel. The concierge can help with transport options.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section contact" id="contact">
+  <div class="wrap contact-grid">
+    <div class="reveal">
+      <span class="eyebrow" style="color:var(--gold-soft)" data-en="Contact" data-ar="تواصل معنا">Contact</span>
+      <h2 data-en="We would love to welcome you" data-ar="يسعدنا الترحيب بكم">We would love to welcome you</h2>
+      <p class="lead" data-en="Questions about rooms, events or offers? Send a message and our reservations team will reply." data-ar="أسئلة عن الغرف أو المناسبات أو العروض؟ أرسل رسالة وسيرد فريق الحجوزات.">Questions about rooms, events or offers? Send a message and our reservations team will reply.</p>
+      <div class="contact-info">
+        <a href="tel:+966114054444"><span>☎</span><b>+966 11 405 4444</b></a>
+        <a href="mailto:rph@crowneplazariyadh.com"><span>✉</span>rph@crowneplazariyadh.com</a>
+        <a href="https://wa.me/966114054444" target="_blank" rel="noopener"><span>💬</span><span data-en="WhatsApp the reservations team" data-ar="راسل الحجوزات على واتساب">WhatsApp the reservations team</span></a>
+        <div><span>📍</span><span>Prince Abdul Rahman Bin Abdul Aziz St., Ministries Area, Riyadh 12628</span></div>
+      </div>
+    </div>
+    <form class="form-card reveal" id="contactForm" novalidate>
+      <div class="form-row">
+        <div class="field"><label for="cName" data-en="Full name" data-ar="الاسم الكامل">Full name</label><input id="cName" type="text" required placeholder="Your name" /></div>
+        <div class="field"><label for="cPhone" data-en="Phone / WhatsApp" data-ar="الهاتف / واتساب">Phone / WhatsApp</label><input id="cPhone" type="tel" required placeholder="+966 5X XXX XXXX" /></div>
+      </div>
+      <div class="field"><label for="cEmail" data-en="Email" data-ar="البريد الإلكتروني">Email</label><input id="cEmail" type="email" placeholder="you@example.com" /></div>
+      <div class="field"><label for="cMsg" data-en="How can we help?" data-ar="كيف نساعدك؟">How can we help?</label><textarea id="cMsg" required placeholder="Room booking, event enquiry, offer question..." data-en-ph="Room booking, event enquiry, offer question…" data-ar-ph="حجز غرفة، استفسار مناسبة، سؤال عن عرض…"></textarea></div>
+      <button class="btn btn-dark" type="submit" style="width:100%" data-en="Send Message" data-ar="إرسال الرسالة">Send Message</button>
+      <div class="form-ok" id="contactOk" data-en="Shukran! Your message has been recorded. This is a demo form, so no real message was sent." data-ar="شكراً! تم تسجيل رسالتك. هذا نموذج تجريبي، لذا لم تُرسل رسالة حقيقية.">Shukran! Your message has been recorded. This is a demo form, so no real message was sent.</div>
+      <p class="form-note" data-en="Demo form — saved in your browser only." data-ar="نموذج تجريبي — يُحفظ في متصفحك فقط.">Demo form — saved in your browser only.</p>
+    </form>
+  </div>
+</section>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="foot-brand" data-en="Crowne Plaza Riyadh Palace" data-ar="كراون بلازا الرياض بالاس">Crowne Plaza Riyadh Palace</div>
+        <p style="margin:0 0 12px;opacity:.85" data-en="A registered Modern Heritage landmark in the Ministries District — 306 rooms and suites, dining, pool, spa and events." data-ar="معلم تراثي حديث مسجل في حي الوزارات — 306 غرف وأجنحة، مطاعم، مسبح، سبا ومناسبات.">A registered Modern Heritage landmark in the Ministries District — 306 rooms and suites, dining, pool, spa and events.</p>
+        <p style="margin:0;opacity:.75">☎ +966 11 405 4444<br />✉ rph@crowneplazariyadh.com</p>
+      </div>
+      <div>
+        <h4 data-en="Explore" data-ar="استكشف">Explore</h4>
+        <a href="#rooms" data-en="Rooms &amp; Suites" data-ar="الغرف والأجنحة">Rooms &amp; Suites</a>
+        <a href="#dining" data-en="Dining" data-ar="المطاعم">Dining</a>
+        <a href="#offers" data-en="Offers" data-ar="العروض">Offers</a>
+        <a href="#gallery" data-en="Gallery" data-ar="معرض الصور">Gallery</a>
+      </div>
+      <div>
+        <h4 data-en="Plan" data-ar="خطط">Plan</h4>
+        <a href="#events" data-en="Meetings &amp; Events" data-ar="الاجتماعات والمناسبات">Meetings &amp; Events</a>
+        <a href="#location" data-en="Location &amp; Directions" data-ar="الموقع والاتجاهات">Location &amp; Directions</a>
+        <a href="#faq" data-en="FAQ" data-ar="الأسئلة الشائعة">FAQ</a>
+        <a href="#contact" data-en="Contact Us" data-ar="تواصل معنا">Contact Us</a>
+      </div>
+      <div>
+        <h4 data-en="Stay Info" data-ar="معلومات الإقامة">Stay Info</h4>
+        <a href="#faq" data-en="Check-in 2:00 PM" data-ar="الوصول 2:00 ظهراً">Check-in 2:00 PM</a>
+        <a href="#faq" data-en="Check-out 12:00 PM" data-ar="المغادرة 12:00 ظهراً">Check-out 12:00 PM</a>
+        <a href="#faq" data-en="Free Wi-Fi &amp; parking" data-ar="واي فاي ومواقف مجانية">Free Wi-Fi &amp; parking</a>
+        <a href="#faq" data-en="Kids under 12 eat free" data-ar="الأطفال دون 12 يأكلون مجاناً">Kids under 12 eat free</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span data-en="© 2026 Crowne Plaza Riyadh Palace. Free website demo by ASLAM Software Studio." data-ar="© 2026 كراون بلازا الرياض بالاس. موقع تجريبي مجاني من استوديو أسلم للبرمجيات.">© 2026 Crowne Plaza Riyadh Palace. Free website demo by ASLAM Software Studio.</span>
+      <span data-en="Demo only · Photos are illustrative · Rates and reviews are samples" data-ar="عرض تجريبي فقط · الصور توضيحية · الأسعار والتقييمات نماذج">Demo only · Photos are illustrative · Rates and reviews are samples</span>
+    </div>
+  </div>
+</footer>
+
+<a class="wa-float" href="https://wa.me/966114054444" target="_blank" rel="noopener" aria-label="WhatsApp">
+  <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3C9.4 3 4 8.3 4 15c0 2.3.7 4.5 1.9 6.4L4 29l7.9-1.9c1.8 1 3.9 1.5 6.1 1.5h.1c6.6 0 12-5.3 12-12S22.6 3 16 3zm0 21.9c-1.9 0-3.7-.5-5.3-1.5l-.6-.3-4.2 1 1.1-4.1-.4-.6c-1.1-1.6-1.7-3.5-1.7-5.4C4.8 9.1 9.3 4.6 16 4.6c5.8 0 10.4 4.6 10.4 10.4S22.7 24.9 16 24.9zm5.7-7.8c-.3-.2-1.8-.9-2.1-1-.3-.1-.5-.2-.7.2s-.8 1-1 1.2c-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.4.3-.6.1-.2 0-.4 0-.6s-.7-1.7-1-2.3c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.2-1.2 2.8s1.2 3.3 1.4 3.5c.2.2 2.4 3.6 5.7 5.1.8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.8-.7 2.1-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.2-.6-.4z"/></svg>
+</a>
+
+<div class="modal" id="bookModal" role="dialog" aria-modal="true" aria-labelledby="bookTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="bookTitle" data-en="Reserve Your Stay" data-ar="احجز إقامتك">Reserve Your Stay</h3>
+      <button type="button" id="modalClose" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody">
+      <form id="bookForm" novalidate>
+        <div class="modal-grid">
+          <div class="field"><label for="mCheckin" data-en="Check-in" data-ar="تاريخ الوصول">Check-in</label><input type="date" id="mCheckin" required /></div>
+          <div class="field"><label for="mCheckout" data-en="Check-out" data-ar="تاريخ المغادرة">Check-out</label><input type="date" id="mCheckout" required /></div>
+          <div class="field"><label for="mRoom" data-en="Room" data-ar="الغرفة">Room</label><select id="mRoom" required></select></div>
+          <div class="field"><label for="mGuests" data-en="Guests" data-ar="عدد الضيوف">Guests</label><select id="mGuests"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></div>
+        </div>
+        <div class="field"><label for="mName" data-en="Full name" data-ar="الاسم الكامل">Full name</label><input type="text" id="mName" required placeholder="Your name" /></div>
+        <div class="modal-grid">
+          <div class="field"><label for="mPhone" data-en="Phone / WhatsApp" data-ar="الهاتف / واتساب">Phone / WhatsApp</label><input type="tel" id="mPhone" required placeholder="+966 5X XXX XXXX" /></div>
+          <div class="field"><label for="mEmail" data-en="Email" data-ar="البريد الإلكتروني">Email</label><input type="email" id="mEmail" placeholder="you@example.com" /></div>
+        </div>
+        <div class="summary" id="bookSummary"></div>
+        <div class="err" id="bookErr"></div>
+        <button class="btn btn-gold" type="submit" style="width:100%" data-en="Confirm Booking Request" data-ar="تأكيد طلب الحجز">Confirm Booking Request</button>
+        <p class="form-note" data-en="Demo only — no real reservation, card charge or message is made." data-ar="تجريبي فقط — لا يتم حجز حقيقي أو خصم بطاقة أو إرسال رسالة.">Demo only — no real reservation, card charge or message is made.</p>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox"><button type="button" aria-label="Close">✕</button><img src="" alt="" /></div>
+
+<script>
+(function(){
+  "use strict";
+  var ASSETS = "/demo-assets/riyadh-palace/";
+  var VAT = 0.15;
+  var lang = "en";
+
+  /* ---------- language ---------- */
+  function setLang(next){
+    lang = next;
+    document.documentElement.lang = next;
+    document.documentElement.dir = next === "ar" ? "rtl" : "ltr";
+    document.body.setAttribute("dir", next === "ar" ? "rtl" : "ltr");
+    document.querySelectorAll("[data-en]").forEach(function(el){
+      var v = el.getAttribute(next === "ar" ? "data-ar" : "data-en");
+      if (v !== null) el.textContent = v;
+    });
+    document.querySelectorAll("[data-en-ph]").forEach(function(el){
+      var v = el.getAttribute(next === "ar" ? "data-ar-ph" : "data-en-ph");
+      if (v !== null) el.setAttribute("placeholder", v);
+    });
+    document.getElementById("langEn").classList.toggle("active", next === "en");
+    document.getElementById("langAr").classList.toggle("active", next === "ar");
+    renderRooms(currentFilter);
+    fillRoomSelect();
+    updateSummary();
+  }
+  document.getElementById("langEn").addEventListener("click", function(){ setLang("en"); });
+  document.getElementById("langAr").addEventListener("click", function(){ setLang("ar"); });
+
+  /* ---------- nav ---------- */
+  var nav = document.getElementById("siteNav");
+  window.addEventListener("scroll", function(){ nav.classList.toggle("scrolled", window.scrollY > 30); }, { passive: true });
+  var burger = document.getElementById("burger");
+  var navLinks = document.getElementById("navLinks");
+  burger.addEventListener("click", function(){ navLinks.classList.toggle("open"); });
+  navLinks.addEventListener("click", function(e){ if (e.target.tagName === "A") navLinks.classList.remove("open"); });
+
+  /* ---------- rooms data ---------- */
+  var ROOMS = [
+    { id:"standard-king", group:"room", img:"room-king.jpg", price:420,
+      name_en:"Standard King Room", name_ar:"غرفة كينج قياسية",
+      desc_en:"A calm retreat with a plush king bed, work desk, seating area and marble bathroom.",
+      desc_ar:"ملاذ هادئ بسرير كينج فاخر، مكتب عمل، منطقة جلوس وحمام رخامي.",
+      size:"32 m²", guests:"2", bed_en:"King bed", bed_ar:"سرير كينج" },
+    { id:"standard-twin", group:"room", img:"room-king.jpg", price:420,
+      name_en:"Standard Twin Room", name_ar:"غرفة توين قياسية",
+      desc_en:"Two comfortable twin beds — ideal for colleagues, friends and family trips.",
+      desc_ar:"سريران توين مريحان — مثالية للزملاء والأصدقاء والعائلات.",
+      size:"32 m²", guests:"2", bed_en:"2 twin beds", bed_ar:"سريران" },
+    { id:"club-king", group:"club", img:"room-king.jpg", price:590,
+      name_en:"Club King Room", name_ar:"غرفة كلوب كينج",
+      desc_en:"Executive floor room with Club Lounge access, daily breakfast and quiet work space.",
+      desc_ar:"غرفة في الطابق التنفيذي مع دخول صالة كلوب وإفطار يومي ومساحة عمل هادئة.",
+      size:"34 m²", guests:"2", bed_en:"King bed · Club Lounge", bed_ar:"سرير كينج · صالة كلوب" },
+    { id:"one-bed-suite", group:"suite", img:"suite.jpg", price:690,
+      name_en:"One-Bedroom Suite", name_ar:"جناح بغرفة نوم واحدة",
+      desc_en:"Separate living room, dining table for four, city views and space to entertain.",
+      desc_ar:"صالة جلوس منفصلة، طاولة طعام لأربعة، إطلالة على المدينة ومساحة للضيافة.",
+      size:"58 m²", guests:"3", bed_en:"King bed + living room", bed_ar:"سرير كينج + صالة" },
+    { id:"presidential", group:"suite", img:"presidential.jpg", price:2400,
+      name_en:"Presidential Suite", name_ar:"الجناح الرئاسي",
+      desc_en:"Our grandest address — dining hall, private living room and panoramic Riyadh views.",
+      desc_ar:"أفخم أجنحتنا — قاعة طعام، صالة خاصة وإطلالة بانورامية على الرياض.",
+      size:"140 m²", guests:"4", bed_en:"King bed · dining hall", bed_ar:"سرير كينج · قاعة طعام" }
+  ];
+  var currentFilter = "all";
+
+  function money(n){ return "SAR " + Math.round(n).toLocaleString("en-US"); }
+  function moneyAr(n){ return Math.round(n).toLocaleString("en-US") + " ر.س"; }
+  function priceLabel(n){ return lang === "ar" ? moneyAr(n) : money(n); }
+  function t(en, ar){ return lang === "ar" ? ar : en; }
+
+  function renderRooms(filter){
+    currentFilter = filter || "all";
+    var grid = document.getElementById("roomsGrid");
+    var list = ROOMS.filter(function(r){ return currentFilter === "all" || r.group === currentFilter; });
+    grid.innerHTML = list.map(function(r){
+      var name = t(r.name_en, r.name_ar);
+      var desc = t(r.desc_en, r.desc_ar);
+      var bed = t(r.bed_en, r.bed_ar);
+      var tag = t(r.group === "suite" ? "Suite" : r.group === "club" ? "Club" : "Room", r.group === "suite" ? "جناح" : r.group === "club" ? "كلوب" : "غرفة");
+      return '<article class="room-card reveal in">' +
+        '<div class="room-media"><img src="' + ASSETS + r.img + '" alt="' + name + '" loading="lazy" /><span class="room-tag">' + tag + '</span></div>' +
+        '<div class="room-body"><h3>' + name + '</h3>' +
+        '<div class="room-meta"><span>◻ ' + r.size + '</span><span>◉ ' + t(bed, bed) + '</span><span>♟ ' + r.guests + ' ' + t("guests", "ضيوف") + '</span></div>' +
+        '<p class="room-desc">' + desc + '</p>' +
+        '<div class="room-foot"><div class="price">' + priceLabel(r.price) + '<small>' + t("per night · excl. taxes", "لليلة · بدون الضرائب") + '</small></div>' +
+        '<button class="btn btn-gold" type="button" data-book="' + r.id + '">' + t("Book", "احجز") + '</button></div></div></article>';
+    }).join("");
+  }
+  document.getElementById("roomTabs").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-filter]");
+    if (!b) return;
+    document.querySelectorAll("#roomTabs button").forEach(function(x){ x.classList.remove("active"); });
+    b.classList.add("active");
+    renderRooms(b.getAttribute("data-filter"));
+  });
+
+  /* ---------- booking ---------- */
+  function isoPlus(days){ var d = new Date(); d.setDate(d.getDate() + days); return d.toISOString().slice(0,10); }
+  function prefillDates(){
+    var ci = isoPlus(1), co = isoPlus(3);
+    document.getElementById("barCheckin").value = ci;
+    document.getElementById("barCheckout").value = co;
+    document.getElementById("mCheckin").value = ci;
+    document.getElementById("mCheckout").value = co;
+    document.getElementById("barCheckin").min = isoPlus(0);
+    document.getElementById("barCheckout").min = isoPlus(1);
+    document.getElementById("mCheckin").min = isoPlus(0);
+    document.getElementById("mCheckout").min = isoPlus(1);
+  }
+  prefillDates();
+
+  function fillRoomSelect(){
+    var sel = document.getElementById("mRoom");
+    var cur = sel.value;
+    sel.innerHTML = ROOMS.map(function(r){
+      return '<option value="' + r.id + '">' + t(r.name_en, r.name_ar) + ' — ' + priceLabel(r.price) + '</option>';
+    }).join("");
+    if (cur) sel.value = cur;
+  }
+  fillRoomSelect();
+
+  var modal = document.getElementById("bookModal");
+  var bookForm = document.getElementById("bookForm");
+  var bookErr = document.getElementById("bookErr");
+
+  function openBook(roomId){
+    modal.classList.add("open");
+    document.body.style.overflow = "hidden";
+    var barRoom = document.getElementById("barRoom").value;
+    var pick = roomId || barRoom || "standard-king";
+    if (!ROOMS.some(function(r){ return r.id === pick; })) pick = "standard-king";
+    document.getElementById("mRoom").value = pick;
+    updateSummary();
+  }
+  function closeBook(){
+    modal.classList.remove("open");
+    document.body.style.overflow = "";
+    bookErr.style.display = "none";
+  }
+  document.getElementById("modalClose").addEventListener("click", closeBook);
+  modal.addEventListener("click", function(e){ if (e.target === modal) closeBook(); });
+
+  document.addEventListener("click", function(e){
+    var b = e.target.closest("[data-book]");
+    if (!b) return;
+    e.preventDefault();
+    openBook(b.getAttribute("data-book") || "");
+  });
+
+  function nightsBetween(a, b){
+    var d1 = new Date(a + "T00:00:00"), d2 = new Date(b + "T00:00:00");
+    return Math.round((d2 - d1) / 86400000);
+  }
+  function currentBooking(){
+    var roomId = document.getElementById("mRoom").value || document.getElementById("barRoom").value || "standard-king";
+    var room = ROOMS.filter(function(r){ return r.id === roomId; })[0] || ROOMS[0];
+    var ci = document.getElementById("mCheckin").value;
+    var co = document.getElementById("mCheckout").value;
+    var nights = ci && co ? nightsBetween(ci, co) : 0;
+    if (!Number.isFinite(nights) || nights < 0) nights = 0;
+    var guests = Number(document.getElementById("mGuests").value || 2);
+    return { room: room, ci: ci, co: co, nights: nights, guests: guests };
+  }
+  function updateSummary(){
+    var box = document.getElementById("bookSummary");
+    if (!box) return;
+    var b = currentBooking();
+    var sub = b.room.price * (b.nights || 1);
+    var vat = sub * VAT;
+    box.innerHTML =
+      '<div class="row"><span>' + t("Room", "الغرفة") + '</span><b>' + t(b.room.name_en, b.room.name_ar) + '</b></div>' +
+      '<div class="row"><span>' + t("Dates", "التواريخ") + '</span><span>' + (b.ci || "—") + ' → ' + (b.co || "—") + '</span></div>' +
+      '<div class="row"><span>' + t("Nights × Guests", "الليالي × الضيوف") + '</span><span>' + (b.nights || 1) + ' × ' + b.guests + '</span></div>' +
+      '<div class="row"><span>' + t("Room subtotal", "مجموع الغرفة") + '</span><span>' + priceLabel(sub) + '</span></div>' +
+      '<div class="row"><span>' + t("VAT (15%)", "ضريبة القيمة المضافة (15%)") + '</span><span>' + priceLabel(vat) + '</span></div>' +
+      '<div class="row total"><span>' + t("Estimated total", "الإجمالي التقديري") + '</span><span>' + priceLabel(sub + vat) + '</span></div>';
+  }
+  ["mCheckin","mCheckout","mRoom","mGuests"].forEach(function(id){
+    document.getElementById(id).addEventListener("change", updateSummary);
+  });
+
+  document.getElementById("bookingBar").addEventListener("submit", function(e){
+    e.preventDefault();
+    var ci = document.getElementById("barCheckin").value;
+    var co = document.getElementById("barCheckout").value;
+    if (!ci || !co || nightsBetween(ci, co) < 1){
+      alert(t("Please pick a check-out date after the check-in date.", "اختر تاريخ مغادرة بعد تاريخ الوصول."));
+      return;
+    }
+    document.getElementById("mCheckin").value = ci;
+    document.getElementById("mCheckout").value = co;
+    document.getElementById("mGuests").value = document.getElementById("barGuests").value;
+    openBook(document.getElementById("barRoom").value || "");
+  });
+
+  bookForm.addEventListener("submit", function(e){
+    e.preventDefault();
+    bookErr.style.display = "none";
+    var b = currentBooking();
+    var name = document.getElementById("mName").value.trim();
+    var phone = document.getElementById("mPhone").value.trim();
+    var email = document.getElementById("mEmail").value.trim();
+    var msg = "";
+    if (!b.ci || !b.co || b.nights < 1) msg = t("Check-out date must be after check-in date.", "يجب أن يكون تاريخ المغادرة بعد تاريخ الوصول.");
+    else if (name.length < 2) msg = t("Please enter your full name.", "يرجى كتابة الاسم الكامل.");
+    else if (phone.replace(/\D/g, "").length < 7) msg = t("Please enter a valid phone number.", "يرجى كتابة رقم هاتف صحيح.");
+    else if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) msg = t("Please enter a valid email address.", "يرجى كتابة بريد إلكتروني صحيح.");
+    if (msg){ bookErr.textContent = msg; bookErr.style.display = "block"; return; }
+
+    var sub = b.room.price * b.nights;
+    var total = sub + sub * VAT;
+    var ref = "RPH-DEMO-" + Math.floor(100000 + Math.random() * 900000);
+    var booking = { ref: ref, room: b.room.name_en, checkin: b.ci, checkout: b.co, nights: b.nights, guests: b.guests, total: Math.round(total), currency: "SAR", name: name, phone: phone, email: email, createdAt: new Date().toISOString() };
+    try {
+      var all = JSON.parse(localStorage.getItem("cp_demo_bookings") || "[]");
+      all.push(booking);
+      localStorage.setItem("cp_demo_bookings", JSON.stringify(all));
+    } catch (err) {}
+
+    document.getElementById("modalBody").innerHTML =
+      '<div class="success"><div class="tick">✓</div>' +
+      '<h3>' + t("Booking request received!", "تم استلام طلب الحجز!") + '</h3>' +
+      '<p>' + t("Shukran, " + name.split(" ")[0] + ". Your reference is", "شكراً " + name.split(" ")[0] + ". رقم المرجع:") + ' <b>' + ref + '</b></p>' +
+      '<div class="summary" style="text-align:start;margin-top:18px">' +
+      '<div class="row"><span>' + t("Room", "الغرفة") + '</span><b>' + t(b.room.name_en, b.room.name_ar) + '</b></div>' +
+      '<div class="row"><span>' + t("Stay", "الإقامة") + '</span><span>' + b.ci + ' → ' + b.co + ' (' + b.nights + ' ' + t("nights", "ليالي") + ')</span></div>' +
+      '<div class="row"><span>' + t("Guests", "الضيوف") + '</span><span>' + b.guests + '</span></div>' +
+      '<div class="row total"><span>' + t("Estimated total (incl. VAT)", "الإجمالي التقديري (شامل الضريبة)") + '</span><span>' + priceLabel(total) + '</span></div></div>' +
+      '<p class="form-note">' + t("This is a demo booking saved in your browser only. No real reservation was made.", "هذا حجز تجريبي محفوظ في متصفحك فقط. لم يتم إجراء حجز حقيقي.") + '</p>' +
+      '<button class="btn btn-dark" type="button" id="doneBtn" style="margin-top:14px">' + t("Done", "تم") + '</button></div>';
+    var done = document.getElementById("doneBtn");
+    if (done) done.addEventListener("click", function(){ location.reload(); });
+  });
+
+  /* ---------- gallery lightbox ---------- */
+  var lightbox = document.getElementById("lightbox");
+  var lbImg = lightbox.querySelector("img");
+  document.querySelector(".gallery").addEventListener("click", function(e){
+    var fig = e.target.closest("figure");
+    if (!fig) return;
+    lbImg.src = fig.getAttribute("data-full") || fig.querySelector("img").src;
+    lightbox.classList.add("open");
+  });
+  lightbox.addEventListener("click", function(){ lightbox.classList.remove("open"); });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape"){ lightbox.classList.remove("open"); closeBook(); }
+  });
+
+  /* ---------- FAQ ---------- */
+  document.querySelectorAll(".faq-item").forEach(function(item){
+    var q = item.querySelector(".faq-q");
+    var a = item.querySelector(".faq-a");
+    q.addEventListener("click", function(){
+      var open = item.classList.contains("open");
+      document.querySelectorAll(".faq-item.open").forEach(function(other){
+        other.classList.remove("open");
+        other.querySelector(".faq-a").style.maxHeight = "0px";
+      });
+      if (!open){ item.classList.add("open"); a.style.maxHeight = a.scrollHeight + "px"; }
+    });
+  });
+
+  /* ---------- contact + reviews forms ---------- */
+  document.getElementById("contactForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var f = e.target;
+    var name = document.getElementById("cName").value.trim();
+    var phone = document.getElementById("cPhone").value.trim();
+    var msg = document.getElementById("cMsg").value.trim();
+    var ok = document.getElementById("contactOk");
+    if (name.length < 2 || phone.replace(/\D/g, "").length < 7 || msg.length < 2){
+      ok.style.display = "block";
+      ok.style.background = "#fdeceb"; ok.style.color = "#8a1c14"; ok.style.borderColor = "#f3c1bc";
+      ok.textContent = t("Please fill your name, phone and message.", "يرجى كتابة الاسم والهاتف والرسالة.");
+      return;
+    }
+    try {
+      var all = JSON.parse(localStorage.getItem("cp_demo_messages") || "[]");
+      all.push({ name: name, phone: phone, email: document.getElementById("cEmail").value.trim(), message: msg, at: new Date().toISOString() });
+      localStorage.setItem("cp_demo_messages", JSON.stringify(all));
+    } catch (err) {}
+    ok.style.background = "#e8f6ee"; ok.style.color = "#125c37"; ok.style.borderColor = "#b7e2c9";
+    ok.style.display = "block";
+    f.reset();
+  });
+
+  /* ---------- reveal on scroll ---------- */
+  var revealEls = document.querySelectorAll(".reveal");
+  if ("IntersectionObserver" in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){ if (en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target); } });
+    }, { threshold: 0.12 });
+    revealEls.forEach(function(el){ io.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add("in"); });
+  }
+
+  renderRooms("all");
+  updateSummary();
+})();
+</script>
+</body>
+</html>
