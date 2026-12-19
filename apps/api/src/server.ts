@@ -14,7 +14,7 @@ import { startFreelancerSync } from "./freelancer.js";
 import { getAiBudgetStatus, setAiBudgetDatabase } from "./ai-budget.js";
 import { huntLocalBusinesses, MAP_CATEGORIES } from "./maps-hunt.js";
 import { startAutoLeadHunt } from "./lead-hunt-auto.js";
-import { handleWhatsAppWebhook, verifyWhatsAppSignature, whatsAppVerifyToken } from "./whatsapp-chat.js";
+import { ensureWhatsAppWabaSubscribed, handleWhatsAppWebhook, verifyWhatsAppSignature, whatsAppVerifyToken } from "./whatsapp-chat.js";
 import { getTokenExpiryStatus, startTokenExpiryWatch } from "./token-expiry.js";
 import { createRazorpayPaymentLink, handleRazorpayWebhook, isRazorpayConfigured, verifyRazorpayWebhook } from "./payments.js";
 import { generateProposal } from "./proposal.js";
@@ -1940,6 +1940,8 @@ export async function startApi(): Promise<void> {
   // Daily automatic lead hunt (free OpenStreetMap data, fixed area + categories,
   // one active lead at a time). Time and area come from env.
   startAutoLeadHunt(database);
+  // Ensure real inbound WhatsApp messages are delivered to our webhook (WABA -> app).
+  void ensureWhatsAppWabaSubscribed();
   // Upgrade old Freelancer / Maps lead demos to the premium template demos.
   setTimeout(() => {
     void upgradeLegacyDemos(database).then((count) => {

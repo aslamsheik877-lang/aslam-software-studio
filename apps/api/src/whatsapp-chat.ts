@@ -15,6 +15,11 @@ import { generateText } from "./llm.js";
 const CHAT_ACTION = "whatsapp.chat_message";
 const SEEN_ACTION = "whatsapp.chat_seen_message";
 const DEFAULT_VERIFY_TOKEN = "aslam-studio-2026";
+// Meta app + WhatsApp Business Account used by this studio. A WABA must be
+// subscribed to the app, otherwise real customer messages never reach the webhook
+// (the dashboard Test button still works).
+const META_APP_ID = "2193398234604293";
+const DEFAULT_WABA_ID = "1708560904248388";
 
 function digits(value: string | null | undefined): string {
   return (value || "").replace(/\D/g, "");
@@ -187,6 +192,41 @@ async function sendWhatsAppText(to: string, body: string): Promise<boolean> {
   }
 }
 
+// Subscribe our app to the WhatsApp Business Account so real incoming messages are
+// delivered to /public/whatsapp/webhook. Safe to call on every boot.
+export async function ensureWhatsAppWabaSubscribed(): Promise<void> {
+  const waToken = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
+  if (!waToken) return;
+  const wabaId = (process.env.WHATSAPP_BUSINESS_ACCOUNT_ID || DEFAULT_WABA_ID).trim();
+  const apiVersion = (process.env.WHATSAPP_API_VERSION || "v20.0").trim();
+  const headers = { authorization: `Bearer ${waToken}` };
+  try {
+    const res = await fetch(`https://graph.facebook.com/${apiVersion}/${wabaId}/subscribed_apps`, { headers });
+    const body = await res.text();
+    if (!res.ok) {
+      console.log(`[wa-subscribe] could not read WABA ${wabaId} subscriptions (${res.status}): ${body.slice(0, 200)}`);
+      return;
+    }
+    let apps: Array<{ id?: string; whatsapp_business_api_data?: { id?: string } }> = [];
+    try {
+      apps = (JSON.parse(body).data ?? []) as typeof apps;
+    } catch {
+      apps = [];
+    }
+    const already = apps.some((a) => a.id === META_APP_ID || a.whatsapp_business_api_data?.id === META_APP_ID);
+    if (already) {
+      console.log(`[wa-subscribe] app ${META_APP_ID} already subscribed to WABA ${wabaId}`);
+      return;
+    }
+    console.log(`[wa-subscribe] app ${META_APP_ID} not subscribed to WABA ${wabaId}; subscribing now`);
+    const sub = await fetch(`https://graph.facebook.com/${apiVersion}/${wabaId}/subscribed_apps`, { method: "POST", headers });
+    const subBody = await sub.text();
+    console.log(`[wa-subscribe] subscribe result: ${sub.status} ${subBody.slice(0, 200)}`);
+  } catch (error) {
+    console.log("[wa-subscribe] failed:", error instanceof Error ? error.message : error);
+  }
+}
+
 export async function handleInboundWhatsAppMessage(
   database: DatabaseClient,
   msg: InboundMessage
@@ -257,6 +297,7 @@ export async function handleInboundWhatsAppMessage(
 
 export async function handleWhatsAppWebhook(database: DatabaseClient, payload: unknown): Promise<number> {
   const messages = extractInboundMessages(payload);
+  console.log(`[wa-chat] webhook received: ${messages.length} message(s)`);
   for (const msg of messages) {
     try {
       await handleInboundWhatsAppMessage(database, msg);
