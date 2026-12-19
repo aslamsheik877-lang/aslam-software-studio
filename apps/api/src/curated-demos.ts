@@ -5,7 +5,7 @@
 // lead and is NEVER sent to the customer automatically — the owner opens it in
 // the admin panel and uses "Send Email" / "Send WhatsApp" after approval.
 
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -56,12 +56,22 @@ export async function publishCuratedDemos(database: DatabaseClient): Promise<num
         orderBy: { revision: "desc" },
         select: { id: true, revision: true }
       });
+      // Read the curated page first so a changed file is always re-published.
+      const html = await readFile(join(WEB_DIR, "site", "custom", entry.htmlFile), "utf8");
+      if (!/<body[\s>]/i.test(html)) {
+        console.error(`[demo] curated demo ${entry.htmlFile} is not a valid HTML page`);
+        continue;
+      }
+      const contentHash = createHash("sha256").update(html).digest("hex").slice(0, 16);
+
       if (latest) {
         const already = await database.auditEvent.findFirst({
           where: { entityType: "demo_workspace", entityId: latest.id, action: "demo_workspace.curated_published" },
-          select: { id: true }
+          orderBy: { createdAt: "desc" },
+          select: { metadata: true }
         });
-        if (already) continue;
+        const meta = (already?.metadata ?? null) as Record<string, unknown> | null;
+        if (meta && meta.contentHash === contentHash) continue;
       }
 
       const owner = await database.user.findFirst({
@@ -71,12 +81,6 @@ export async function publishCuratedDemos(database: DatabaseClient): Promise<num
       });
       if (!owner) {
         console.log("[demo] curated publish skipped: no active user to own the demo workspace");
-        continue;
-      }
-
-      const html = await readFile(join(WEB_DIR, "site", "custom", entry.htmlFile), "utf8");
-      if (!/<body[\s>]/i.test(html)) {
-        console.error(`[demo] curated demo ${entry.htmlFile} is not a valid HTML page`);
         continue;
       }
 
@@ -150,7 +154,7 @@ export async function publishCuratedDemos(database: DatabaseClient): Promise<num
             action: "demo_workspace.curated_published",
             entityType: "demo_workspace",
             entityId: demo.id,
-            metadata: { curatedKey: entry.key, enquiryId: enquiry.id, revision: demo.revision, previewUrl, template: "custom" }
+            metadata: { curatedKey: entry.key, enquiryId: enquiry.id, revision: demo.revision, previewUrl, template: "custom", contentHash }
           }
         });
         await tx.outboxEvent.create({
