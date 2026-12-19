@@ -1,5 +1,6 @@
 // apps/api/src/lead-hunt-auto.ts
-// Daily automatic lead hunt (zero cost: free OpenStreetMap data + template demos).
+// Daily automatic lead hunt (zero cost: free OpenStreetMap data + free web research +
+// free images + template demos).
 //
 // Rules:
 //  - Runs once a day at LEAD_HUNT_HOUR_UTC:LEAD_HUNT_MINUTE_UTC (default 05:00 UTC
@@ -15,6 +16,8 @@ import { countLeadsToday, leadDailyLimit } from "./ai-budget.js";
 import { runAutoDemo, type DemoEnquiry } from "./demo.js";
 import { huntLocalBusinesses, MAP_CATEGORIES } from "./maps-hunt.js";
 import { researchLead } from "./lead-research.js";
+import { researchCompetitors } from "./competitor-research.js";
+import { collectDemoImages } from "./demo-images.js";
 
 export const AUTO_LEAD_SOURCE_PREFIX = "AUTO-MAPS:";
 const DAILY_AUDIT_ACTION = "lead_hunt.auto_daily";
@@ -128,6 +131,7 @@ export async function runAutoLeadHunt(
   });
   let demoUrl: string | undefined;
   if (full) {
+    const requestedFeatures = Array.isArray(full.requestedFeatures) ? (full.requestedFeatures as string[]) : [];
     // Step 1: collect the lead's details (website, phone, country, currency,
     // language, images) before building the demo.
     const brief = await researchLead(database, {
@@ -138,6 +142,23 @@ export async function runAutoLeadHunt(
       contactPhone: full.contactPhone,
       projectType: full.projectType,
       requirements: full.requirements
+    }, requestedFeatures);
+    // Step 2: automatic market / competitor research (free web search + page
+    // reading). Saved on the enquiry so every demo step follows the market.
+    await researchCompetitors(database, {
+      id: full.id,
+      name: full.name,
+      companyName: full.companyName,
+      projectType: full.projectType,
+      requirements: full.requirements
+    }, brief);
+    // Step 3: automatic photos (lead website photos + free licensed photos of
+    // the lead's city + category), embedded into the demo gallery.
+    const images = await collectDemoImages(brief, full.name, { category: brief.category || created.category });
+    // Read the requirements again so the demo gets both research blocks.
+    const fresh = await database.customerEnquiry.findUnique({
+      where: { id: full.id },
+      select: { requirements: true }
     });
     const demoEnquiry: DemoEnquiry = {
       id: full.id,
@@ -146,13 +167,13 @@ export async function runAutoLeadHunt(
       contactEmail: full.contactEmail,
       contactPhone: full.contactPhone,
       projectType: full.projectType,
-      requirements: `${full.requirements}\n\n--- Lead research (auto-collected before demo) ---\nCountry: ${brief.country} | Currency: ${brief.currency} | Language: ${brief.language}${brief.rtl ? " (Arabic + English, RTL)" : ""}`,
-      requestedFeatures: Array.isArray(full.requestedFeatures) ? (full.requestedFeatures as string[]) : [],
+      requirements: fresh?.requirements || full.requirements,
+      requestedFeatures,
       source: full.source
     };
     // Template demo: zero AI quota, zero cost. notify=false: the owner checks
     // the demo in the admin panel and sends it to the customer after approval.
-    const demo = await runAutoDemo(database, demoEnquiry, { notify: false });
+    const demo = await runAutoDemo(database, demoEnquiry, { notify: false, images });
     demoUrl = demo?.previewUrl;
     if (demoUrl) console.log(`[lead-hunt-auto] demo ready for OWNER review (not sent to customer): ${demoUrl}`);
   }

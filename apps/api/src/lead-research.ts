@@ -16,6 +16,8 @@ export interface LeadResearchBrief {
   phones: string[];
   emails: string[];
   imageCount: number;
+  city: string;
+  category: string;
   country: string;
   currency: string;
   currencyLabel: string;
@@ -59,6 +61,28 @@ const LOCALES: Array<{ match: RegExp; country: string; currency: string; currenc
   { match: /india|bengaluru|bangalore|mumbai|delhi|hyderabad|chennai|pune|kolkata|kerala|karnataka/i, country: "India", currency: "INR", currencyLabel: "INR", language: "en", rtl: false },
   { match: /pakistan|karachi|lahore|islamabad/i, country: "Pakistan", currency: "PKR", currencyLabel: "PKR", language: "en", rtl: false }
 ];
+
+// City of the lead: first part of the "near <place>" text from the Maps hunt
+// (for example "near Riyadh, Riyadh Province, Saudi Arabia" -> "Riyadh").
+export function detectCity(requirements: string, country: string): string {
+  const near = requirements.match(/\bnear\s+([^\n.;]+)/i)?.[1] || requirements.match(/\bAddress:\s*([^\n.;]+)/i)?.[1] || "";
+  const first = near.split(",")[0]?.trim() || "";
+  if (first.length >= 2 && first.length <= 60 && !/^(the|a|an)$/i.test(first) && !/^local\b/i.test(first)) return first;
+  return country && country !== "Unknown" ? country : "";
+}
+
+// Business category label from the Maps hunt text ("Local Hotel business ...").
+export function detectCategory(requirements: string, projectType: string, requestedFeatures: string[] = []): string {
+  const local = requirements.match(/\bLocal\s+([A-Za-z &]{2,30}?)\s+business\b/i)?.[1]?.trim();
+  if (local) return local.toLowerCase();
+  const text = [requirements, projectType, ...requestedFeatures].join(" ").toLowerCase();
+  const known: Array<[RegExp, string]> = [
+    [/\bhotel|resort\b/, "hotel"], [/\brestaurant\b/, "restaurant"], [/\bcafe|coffee\b/, "cafe"],
+    [/\bgym|fitness\b/, "gym"], [/\bsalon|spa|beauty\b/, "salon"], [/\bclinic|dental\b/, "clinic"],
+    [/\bstore|shop|retail\b/, "store"]
+  ];
+  return known.find(([re]) => re.test(text))?.[1] || "";
+}
 
 export function detectLocale(text: string): Pick<LeadResearchBrief, "country" | "currency" | "currencyLabel" | "language" | "rtl"> {
   for (const locale of LOCALES) {
@@ -122,7 +146,7 @@ async function fetchSite(url: string): Promise<string | null> {
 }
 
 // Reads the lead's website and builds the research brief for its demo.
-export async function researchLead(database: DatabaseClient, enquiry: ResearchEnquiry): Promise<LeadResearchBrief> {
+export async function researchLead(database: DatabaseClient, enquiry: ResearchEnquiry, requestedFeatures: string[] = []): Promise<LeadResearchBrief> {
   const website = extractWebsite(enquiry.requirements);
   const locale = detectLocale([enquiry.requirements, enquiry.name, enquiry.companyName || ""].join("\n"));
   const brief: LeadResearchBrief = {
@@ -133,6 +157,8 @@ export async function researchLead(database: DatabaseClient, enquiry: ResearchEn
     phones: [],
     emails: [],
     imageCount: 0,
+    city: detectCity(enquiry.requirements, locale.country),
+    category: detectCategory(enquiry.requirements, enquiry.projectType, requestedFeatures),
     ...locale,
     notes: [],
     researchedAt: new Date().toISOString()
@@ -162,6 +188,7 @@ export async function researchLead(database: DatabaseClient, enquiry: ResearchEn
     brief.notes.push("No website on record; details come from the lead listing and local market standards.");
   }
 
+  brief.notes.push(`Lead location: city=${brief.city || "-"}, country=${brief.country}, category=${brief.category || enquiry.projectType}.`);
   brief.notes.push(`Use country=${brief.country}, currency=${brief.currency}, primary language=${brief.language}${brief.rtl ? " (RTL layout supported)" : ""}.`);
 
   // Save the brief on the enquiry (audit event) and enrich its requirements so
@@ -178,7 +205,7 @@ export async function researchLead(database: DatabaseClient, enquiry: ResearchEn
     });
     const block = [
       "--- Lead research (auto-collected before demo) ---",
-      `Country: ${brief.country} | Currency: ${brief.currency} | Language: ${brief.language}${brief.rtl ? " (Arabic + English, RTL)" : ""}`,
+      `Country: ${brief.country} | City: ${brief.city || "-"} | Category: ${brief.category || enquiry.projectType} | Currency: ${brief.currency} | Language: ${brief.language}${brief.rtl ? " (Arabic + English, RTL)" : ""}`,
       brief.website ? `Customer website: ${brief.website}` : "Customer website: not listed",
       brief.title ? `Website title: ${brief.title}` : "",
       brief.description ? `Website description: ${brief.description}` : "",

@@ -8,6 +8,7 @@ import type { DatabaseClient } from "@aslam-studio/database";
 import { sendDemoReadyNotification } from "./notifications.js";
 import { generateText } from "./llm.js";
 import { buildTemplateDemoHtml, pickTemplate } from "./demo-templates.js";
+import { injectDemoImages, type DemoImage } from "./demo-images.js";
 
 export interface DemoEnquiry {
   id: string;
@@ -168,6 +169,8 @@ export interface AutoDemoOptions {
   requireAi?: boolean;
   // Reject an AI rebuild that is smaller than this many characters (thin output).
   minAiHtmlChars?: number;
+  // Photos collected by the automatic lead research step (embedded as data URIs).
+  images?: DemoImage[];
 }
 
 export interface AutoDemoResult {
@@ -226,6 +229,14 @@ export async function runAutoDemo(
         html = aiHtml;
         usedAi = true;
       }
+    }
+
+    // Add the auto-collected photos (lead website + free licensed photos) as a
+    // gallery section before the footer. The template itself stays unchanged.
+    const galleryImages = (options.images || []).filter((image) => image && image.dataUri && image.dataUri.startsWith("data:image/"));
+    if (galleryImages.length) {
+      const label = enquiry.companyName || enquiry.name;
+      html = injectDemoImages(html, galleryImages, `Photo gallery — ${label}`);
     }
 
     // Reuse the current requirements revision, or create a minimal one from the enquiry.
@@ -310,6 +321,7 @@ export async function runAutoDemo(
             previewUrl,
             usedAi,
             ...(templateId ? { template: templateId } : {}),
+            ...(galleryImages.length ? { images: galleryImages.length } : {}),
             ...(instructions ? { instructions: instructions.slice(0, 500) } : {})
           }
         }
