@@ -171,9 +171,11 @@ export async function runAutoLeadHunt(
       requestedFeatures,
       source: full.source
     };
-    // Template demo: zero AI quota, zero cost. notify=false: the owner checks
-    // the demo in the admin panel and sends it to the customer after approval.
-    const demo = await runAutoDemo(database, demoEnquiry, { notify: false, images });
+    // Bespoke AI demo from the research + competitor brief (falls back to the
+    // premium template when AI is unavailable or the output fails the quality
+    // gate). notify=false: the owner checks the demo in the admin panel and sends
+    // it to the customer after approval.
+    const demo = await runAutoDemo(database, demoEnquiry, { notify: false, images, bespoke: true });
     demoUrl = demo?.previewUrl;
     if (demoUrl) console.log(`[lead-hunt-auto] demo ready for OWNER review (not sent to customer): ${demoUrl}`);
   }

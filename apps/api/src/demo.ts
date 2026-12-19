@@ -171,6 +171,39 @@ export interface AutoDemoOptions {
   minAiHtmlChars?: number;
   // Photos collected by the automatic lead research step (embedded as data URIs).
   images?: DemoImage[];
+  // Build a bespoke AI demo for this lead (using its research + competitor brief).
+  // Falls back to the premium template when AI is unavailable or output is weak.
+  bespoke?: boolean;
+}
+
+// Quality gate for a bespoke AI demo. A weak, thin, broken or off-brand page is
+// rejected so the lead gets the premium template demo instead.
+export function isBespokeDemoUsable(html: string, enquiry: Pick<DemoEnquiry, "name" | "companyName">): boolean {
+  if (html.length < 20_000) return false;
+  if (/lorem ipsum/i.test(html)) return false;
+  // The demo must be self-contained: external scripts / stylesheets are blocked
+  // by the demo page security policy, so reject pages that depend on them.
+  if (/<script[^>]+src=["']https?:/i.test(html)) return false;
+  if (/<link[^>]+href=["']https?:[^"']*["'][^>]*>/i.test(html)) return false;
+  const h2Count = html.match(/<h2[\s>]/gi)?.length ?? 0;
+  const sectionCount = html.match(/<section[\s>]/gi)?.length ?? 0;
+  if (h2Count < 5 || sectionCount < 3) return false;
+  // The page must name the lead (or its company), not a generic sample brand.
+  const lower = html.toLowerCase();
+  const names = [enquiry.name, enquiry.companyName || ""].map((v) => v.trim().toLowerCase()).filter((v) => v.length >= 3);
+  const nameHit = names.some((name) => {
+    if (lower.includes(name)) return true;
+    // First brand word (for example "crowne") catches short-name variants.
+    const firstWord = name.split(/[^a-z0-9\u0600-\u06ff]+/i).find((w) => w.length >= 4) || "";
+    return firstWord.length >= 4 && lower.includes(firstWord);
+  });
+  if (!nameHit) return false;
+  return true;
+}
+
+function autoBespokeDemoEnabled(): boolean {
+  const raw = (process.env.AUTO_BESPOKE_DEMO ?? "on").trim().toLowerCase();
+  return !["off", "0", "false", "no"].includes(raw);
 }
 
 export interface AutoDemoResult {
@@ -198,22 +231,41 @@ export async function runAutoDemo(
     }
 
     const instructions = options.instructions?.trim() || undefined;
-    let html: string;
+    let html: string | null = null;
     let usedAi = false;
+    let bespoke = false;
     let templateId: string | null = null;
 
     if (!instructions) {
-      // Premium handcrafted template from the public site, personalized for this
-      // customer. This keeps the demo quality high and uses zero AI quota.
-      const templateDemo = await buildTemplateDemoHtml(enquiry);
-      if (templateDemo) {
-        html = templateDemo.html;
-        templateId = templateDemo.template.id;
-        console.log(`[demo] premium template "${templateId}" used for enquiry ${enquiry.id}`);
-      } else {
+      // Bespoke path (auto lead hunt): AI writes a custom demo from the lead's own
+      // research + competitor brief. Only used when it passes the quality gate.
+      if (options.bespoke && autoBespokeDemoEnabled()) {
         const aiHtml = await generateDemoHtml(enquiry);
-        html = aiHtml ?? buildFallbackDemoHtml(enquiry);
-        usedAi = Boolean(aiHtml);
+        if (aiHtml && isBespokeDemoUsable(aiHtml, enquiry)) {
+          html = aiHtml;
+          usedAi = true;
+          bespoke = true;
+          console.log(`[demo] bespoke AI demo used for enquiry ${enquiry.id} (${aiHtml.length} chars)`);
+        } else {
+          console.log(
+            `[demo] bespoke AI demo skipped for enquiry ${enquiry.id}: ` +
+            `${aiHtml ? `output failed quality gate (${aiHtml.length} chars)` : "AI unavailable"}; using premium template`
+          );
+        }
+      }
+      if (!bespoke) {
+        // Premium handcrafted template from the public site, personalized for this
+        // customer. This keeps the demo quality high and uses zero AI quota.
+        const templateDemo = await buildTemplateDemoHtml(enquiry);
+        if (templateDemo) {
+          html = templateDemo.html;
+          templateId = templateDemo.template.id;
+          console.log(`[demo] premium template "${templateId}" used for enquiry ${enquiry.id}`);
+        } else {
+          const aiHtml = await generateDemoHtml(enquiry);
+          html = aiHtml ?? buildFallbackDemoHtml(enquiry);
+          usedAi = Boolean(aiHtml);
+        }
       }
     } else {
       // Rebuild with change requests: AI rewrites the full premium demo.
@@ -230,6 +282,8 @@ export async function runAutoDemo(
         usedAi = true;
       }
     }
+
+    if (html === null) html = buildFallbackDemoHtml(enquiry);
 
     // Add the auto-collected photos (lead website + free licensed photos) as a
     // gallery section before the footer. The template itself stays unchanged.
@@ -321,6 +375,7 @@ export async function runAutoDemo(
             previewUrl,
             usedAi,
             ...(templateId ? { template: templateId } : {}),
+            ...(bespoke ? { bespoke: true } : {}),
             ...(galleryImages.length ? { images: galleryImages.length } : {}),
             ...(instructions ? { instructions: instructions.slice(0, 500) } : {})
           }

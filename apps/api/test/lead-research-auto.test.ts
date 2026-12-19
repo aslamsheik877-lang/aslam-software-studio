@@ -5,6 +5,7 @@ import { parseBingHtml, parseSearxngHtml, stripTags } from "../src/web-search.js
 import { analyzeCompetitorHtml, buildCompetitorQuery, researchCompetitors } from "../src/competitor-research.js";
 import { extractWebsiteImageUrls, injectDemoImages, type DemoImage } from "../src/demo-images.js";
 import { detectCategory, detectCity } from "../src/lead-research.js";
+import { isBespokeDemoUsable } from "../src/demo.js";
 
 const searxHtml = `<div id="links" class="results">
 <article class="result results_links web-result">
@@ -95,6 +96,28 @@ test("collected images become a gallery section before the page footer", () => {
   assert.ok(out.indexOf('id="aslam-photo-gallery"') > out.indexOf("<header>"));
   assert.ok(out.indexOf('id="aslam-photo-gallery"') < out.indexOf("<footer>"));
   assert.equal(injectDemoImages(html, []), html);
+});
+
+test("bespoke AI demo quality gate accepts a full branded page and rejects weak ones", () => {
+  const lead = { name: "Crowne Plaza Riyadh Palace", companyName: "Crowne Plaza Riyadh Palace" };
+  const pad = `<p>${"Real local content about Riyadh and the hotel. ".repeat(120)}</p>`;
+  const good =
+    `<!DOCTYPE html><html><head><style>body{color:#111}</style></head><body>` +
+    `<h1>Crowne Plaza Riyadh Palace</h1>` +
+    `<section><h2>Rooms</h2>${pad}</section><section><h2>Dining</h2>${pad}</section>` +
+    `<section><h2>Offers</h2>${pad}</section><section><h2>Gallery</h2>${pad}</section>` +
+    `<section><h2>Contact</h2>${pad}</section><section><h2>FAQ</h2>${pad}</section>` +
+    `<footer>Demo preview by ASLAM Software Studio</footer></body></html>`;
+  assert.ok(good.length >= 20_000);
+  assert.equal(isBespokeDemoUsable(good, lead), true);
+  // Too small
+  assert.equal(isBespokeDemoUsable(good.slice(0, 8000), lead), false);
+  // Wrong brand
+  assert.equal(isBespokeDemoUsable(good.replace(/Crowne Plaza Riyadh Palace/g, "Wanderly Travels"), lead), false);
+  // Depends on an external script (blocked by the demo security policy)
+  assert.equal(isBespokeDemoUsable(good.replace("</body>", `<script src="https://cdn.example.com/a.js"></script></body>`), lead), false);
+  // Lorem ipsum placeholder text
+  assert.equal(isBespokeDemoUsable(good.replace("Real local content", "Lorem ipsum dolor"), lead), false);
 });
 
 test("researchCompetitors searches the market, saves a brief and appends a requirements block", async (t) => {
