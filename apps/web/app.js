@@ -57,7 +57,7 @@
     el.className = "toast" + (isError ? " err" : "");
     el.textContent = message;
     $("#toasts").appendChild(el);
-    setTimeout(() => el.remove(), 3200);
+    setTimeout(() => el.remove(), isError ? 8000 : 4000);
   }
 
   /* ---------- API ---------- */
@@ -233,7 +233,14 @@
       case "payment.paid": return "Payment mil gaya" + (m.amount ? ` (${inr(Number(m.amount))})` : "");
       case "demo_workspace.auto_generated": return "Auto demo generate hua";
       case "demo_workspace.rebuilt": return "Demo changes ke saath dobara bana";
-      case "demo_workspace.sent_to_customer": return "Demo client ko bheja gaya";
+      case "demo_workspace.sent_to_customer": {
+        const ch = m.channels || {};
+        const r = m.result || {};
+        const parts = [];
+        if (ch.email) parts.push(`Email ${r.email === "sent" ? "✓ bheja" : `✗ fail (${label(r.email || "failed")})`}`);
+        if (ch.whatsapp) parts.push(`WhatsApp ${r.whatsapp === "sent" ? "✓ bheja" : `✗ fail (${label(r.whatsapp || "failed")})`}`);
+        return "Demo client ko bhejne ki koshish" + (parts.length ? `: ${parts.join(" · ")}` : "");
+      }
       case "customer_enquiry.freelancer_imported": return "Freelancer se project aaya" + (m.title ? ` (${m.title})` : "");
       case "customer_enquiry.map_lead_imported": return "Maps hunt se lead aaya" + (m.name ? ` (${m.name})` : "");
       case "delivery.product_delivered": return "Final product deliver hua";
@@ -744,7 +751,11 @@
       const parts = [];
       if (r.email && r.email.status === "sent") parts.push(`Email bheja gaya (${r.email.detail})`);
       if (r.whatsapp && r.whatsapp.status === "sent") parts.push(`WhatsApp bheja gaya (${r.whatsapp.detail})`);
-      toast(parts.join(" · ") || "Send ho gaya.");
+      if (Array.isArray(res.warnings) && res.warnings.length) {
+        toast(parts.concat(res.warnings).join(" · "), true);
+      } else {
+        toast(parts.join(" · ") || "Send ho gaya.");
+      }
       return res;
     } catch (error) {
       toast(error.message || "Send nahi hua.", true);
@@ -777,21 +788,19 @@
             payload.phone = v;
           }
           const res = await doSendDemo(e.id, payload);
-          if (!res) return false;
           await Promise.all([loadEnquiries(), loadActivity()]);
           render();
-          return true;
+          return Boolean(res);
         }
       });
       return;
     }
     const labelText = needEmail ? "Email" : "WhatsApp";
     if (!window.confirm(`${labelText} ${e.name} ko (${existing}) bhejein?`)) return;
-    const res = await doSendDemo(e.id, { channels: [channel] });
-    if (res) {
-      await Promise.all([loadEnquiries(), loadActivity()]);
-      render();
-    }
+    await doSendDemo(e.id, { channels: [channel] });
+    // Reload always so the send-result note shows on the lead, even when send fails.
+    await Promise.all([loadEnquiries(), loadActivity()]);
+    render();
   }
 
   function openRebuildDemo(e) {

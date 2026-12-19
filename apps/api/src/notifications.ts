@@ -147,6 +147,31 @@ export interface DemoSendResult {
 
 export type DemoNotificationVariant = "ready" | "followup";
 
+// Turns provider errors into short Hinglish text the owner can act on.
+export function friendlySendError(channel: "email" | "whatsapp", detail: string | undefined): string {
+  const d = (detail || "").trim();
+  if (channel === "whatsapp") {
+    if (!d) return "WhatsApp nahi gaya.";
+    if (/131030|allowed list/i.test(d)) {
+      return "WhatsApp test number sirf allowed numbers ko bhej sakta hai. Meta dashboard ke recipient list me customer ka number add karo.";
+    }
+    if (/not_configured|not configured|missing/i.test(d)) {
+      return "WhatsApp setting missing hai (WHATSAPP_ACCESS_TOKEN / WHATSAPP_PHONE_NUMBER_ID).";
+    }
+    if (/No customer phone/i.test(d)) return "Customer ka phone number nahi hai.";
+    return `WhatsApp nahi gaya: ${d}`;
+  }
+  if (!d) return "Email nahi gaya.";
+  if (/testing emails|verify a domain|statusCode.*403|Resend 403/i.test(d)) {
+    return "Email test mode me hai. Resend me domain verify karo aur EMAIL_FROM apne domain ka email set karo.";
+  }
+  if (/not_configured|not configured|missing/i.test(d)) {
+    return "Email setting missing hai (RESEND_API_KEY / EMAIL_FROM).";
+  }
+  if (/No customer email/i.test(d)) return "Customer ka email nahi hai.";
+  return `Email nahi gaya: ${d}`;
+}
+
 export async function sendDemoReadyNotification(
   ctx: DemoReadyContext,
   channels: NotifyChannels = {},

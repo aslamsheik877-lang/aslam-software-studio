@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { createDatabaseClient, type DatabaseClient } from "@aslam-studio/database";
 import { createSessionToken, digestSessionToken, hashPassword, parseCookies, verifyPassword } from "./security.js";
 import { validateCustomerEnquiry } from "./customer-enquiries.js";
-import { sendDemoReadyNotification, sendQuotationSentNotification } from "./notifications.js";
+import { friendlySendError, sendDemoReadyNotification, sendQuotationSentNotification } from "./notifications.js";
 import { sendAiAutoReply } from "./ai-reply.js";
 import { rebuildDemo, runAutoDemo, upgradeLegacyDemos } from "./demo.js";
 import { publishCuratedDemos } from "./curated-demos.js";
@@ -1688,7 +1688,7 @@ export function createApiServer(database: DatabaseClient) {
         const latestDemo = await database.demoWorkspace.findFirst({
           where: { enquiryId },
           orderBy: { revision: "desc" },
-          select: { id: true, name: true, previewUrl: true, environmentKey: true }
+          select: { id: true, name: true, previewUrl: true, environmentKey: true, revision: true }
         });
         if (!latestDemo || !latestDemo.previewUrl) {
           send(response, 400, { error: "Pehle demo banao, phir client ko bhejo." });
@@ -1734,6 +1734,21 @@ export function createApiServer(database: DatabaseClient) {
           },
           { email: wantEmail, whatsapp: wantWhatsapp }
         );
+        const emailNote = wantEmail
+          ? (result.email.status === "sent"
+            ? `Email bheja gaya (${result.email.detail || email})`
+            : friendlySendError("email", result.email.detail || result.email.status))
+          : null;
+        const whatsappNote = wantWhatsapp
+          ? (result.whatsapp.status === "sent"
+            ? `WhatsApp bheja gaya (${result.whatsapp.detail || phone})`
+            : friendlySendError("whatsapp", result.whatsapp.detail || result.whatsapp.status))
+          : null;
+        const noteLines = [
+          `Demo send result (v${latestDemo.revision}):`,
+          emailNote ? `- Email: ${emailNote}` : "",
+          whatsappNote ? `- WhatsApp: ${whatsappNote}` : ""
+        ].filter(Boolean);
         await database.auditEvent.create({
           data: {
             actorType: "USER", actorUserId: auth.userId,
@@ -1746,17 +1761,33 @@ export function createApiServer(database: DatabaseClient) {
             }
           }
         });
+        // Keep the send result on the lead as an internal note so it stays visible.
+        try {
+          await database.customerEnquiryMessage.create({
+            data: {
+              enquiryId, authorUserId: auth.userId, visibility: "INTERNAL",
+              body: noteLines.join("\n").slice(0, 5000)
+            }
+          });
+        } catch (error) {
+          console.error("[notify] failed to save send-result note:", error instanceof Error ? error.message : error);
+        }
         const okEmail = wantEmail && result.email.status === "sent";
         const okWhatsapp = wantWhatsapp && result.whatsapp.status === "sent";
         if (!okEmail && !okWhatsapp) {
-          const reasons = [
-            wantEmail ? `Email: ${result.email.detail || result.email.status}` : "",
-            wantWhatsapp ? `WhatsApp: ${result.whatsapp.detail || result.whatsapp.status}` : ""
-          ].filter(Boolean).join(" | ");
-          send(response, 502, { error: `Send nahi hua — ${reasons}`, result });
+          const reasons = [emailNote, whatsappNote].filter(Boolean).join(" | ");
+          send(response, 502, { error: `Customer ko kuch nahi mila. ${reasons}`, result });
           return;
         }
-        send(response, 200, { status: "sent", result, previewUrl: latestDemo.previewUrl });
+        const failed = [
+          wantEmail && !okEmail ? emailNote : "",
+          wantWhatsapp && !okWhatsapp ? whatsappNote : ""
+        ].filter(Boolean);
+        send(response, 200, {
+          status: failed.length ? "partial" : "sent",
+          result, previewUrl: latestDemo.previewUrl,
+          warnings: failed.length ? failed : undefined
+        });
         return;
       }
 

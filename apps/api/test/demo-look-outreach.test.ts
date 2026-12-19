@@ -4,6 +4,23 @@ import type { DatabaseClient } from "@aslam-studio/database";
 import { buildImagePrompts, citySearchName, injectDemoImages, type DemoImage } from "../src/demo-images.js";
 import { pickTemplate } from "../src/demo-templates.js";
 import { buildOutreachPlan, saveOutreachPlan } from "../src/outreach-plan.js";
+import { friendlySendError } from "../src/notifications.js";
+
+test("friendlySendError: known provider errors become clear owner-facing hints", () => {
+  const wa = friendlySendError(
+    "whatsapp",
+    'WhatsApp 400: {"error":{"message":"(#131030) Recipient phone number not in allowed list"}}'
+  );
+  assert.match(wa, /test number/);
+  assert.match(wa, /recipient list/);
+  const email = friendlySendError(
+    "email",
+    "Resend 403: {\"message\":\"You can only send testing emails to your own email address\"}"
+  );
+  assert.match(email, /domain verify/);
+  assert.match(friendlySendError("email", "RESEND_API_KEY missing"), /setting missing/);
+  assert.match(friendlySendError("whatsapp", "blocked by admin"), /blocked by admin/);
+});
 
 test("citySearchName: Arabic city names map to English for image search", () => {
   assert.equal(citySearchName("الرياض"), "Riyadh");
