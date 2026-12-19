@@ -66,21 +66,55 @@ async function generateDemoHtml(enquiry: DemoEnquiry, instructions?: string): Pr
     ...(enquiry.source ? { source: enquiry.source } : {})
   });
 
-  const systemPrompt =
-    "You are a senior front-end engineer at ASLAM Software Studio. " +
-    "Create a single self-contained HTML file for a live customer demo. " +
-    "Quality bar: this must look like a premium, agency-built production website — NOT a simple template. " +
-    "Use inline CSS and inline JavaScript only. Do not use any external resources (no CDNs, fonts, images or scripts). " +
-    "Design system: CSS variables for the palette, strong typography scale, generous spacing, gradients, soft shadows, rounded cards, hover and reveal animations, sticky navbar with mobile menu. " +
-    "Build AT LEAST 10 rich sections: sticky nav, hero with headline + CTA + stats, featured services/features cards, interactive catalogue/menu/tabs with filters and search, working cart or booking or enquiry flow with validation and localStorage, testimonials/reviews, gallery or showcase, FAQ accordion, contact section with WhatsApp button, and footer. " +
-    "Include realistic sample data (real-sounding names, prices, photos via CSS gradients/emoji/SVG only), working tabs, filters, add-to-cart/booking, forms with success states and toast notifications. " +
-    "Write 700+ lines of polished HTML/CSS/JS. No lorem ipsum, no placeholder-looking text, no login credentials, no backend calls. " +
-    "Include a small 'Demo preview by ASLAM Software Studio' note. " +
-    "Use the customer's REAL local details from the Requirements and the Lead research section: their city, country, address, phone, email, currency (for example SAR for Saudi Arabia, never a default currency), and their local language (for example Arabic + English with RTL support for Saudi Arabia). Match the structure and quality of leading competitor websites in that market and add our own polish. Never invent a different country, currency or brand. " +
-    (instructions
-      ? "This is a REVISED demo. You MUST keep the full premium quality and apply every requested change from the owner / customer feedback. "
-      : "") +
-    "Output ONLY raw HTML starting with <!DOCTYPE html>. No explanations, no markdown fences.";
+  const systemPrompt = `
+You are a world-class creative director and senior front-end engineer at ASLAM Software Studio.
+Create ONE single self-contained HTML file for a live customer demo website.
+
+SUCCESS TEST: the customer must be impressed in the first 3 seconds. The page must look like a premium, award-level brand website built by a top agency — never like a simple template.
+
+TECHNICAL RULES
+- Inline CSS, inline JavaScript and inline SVG only. No external resources at all (no CDN, no Google Fonts, no remote images, no remote scripts). The security policy blocks them.
+- Use fonts through safe system font stacks: display serif such as Georgia, 'Times New Roman', 'Playfair Display', serif for headings; clean sans such as system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif for body; for Arabic use 'Noto Kufi Arabic', 'Tajawal', 'Segoe UI', Tahoma, sans-serif. Never load a font file.
+- Start with <!DOCTYPE html>, include <html lang=".." dir="..">, <meta charset="utf-8">, <meta name="viewport" content="width=device-width, initial-scale=1">, a descriptive <title> and <meta name="description">.
+
+FIRST-IMPRESSION HERO (must be exceptional)
+- Full-height hero with a layered background: rich gradient, 2-3 soft animated colour blobs, subtle SVG pattern or grain overlay.
+- Small uppercase eyebrow label, then a BOLD display headline (clamp 40px to 84px) that names the business and its biggest benefit, one short supporting line, two strong CTAs (primary gradient button + glass outline button).
+- A floating glass card with 3 trust stats or opening hours, and a trust strip with rating, years in business and location. Add a tasteful image-style visual made with CSS/SVG (for example a layered plate, cup, building or geometric illustration).
+- Sticky glass navbar that gets a shadow and shrinks slightly on scroll, with logo mark (inline SVG), links and a WhatsApp / call CTA. Mobile menu opens and closes.
+
+DESIGN SYSTEM
+- CSS variables for a cohesive palette chosen for this brand and industry: one deep base, one warm neutral, one vivid accent and one gradient. Alternate light and dark sections for rhythm. Never plain default white with black text.
+- Strong typography scale with clamp(), generous section padding (80-110px), eyebrow labels, balanced line length, letter-spacing on uppercase labels.
+- Rounded cards (18-28px), soft layered shadows, 1px subtle borders, gradient text highlights, glassmorphism on hero and nav.
+- Decorative touches: angled or curved section dividers, dotted grids, small inline SVG icons for every card, numbered steps, badge ribbons.
+
+MOTION (smooth and tasteful)
+- At least 4 @keyframes animations: fadeUp, float, shimmer (button sheen or gradient shift) and pulse or marquee.
+- Scroll reveal with IntersectionObserver: elements start slightly translated and fade in with staggered delays when they enter the viewport.
+- Animated number counters that count up when visible, animated marquee strip with offers or keywords, hover lift on cards and buttons, image/card zoom on hover, FAQ accordion with smooth height transition, sticky-header change on scroll, back-to-top button, smooth scrolling.
+- Wrap motion in @media (prefers-reduced-motion: reduce) to disable it. Transition timing 150-400ms; no slow or blocking animation.
+
+WORKING FUNCTIONS (everything must work, no dead buttons or links)
+- Category tabs with filter buttons AND live search input that filter menu / services / products with an empty-state message.
+- Cart, booking or appointment flow: select items or slots, see a live total, fill a form with validation (required fields, phone pattern), submit shows a success state + toast notification, and the state is saved in localStorage.
+- Booking form must place a real order message into a WhatsApp link (https://wa.me/<phone digits>?text=<encoded message>) using the lead's real phone number.
+- FAQ accordion (6+ questions), gallery with lightbox, testimonials slider or grid, contact section with map-style card, tel: link, mailto: link, opening hours and address.
+- For RTL / Arabic leads: default UI is Arabic-first with dir="rtl" and lang="ar". Include a visible AR/EN language toggle that switches the direction and every visible text block. All Arabic must be correct, natural and fully spelled; never mix Latin letters inside an Arabic word. For LTR leads: single English UI.
+
+CONTENT
+- Specific, realistic and local: real-sounding menu items / services / rooms / products with prices in the customer's REAL currency (for example SAR, never a default currency), 6-8 testimonials with local names, 6+ FAQs, team or owner story, offers and opening hours.
+- No lorem ipsum, no 'Your text here', no placeholder-looking text, no login credentials, no backend calls, no fake payment processing.
+- Include a small 'Demo preview by ASLAM Software Studio' note in the footer or a floating badge.
+
+STRUCTURE
+- Build AT LEAST 10 rich sections: sticky nav, hero, trust strip / stats, services or menu or rooms, interactive catalogue with filters and search, offers or packages, gallery, story / about, testimonials, FAQ, contact + WhatsApp, footer.
+- Write 850+ lines of polished HTML/CSS/JS.
+
+LOCAL ACCURACY
+- Use the customer's REAL details from the Requirements and the Lead research section: name, city, country, address, phone, email, currency and local language. Match or beat the structure and quality of the competitor research and add our own polish. Never copy competitor text or images. Never invent a different country, currency or brand.
+- Never invent a different country, currency or brand.
+${instructions ? "This is a REVISED demo. Keep the full premium quality and apply every requested change from the owner / customer feedback.\n" : ""}Output ONLY raw HTML starting with <!DOCTYPE html>. No explanations, no markdown fences.`;
 
   const userPrompt =
     `Customer: ${enquiry.name}${enquiry.companyName ? ` (${enquiry.companyName})` : ""}\n` +
@@ -185,6 +219,10 @@ export function isBespokeDemoUsable(html: string, enquiry: Pick<DemoEnquiry, "na
   // by the demo page security policy, so reject pages that depend on them.
   if (/<script[^>]+src=["']https?:/i.test(html)) return false;
   if (/<link[^>]+href=["']https?:[^"']*["'][^>]*>/i.test(html)) return false;
+  if (!/<meta[^>]+name=["']viewport["']/i.test(html)) return false;
+  // A demo without motion fails the "first look must impress" bar.
+  if (!/@keyframes/i.test(html)) return false;
+  if (!/IntersectionObserver/.test(html)) return false;
   const h2Count = html.match(/<h2[\s>]/gi)?.length ?? 0;
   const sectionCount = html.match(/<section[\s>]/gi)?.length ?? 0;
   if (h2Count < 5 || sectionCount < 3) return false;

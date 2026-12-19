@@ -102,11 +102,12 @@ test("bespoke AI demo quality gate accepts a full branded page and rejects weak 
   const lead = { name: "Crowne Plaza Riyadh Palace", companyName: "Crowne Plaza Riyadh Palace" };
   const pad = `<p>${"Real local content about Riyadh and the hotel. ".repeat(120)}</p>`;
   const good =
-    `<!DOCTYPE html><html><head><style>body{color:#111}</style></head><body>` +
+    `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>@keyframes fadeUp{from{opacity:0}to{opacity:1}} body{color:#111}</style></head><body>` +
     `<h1>Crowne Plaza Riyadh Palace</h1>` +
     `<section><h2>Rooms</h2>${pad}</section><section><h2>Dining</h2>${pad}</section>` +
     `<section><h2>Offers</h2>${pad}</section><section><h2>Gallery</h2>${pad}</section>` +
     `<section><h2>Contact</h2>${pad}</section><section><h2>FAQ</h2>${pad}</section>` +
+    `<script>new IntersectionObserver(function(){});</script>` +
     `<footer>Demo preview by ASLAM Software Studio</footer></body></html>`;
   assert.ok(good.length >= 20_000);
   assert.equal(isBespokeDemoUsable(good, lead), true);
@@ -118,6 +119,9 @@ test("bespoke AI demo quality gate accepts a full branded page and rejects weak 
   assert.equal(isBespokeDemoUsable(good.replace("</body>", `<script src="https://cdn.example.com/a.js"></script></body>`), lead), false);
   // Lorem ipsum placeholder text
   assert.equal(isBespokeDemoUsable(good.replace("Real local content", "Lorem ipsum dolor"), lead), false);
+  // No motion (no keyframes / no scroll reveal) fails the premium look bar
+  assert.equal(isBespokeDemoUsable(good.replace("@keyframes fadeUp", "@media all"), lead), false);
+  assert.equal(isBespokeDemoUsable(good.replace(/IntersectionObserver/g, "Observer"), lead), false);
 });
 
 test("researchCompetitors searches the market, saves a brief and appends a requirements block", async (t) => {

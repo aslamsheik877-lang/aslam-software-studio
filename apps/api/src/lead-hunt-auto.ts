@@ -20,6 +20,7 @@ import { huntLocalBusinesses, MAP_CATEGORIES } from "./maps-hunt.js";
 import { researchLead } from "./lead-research.js";
 import { researchCompetitors } from "./competitor-research.js";
 import { collectDemoImages } from "./demo-images.js";
+import { saveOutreachPlan } from "./outreach-plan.js";
 
 export const AUTO_LEAD_SOURCE_PREFIX = "AUTO-MAPS:";
 const DAILY_AUDIT_ACTION = "lead_hunt.auto_daily";
@@ -215,7 +216,24 @@ export async function runAutoLeadHunt(
     // it to the customer after approval.
     const demo = await runAutoDemo(database, demoEnquiry, { notify: false, images, bespoke: true });
     demoUrl = demo?.previewUrl;
-    if (demoUrl) console.log(`[lead-hunt-auto] demo ready for OWNER review (not sent to customer): ${demoUrl}`);
+    if (demoUrl) {
+      console.log(`[lead-hunt-auto] demo ready for OWNER review (not sent to customer): ${demoUrl}`);
+      // Save a ready-to-use approach plan (channel, WhatsApp / email text, call
+      // script, follow-up timing) as an internal note on the lead for the owner.
+      await saveOutreachPlan(database, full.id, {
+        name: full.name,
+        companyName: full.companyName,
+        city: brief.city,
+        country: brief.country,
+        category: brief.category || created.category,
+        language: brief.language,
+        rtl: brief.rtl,
+        phone: full.contactPhone,
+        email: full.contactEmail,
+        demoUrl,
+        hasWebsite: Boolean(brief.website)
+      });
+    }
   }
 
   console.log(

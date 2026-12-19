@@ -1,8 +1,12 @@
 // apps/api/src/demo-images.ts
-// Automatic image collection for a lead demo (zero cost, no API key).
+// Automatic image collection for a lead demo.
 // Sources, in order:
 //  1. The lead's own website (og:image + <img> photos) — the best match for the business.
 //  2. Wikimedia Commons search for "<city> <category>" — free licensed real photos.
+//  3. AI-generated preview images (Gemini image model when it is available, else
+//     the free no-key Pollinations image service) when the research found too few
+//     real photos. Prompts are built from the lead's category, city and brand, so
+//     the demo never looks empty and never needs a manual fix.
 // Each image is downloaded, size-limited, and embedded in the demo HTML as a data
 // URI (so the demo page stays self-contained and survives redeploys). When no
 // image can be collected, the demo stays as it is.
@@ -15,7 +19,7 @@ export interface DemoImage {
   alt: string;
   credit: string;
   sourceUrl: string;
-  source: "website" | "wikimedia";
+  source: "website" | "wikimedia" | "ai";
 }
 
 export interface DemoImageOptions {
@@ -206,8 +210,218 @@ async function collectCommonsImages(query: string, limit: number): Promise<DemoI
   return images;
 }
 
+// Arabic city names are mapped to their common English search name, because
+// Wikimedia Commons and image models find far more results in English.
+const CITY_ENGLISH: Record<string, string> = {
+  "الرياض": "Riyadh", "جدة": "Jeddah", "مكة": "Makkah", "مكة المكرمة": "Makkah",
+  "المدينة": "Medina", "المدينة المنورة": "Medina", "الدمام": "Dammam", "الخبر": "Khobar",
+  "الظهران": "Dhahran", "دبي": "Dubai", "أبوظبي": "Abu Dhabi", "الشارقة": "Sharjah",
+  "الدوحة": "Doha", "الكويت": "Kuwait City", "مسقط": "Muscat", "المنامة": "Manama"
+};
+
+export function citySearchName(city: string): string {
+  const raw = city.trim();
+  return CITY_ENGLISH[raw] || raw;
+}
+
+// Image prompt sets per business category. Every prompt is a photo brief for one
+// section of the demo (hero, interior, product, people). No text or logos, so the
+// generated image never shows wrong spelling.
+const AI_IMAGE_PROMPTS: Record<string, string[]> = {
+  cafe: [
+    "Warm modern specialty coffee shop interior with wood and brass details, soft golden light, guests in the background, premium editorial photograph",
+    "Close-up of barista pouring latte art in a ceramic cup on a marble counter, cozy cafe, shallow depth of field",
+    "Fresh pastries and desserts on a wooden cafe table beside a cappuccino, warm ambient light, appetizing food photography"
+  ],
+  restaurant: [
+    "Elegant restaurant dining room in the evening with warm pendant lights, set tables and happy guests, premium interior photograph",
+    "Signature grilled dish plated beautifully with herbs and sauce, rustic table, appetizing professional food photography",
+    "Chef preparing food in an open kitchen, flames and fresh ingredients, warm cinematic light"
+  ],
+  hotel: [
+    "Luxury hotel lobby with marble floors, elegant seating, tall windows and warm golden lighting, wide architectural photograph",
+    "Premium hotel bedroom with a made king bed, soft linens, city view window and warm lamps, interior photography",
+    "Hotel pool terrace at sunset with lounge chairs and palm trees, resort photography"
+  ],
+  gym: [
+    "Modern premium gym interior with strength machines, dumbbells and dramatic dark lighting with accent colours, wide photograph",
+    "Personal trainer coaching a client in a bright fitness studio, energetic mood, candid photograph",
+    "Group fitness class in a clean modern studio with large windows, natural light, candid photograph"
+  ],
+  salon: [
+    "Upscale hair and beauty salon interior with elegant mirrors, styling chairs, marble and soft warm lights, interior photograph",
+    "Stylist finishing a client's hair in a luxury salon, candid professional photograph",
+    "Spa treatment room with candles, folded towels and soft neutral tones, calm relaxing atmosphere"
+  ],
+  store: [
+    "Modern boutique retail store interior with neatly arranged products on wooden shelves and warm spotlighting, wide photograph",
+    "Close-up of premium products displayed on a clean counter with soft shadows, product photography",
+    "Friendly shop assistant helping a customer at the counter, bright candid photograph"
+  ],
+  clinic: [
+    "Clean modern medical clinic reception with soft blue and white tones, comfortable seating and bright natural light, interior photograph",
+    "Friendly doctor in a white coat talking with a patient in a bright modern consultation room, professional photograph",
+    "Modern dental treatment room with advanced equipment, clean and calm, interior photograph"
+  ],
+  generic: [
+    "Modern storefront exterior of a local business in the evening with warm lighting and glass windows, architectural photograph",
+    "Inviting interior of a modern local business with warm lighting, clean design and friendly atmosphere",
+    "Close-up of a friendly business owner welcoming a customer, bright natural light, candid photograph"
+  ]
+};
+
+function categoryKey(category: string): string {
+  const value = (category || "").toLowerCase();
+  if (/cafe|café|coffee|bakery|tea|juice/.test(value)) return "cafe";
+  if (/restaurant|food|kitchen|dining|grill/.test(value)) return "restaurant";
+  if (/hotel|resort|suites|hospitality/.test(value)) return "hotel";
+  if (/gym|fitness|sport/.test(value)) return "gym";
+  if (/salon|spa|beauty|hair|barber|nails/.test(value)) return "salon";
+  if (/clinic|dental|medical|doctor|health/.test(value)) return "clinic";
+  if (/store|shop|retail|boutique|market/.test(value)) return "store";
+  return "generic";
+}
+
+// Builds AI image prompts from the lead's category, city and country. The city is
+// added to every prompt so the visuals feel local to the customer.
+export function buildImagePrompts(
+  input: { category?: string; city?: string; country?: string },
+  count: number
+): string[] {
+  const pool = AI_IMAGE_PROMPTS[categoryKey(input.category || "")] || AI_IMAGE_PROMPTS.generic!;
+  const place = [citySearchName(input.city || ""), input.country && input.country !== "Unknown" ? input.country : ""]
+    .filter(Boolean).join(", ");
+  const out: string[] = [];
+  for (let i = 0; i < count; i += 1) {
+    const base = pool[i % pool.length]!;
+    out.push(`${base}${place ? `, in ${place}` : ""}. No text, no logo, no watermark.`);
+  }
+  return out;
+}
+
+// Gemini image model (Nano Banana family). The API may be paid-only or out of
+// quota; in that case it is disabled for the rest of this process and the free
+// Pollinations fallback is used instead.
+let geminiImageDisabled = false;
+
+async function generateGeminiImage(prompt: string): Promise<{ buffer: Buffer; mime: string } | null> {
+  if (geminiImageDisabled) return null;
+  const key = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "").trim();
+  if (!key) return null;
+  const model = (process.env.GEMINI_IMAGE_MODEL || "gemini-2.5-flash-image").trim();
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      {
+        method: "POST",
+        headers: { "x-goog-api-key": key, "content-type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { responseModalities: ["IMAGE"] }
+        }),
+        signal: AbortSignal.timeout(60_000)
+      }
+    );
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      if (res.status === 429 || res.status === 401 || res.status === 403) geminiImageDisabled = true;
+      console.log(`[demo-images] gemini image skipped (${res.status}): ${body.replace(/\s+/g, " ").slice(0, 120)}`);
+      return null;
+    }
+    const data = (await res.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ inlineData?: { mimeType?: string; data?: string }; inline_data?: { mime_type?: string; data?: string } }> } }>;
+    };
+    const parts = data.candidates?.[0]?.content?.parts || [];
+    for (const part of parts) {
+      const inline = part.inlineData || part.inline_data;
+      const mime = ((inline as { mimeType?: string; mime_type?: string } | undefined)?.mimeType || (inline as { mime_type?: string } | undefined)?.mime_type || "").toLowerCase();
+      const b64 = inline?.data || "";
+      if (!b64 || !ALLOWED_MIME.has(mime)) continue;
+      const buffer = Buffer.from(b64, "base64");
+      if (buffer.length < 6_000 || buffer.length > MAX_IMAGE_BYTES) continue;
+      return { buffer, mime };
+    }
+    return null;
+  } catch (error) {
+    console.log(`[demo-images] gemini image error: ${error instanceof Error ? error.message : error}`);
+    return null;
+  }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// Free no-key Pollinations classic endpoint: ONE image per 45 seconds per IP.
+// When rate-limited it answers 402 with a Retry-After header; we wait for that
+// slot and retry, so a few images finish in about 1-2 minutes.
+async function generatePollinationsImage(prompt: string): Promise<{ buffer: Buffer; mime: string } | null> {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const url =
+      `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt.slice(0, 500))}` +
+      `?width=1024&height=720&nologo=true&seed=${Math.floor(Math.random() * 1_000_000)}`;
+    try {
+      const res = await fetch(url, {
+        headers: {
+          "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+          accept: "image/jpeg,image/png,image/webp,image/*;q=0.5,*/*;q=0.2"
+        },
+        signal: AbortSignal.timeout(75_000),
+        redirect: "follow"
+      });
+      if (!res.ok) {
+        const retryAfter = Number(res.headers.get("retry-after") || 0);
+        const wait = Math.min(50, Math.max(5, Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 20));
+        console.log(`[demo-images] pollinations ${res.status}, waiting ${wait}s for the free image slot`);
+        await sleep(wait * 1000);
+        continue;
+      }
+      const mime = (res.headers.get("content-type") || "").split(";")[0]!.trim().toLowerCase();
+      if (!ALLOWED_MIME.has(mime)) return null;
+      const buffer = Buffer.from(await res.arrayBuffer());
+      if (buffer.length < 6_000 || buffer.length > MAX_IMAGE_BYTES) return null;
+      return { buffer, mime };
+    } catch (error) {
+      console.log(`[demo-images] pollinations error: ${error instanceof Error ? error.message : error}`);
+      if (attempt < 2) await sleep(5000);
+    }
+  }
+  return null;
+}
+
+// Generates preview images with AI when the research found too few real photos.
+// Tries Gemini first (when GEMINI_API_KEY is set and the image model is usable),
+// then the free no-key Pollinations image service. Requests run one by one
+// because the free image service allows one image per 45 seconds.
+export async function generateAiImages(
+  input: { category?: string; city?: string; country?: string },
+  limit: number
+): Promise<DemoImage[]> {
+  const mode = (process.env.DEMO_AI_IMAGES ?? "on").trim().toLowerCase();
+  if (["off", "0", "false", "no"].includes(mode)) return [];
+  const prompts = buildImagePrompts(input, Math.max(0, limit));
+  if (!prompts.length) return [];
+  const label = (input.category || "business").trim() || "business";
+  const place = citySearchName(input.city || "");
+  const images: DemoImage[] = [];
+  for (let index = 0; index < prompts.length; index += 1) {
+    const prompt = prompts[index]!;
+    const file = (await generateGeminiImage(prompt)) || (await generatePollinationsImage(prompt));
+    if (!file) continue;
+    images.push({
+      dataUri: `data:${file.mime};base64,${file.buffer.toString("base64")}`,
+      alt: `${label} preview ${index + 1}${place ? ` — ${place}` : ""}`,
+      credit: "AI-generated preview visual",
+      sourceUrl: "ai:generated",
+      source: "ai"
+    });
+  }
+  return images;
+}
+
 // Collects fresh photos for the lead demo: the lead's own website photos first,
-// then free Wikimedia Commons photos for the lead's city + category.
+// then free Wikimedia Commons photos for the lead's city + category, then
+// AI-generated preview images when real photos are still missing.
 export async function collectDemoImages(
   brief: LeadResearchBrief,
   enquiryName: string,
@@ -229,10 +443,10 @@ export async function collectDemoImages(
     images.push(image);
   }
 
-  if (images.length < maxImages) {
+    if (images.length < maxImages) {
     const place = [brief.city, brief.country !== "Unknown" ? brief.country : ""].filter(Boolean).join(" ");
     const category = (options.category || brief.category || "").trim();
-    const placeText = brief.city || (brief.country !== "Unknown" ? brief.country : "");
+    const placeText = citySearchName(brief.city || "") || (brief.country !== "Unknown" ? brief.country : "");
     const query = [placeText, category].filter(Boolean).join(" ").trim();
     if (query) {
       const commons = await collectCommonsImages(query, maxImages - images.length);
@@ -244,6 +458,21 @@ export async function collectDemoImages(
       }
       if (place) console.log(`[demo-images] commons query="${query}" (${place})`);
     }
+  }
+
+  // Still not enough real photos: generate preview images with AI from the
+  // lead's category + city, so the demo never looks empty.
+  if (images.length < maxImages) {
+    const aiWant = Math.min(3, maxImages - images.length);
+    const aiImages = await generateAiImages(
+      { category: options.category || brief.category, city: brief.city, country: brief.country },
+      aiWant
+    );
+    for (const image of aiImages) {
+      if (images.length >= maxImages) break;
+      images.push(image);
+    }
+    if (aiImages.length) console.log(`[demo-images] ${aiImages.length} AI preview image(s) generated for "${enquiryName}"`);
   }
 
   // Keep the embedded HTML within a sensible size.
@@ -258,6 +487,7 @@ export async function collectDemoImages(
   console.log(
     `[demo-images] ${enquiryName}: ${kept.length} image(s) collected ` +
     `(website=${kept.filter((i) => i.source === "website").length}, commons=${kept.filter((i) => i.source === "wikimedia").length}, ` +
+    `ai=${kept.filter((i) => i.source === "ai").length}, ` +
     `${Math.round(kept.reduce((sum, i) => sum + i.dataUri.length, 0) / 1024)} KB embedded)`
   );
   return kept;
@@ -273,23 +503,36 @@ function escapeHtml(value: string): string {
 // demo page. Inline styles only, so it works with every template.
 export function injectDemoImages(html: string, images: DemoImage[], title = "Photo gallery"): string {
   if (!images.length) return html;
+  const hasAi = images.some((image) => image.source === "ai");
+  const hasSample = hasAi || images.some((image) => image.source === "wikimedia");
   const figures = images
-    .map((image) =>
-      `<figure style="margin:0;min-width:0">` +
-      `<img src="${image.dataUri}" alt="${escapeHtml(image.alt)}" loading="lazy" style="width:100%;height:240px;object-fit:cover;border-radius:18px;display:block;box-shadow:0 10px 28px rgba(0,0,0,.14)" />` +
+    .map((image, index) =>
+      `<figure class="aslam-shot${index === 0 && images.length > 1 ? " aslam-shot-lead" : ""}" style="margin:0;min-width:0;position:relative">` +
+      `<img src="${image.dataUri}" alt="${escapeHtml(image.alt)}" loading="lazy" style="width:100%;height:${index === 0 && images.length > 1 ? "320px" : "250px"};object-fit:cover;border-radius:20px;display:block;box-shadow:0 18px 40px rgba(0,0,0,.18);transition:transform .6s cubic-bezier(.2,.7,.2,1)" />` +
+      (image.source === "ai"
+        ? `<span style="position:absolute;bottom:34px;inset-inline-end:12px;background:rgba(0,0,0,.62);color:#fff;font:600 10px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:999px;backdrop-filter:blur(4px)">AI preview</span>`
+        : "") +
       `<figcaption style="font-size:11px;line-height:1.45;opacity:.72;margin-top:8px">${escapeHtml(image.alt)} · ${escapeHtml(image.credit)}</figcaption>` +
       `</figure>`
     )
     .join("");
-  const hasSample = images.some((image) => image.source === "wikimedia");
+  const style =
+    `<style>` +
+    `#aslam-photo-gallery figure{overflow:hidden;border-radius:20px}` +
+    `#aslam-photo-gallery figure:hover img{transform:scale(1.045)}` +
+    `#aslam-photo-gallery .aslam-shot-lead{grid-column:span 2}` +
+    `@media(max-width:640px){#aslam-photo-gallery .aslam-shot-lead{grid-column:auto}}` +
+    `@media(prefers-reduced-motion:reduce){#aslam-photo-gallery figure img{transition:none}}` +
+    `</style>`;
   const section =
-    `<section id="aslam-photo-gallery" style="padding:56px 20px;border-top:1px solid rgba(128,128,128,.22)">` +
+    `<section id="aslam-photo-gallery" style="padding:64px 20px;border-top:1px solid rgba(128,128,128,.22)">` +
+    style +
     `<div style="max-width:1120px;margin:0 auto">` +
-    `<h2 style="font:700 clamp(22px,3vw,32px)/1.2 Georgia,'Times New Roman',serif;margin:0 0 8px">${escapeHtml(title)}</h2>` +
+    `<h2 style="font:700 clamp(24px,3.2vw,36px)/1.2 Georgia,'Times New Roman',serif;margin:0 0 8px">${escapeHtml(title)}</h2>` +
     (hasSample
-      ? `<p style="font-size:13px;opacity:.7;margin:0 0 20px">Sample photos for this preview. Final website uses your own photos.</p>`
-      : `<p style="font-size:13px;opacity:.7;margin:0 0 20px">Photos collected from your website.</p>`) +
-    `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px">${figures}</div>` +
+      ? `<p style="font-size:13px;opacity:.7;margin:0 0 22px">Sample preview visuals for this demo. The final website uses your own photos${hasAi ? " (some images are AI-generated preview visuals)" : ""}.</p>`
+      : `<p style="font-size:13px;opacity:.7;margin:0 0 22px">Photos collected from your website.</p>`) +
+    `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px">${figures}</div>` +
     `</div></section>`;
   const lower = html.toLowerCase();
   const footerIdx = lower.lastIndexOf("<footer");

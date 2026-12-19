@@ -12,6 +12,11 @@ import type { DatabaseClient } from "@aslam-studio/database";
 import { runAutoLeadHunt } from "./lead-hunt-auto.js";
 import { sendDemoReadyNotification } from "./notifications.js";
 import { fetchPage } from "./web-search.js";
+import { runAutoDemo, type DemoEnquiry } from "./demo.js";
+import { collectDemoImages } from "./demo-images.js";
+import { researchLead } from "./lead-research.js";
+import { researchCompetitors } from "./competitor-research.js";
+import { saveOutreachPlan } from "./outreach-plan.js";
 
 export interface OwnerActionContext {
   database: DatabaseClient;
@@ -157,24 +162,93 @@ async function runNextLeadHunt({ database }: OwnerActionContext): Promise<Record
   return { ...result };
 }
 
+// Rebuilds the latest open auto lead demo with the new premium look: upgraded AI
+// design prompt + AI-generated preview images when real photos are missing, then
+// saves the owner outreach plan as an internal note. Nothing is sent to the lead.
+async function rebuildTahliyaDemo({ database }: OwnerActionContext): Promise<Record<string, unknown>> {
+  const leads = await database.customerEnquiry.findMany({
+    where: { source: { startsWith: "AUTO-MAPS:" } },
+    orderBy: { createdAt: "desc" },
+    take: 10,
+    select: {
+      id: true, name: true, companyName: true, contactEmail: true, contactPhone: true,
+      projectType: true, requirements: true, requestedFeatures: true, source: true
+    }
+  });
+  const lead = leads.find((item) => /التحلية/.test(item.name));
+  if (!lead) throw new Error("Tahliya cafe lead not found");
+  const requestedFeatures = Array.isArray(lead.requestedFeatures) ? (lead.requestedFeatures as string[]) : [];
+  const brief = await researchLead(
+    database,
+    {
+      id: lead.id,
+      name: lead.name,
+      companyName: lead.companyName,
+      contactEmail: lead.contactEmail,
+      contactPhone: lead.contactPhone,
+      projectType: lead.projectType,
+      requirements: lead.requirements
+    },
+    requestedFeatures
+  );
+  await researchCompetitors(
+    database,
+    {
+      id: lead.id,
+      name: lead.name,
+      companyName: lead.companyName,
+      projectType: lead.projectType,
+      requirements: lead.requirements
+    },
+    brief
+  );
+  const images = await collectDemoImages(brief, lead.name, { category: brief.category });
+  const fresh = await database.customerEnquiry.findUnique({
+    where: { id: lead.id },
+    select: { requirements: true }
+  });
+  const demoEnquiry: DemoEnquiry = {
+    id: lead.id,
+    name: lead.name,
+    companyName: lead.companyName,
+    contactEmail: lead.contactEmail,
+    contactPhone: lead.contactPhone,
+    projectType: lead.projectType,
+    requirements: fresh?.requirements || lead.requirements,
+    requestedFeatures,
+    source: lead.source
+  };
+  const demo = await runAutoDemo(database, demoEnquiry, { notify: false, images, bespoke: true });
+  if (!demo) throw new Error("Tahliya demo rebuild failed");
+  await saveOutreachPlan(database, lead.id, {
+    name: lead.name,
+    companyName: lead.companyName,
+    city: brief.city,
+    country: brief.country,
+    category: brief.category,
+    language: brief.language,
+    rtl: brief.rtl,
+    phone: lead.contactPhone,
+    email: lead.contactEmail,
+    demoUrl: demo.previewUrl,
+    hasWebsite: Boolean(brief.website)
+  });
+  return {
+    leadId: lead.id,
+    leadName: lead.name,
+    demoUrl: demo.previewUrl,
+    revision: demo.revision,
+    usedAi: demo.usedAi,
+    images: images.length,
+    imageSources: images.map((image) => image.source)
+  };
+}
+
 export const OWNER_ACTIONS: OwnerAction[] = [
   {
-    key: "2026-12-19-send-demo-crowne-plaza-riyadh-palace",
-    description: "Send the Crowne Plaza Riyadh Palace demo (rev 3) to the hotel by email and WhatsApp",
-    run: crownePlazaSender()
-  },
-  {
-    key: "2026-12-19-hunt-next-lead",
-    description: "Run the next automatic lead hunt after the Crowne Plaza demo is sent",
-    run: runNextLeadHunt
-  },
-  {
-    // First attempt had no lead email (OSM has none) and WhatsApp is blocked by the
-    // Meta test-number allow-list. rph@crowneplazariyadh.com is the hotel's official
-    // email shown on its IHG hotel page.
-    key: "2026-12-19-email-demo-crowne-plaza-official-email",
-    description: "Email the Crowne Plaza Riyadh Palace demo to the hotel's official email rph@crowneplazariyadh.com",
-    run: crownePlazaSender({ emailOverride: "rph@crowneplazariyadh.com", whatsapp: false })
+    key: "2026-12-19-rebuild-tahliya-demo-premium-look",
+    description: "Rebuild the open Tahliya cafe demo with the new premium design, AI preview images and owner outreach plan (not sent)",
+    run: rebuildTahliyaDemo
   }
 ];
 
