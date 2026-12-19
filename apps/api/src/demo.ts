@@ -128,9 +128,38 @@ ${instructions ? "This is a REVISED demo. Keep the full premium quality and appl
   // 65k output tokens (the Gemini limit): the premium demo prompt asks for 850+
   // lines of HTML/CSS/JS and the CSS alone is large. 16k cut the output off
   // before the <script> block, so the page had no working interactions.
-  const result = await generateText({ systemPrompt, userPrompt, temperature: 0.5, maxOutputTokens: 65536, purpose: "demo" });
-  if (!result) return null;
-  return extractHtml(result.text);
+  // Up to 2 attempts: a trimmer "compact mode" retry runs when the first output
+  // is incomplete (for example when a fallback provider with a 16k output cap
+  // answered instead of Gemini).
+  const compactRule =
+    "\n\nCOMPACT MODE — the previous attempt was cut off. Keep the complete single-file demo under 700 lines: compact CSS (short selectors, no comments, no repeated rules), concise text, and a short but complete <script> block. You MUST include @keyframes animations and IntersectionObserver scroll reveal, all working functions listed above, and close with </body></html>.";
+  let html: string | null = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const result = await generateText({
+      systemPrompt: attempt === 0 ? systemPrompt : systemPrompt + compactRule,
+      userPrompt,
+      temperature: 0.5,
+      maxOutputTokens: 65536,
+      purpose: "demo"
+    });
+    if (!result) {
+      if (attempt === 0) continue;
+      break;
+    }
+    const candidate = extractHtml(result.text);
+    if (!candidate) {
+      if (attempt === 0) continue;
+      break;
+    }
+    html = candidate;
+    const complete = /<\/html>/i.test(candidate) && /IntersectionObserver/.test(candidate);
+    if (complete) break;
+    console.log(
+      `[demo] demo output incomplete on attempt ${attempt + 1} (provider=${result.provider}, ${candidate.length} chars); ` +
+      `${attempt === 0 ? "retrying in compact mode" : "giving up"}`
+    );
+  }
+  return html;
 }
 
 export function buildFallbackDemoHtml(enquiry: DemoEnquiry): string {

@@ -55,29 +55,43 @@ function configuredProviders(): Array<{ provider: ProviderName; apiKey: string }
 }
 
 async function callGemini(apiKey: string, model: string, req: LlmRequest): Promise<string | null> {
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-    {
-      method: "POST",
-      headers: { "x-goog-api-key": apiKey, "content-type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: req.systemPrompt }] },
-        contents: [{ role: "user", parts: [{ text: req.userPrompt }] }],
-        generationConfig: {
-          temperature: req.temperature ?? 0.6,
-          maxOutputTokens: req.maxOutputTokens ?? 1024
+  // Gemini sometimes answers 503 "high demand" for a few seconds. Retry those
+  // transient failures before giving up, so a demo keeps the full 65k-token
+  // Gemini output instead of falling to a smaller-cap provider.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 5000 * attempt));
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: "POST",
+          headers: { "x-goog-api-key": apiKey, "content-type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: req.systemPrompt }] },
+            contents: [{ role: "user", parts: [{ text: req.userPrompt }] }],
+            generationConfig: {
+              temperature: req.temperature ?? 0.6,
+              maxOutputTokens: req.maxOutputTokens ?? 1024
+            }
+          })
         }
-      })
+      );
+      const body = await res.text().catch(() => "");
+      if (!res.ok) {
+        console.error(`[llm] gemini failed ${res.status}: ${body.replace(/\s+/g, " ").slice(0, 300)}`);
+        const transient = res.status >= 500 || /UNAVAILABLE|high demand|try again/i.test(body);
+        if (transient && attempt < 2) continue;
+        return null;
+      }
+      const data = JSON.parse(body) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+      const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("").trim();
+      return text && text.length > 0 ? text : null;
+    } catch (error) {
+      console.error(`[llm] gemini error (attempt ${attempt + 1}):`, error instanceof Error ? error.message : error);
+      if (attempt >= 2) return null;
     }
-  );
-  const body = await res.text().catch(() => "");
-  if (!res.ok) {
-    console.error(`[llm] gemini failed ${res.status}: ${body.slice(0, 300)}`);
-    return null;
   }
-  const data = JSON.parse(body) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
-  const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("").trim();
-  return text && text.length > 0 ? text : null;
+  return null;
 }
 
 async function callAnthropic(apiKey: string, model: string, req: LlmRequest): Promise<string | null> {
