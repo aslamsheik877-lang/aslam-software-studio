@@ -155,6 +155,9 @@ export function friendlySendError(channel: "email" | "whatsapp", detail: string 
     if (/131030|allowed list/i.test(d)) {
       return "WhatsApp test number sirf allowed numbers ko bhej sakta hai. Meta dashboard ke recipient list me customer ka number add karo.";
     }
+    if (/131047|re-engagement|24\s*hour|more than 24 hours/i.test(d)) {
+      return "WhatsApp 24-hour rule: customer ne pichhle 24 ghante me message nahi kiya. Pehle customer ko message karna hoga ya approved template bhejna hoga.";
+    }
     if (/not_configured|not configured|missing/i.test(d)) {
       return "WhatsApp setting missing hai (WHATSAPP_ACCESS_TOKEN / WHATSAPP_PHONE_NUMBER_ID).";
     }

@@ -120,7 +120,11 @@
         id: p.id, amount: Number(p.amount), currency: p.currency || "INR", kind: p.kind || "FULL",
         description: p.description || "", status: p.status, paymentLinkUrl: p.paymentLinkUrl || "",
         paidAt: p.paidAt || null, createdAt: p.createdAt
-      }))
+      })),
+      checklist: e.checklist ? {
+        status: e.checklist.status || "PENDING", token: e.checklist.token || "",
+        submittedAt: e.checklist.submittedAt || null
+      } : null
     };
   }
 
@@ -433,6 +437,30 @@
 
         <p class="req">${esc(e.requirements)}</p>
         ${e.features.length ? `<div class="tags">${e.features.map((f) => `<span class="tag">${esc(f)}</span>`).join("")}</div>` : ""}
+
+        ${(() => {
+          const cl = e.checklist;
+          if (!cl) {
+            return `<div class="demo-box">
+              <div class="demo-box-head"><b>Client checklist</b> <span class="muted">abhi nahi bana</span></div>
+              <div class="muted demo-note">Har lead ko pehle checklist bhejo. Client ka interest aur sahi details isi se pata chalte hain. Checklist bhare bina demo auto nahi banega.</div>
+              ${manage ? `<div class="item-actions" style="margin-top:0"><button class="ghost small" type="button" data-checklist-link="${e.id}">Checklist banao</button></div>` : ""}
+            </div>`;
+          }
+          const received = cl.status === "SUBMITTED";
+          return `<div class="demo-box">
+            <div class="demo-box-head">
+              <b>Client checklist</b>
+              <span class="tag">${received ? "Received" : cl.status === "ARCHIVED" ? "Closed" : "Waiting"}</span>
+              ${cl.submittedAt ? `<span class="muted">${timeAgo(cl.submittedAt)}</span>` : ""}
+            </div>
+            <div class="muted demo-note">${received ? "Client ne checklist bhar diya (real interest). Demo uske details + photos se banta hai." : "Checklist link client ko bhejo. Client fill karega tab demo banega."}</div>
+            <div class="item-actions" style="margin-top:0">
+              ${manage ? `<button class="ghost small" type="button" data-checklist-link="${e.id}">Checklist link / message</button>` : ""}
+              ${received ? `<button class="ghost small" type="button" data-checklist-view="${e.id}">Checklist dekho</button>` : ""}
+            </div>
+          </div>`;
+        })()}
 
         <div class="demo-box">
           <div class="demo-box-head">
@@ -803,6 +831,74 @@
     render();
   }
 
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => false);
+    }
+    return Promise.resolve(false);
+  }
+
+  async function openChecklistLink(e) {
+    let res;
+    try {
+      res = await api(`/admin/customer-enquiries/${e.id}/checklist`, { method: "POST", body: {} });
+    } catch (error) {
+      toast(error.message || "Checklist link nahi bana.", true);
+      return;
+    }
+    const url = new URL(res.checklist.url, window.location.origin).href;
+    const message = res.message || ("Checklist link: " + url);
+    if (res.checklist.created) {
+      await Promise.all([loadEnquiries(), loadActivity()]);
+      render();
+    }
+    openModal({
+      title: "Client checklist link",
+      hint: `${e.name} ko pehle ye checklist bhejo. Client fill karega tab demo banega. Message copy karke WhatsApp / email par bhejo.`,
+      saveLabel: "Copy message",
+      fields: [
+        { name: "checklistUrl", label: "Checklist link", value: url },
+        { name: "message", label: "Message (WhatsApp / email ke liye)", type: "textarea", value: message }
+      ],
+      submit: async (data) => {
+        const ok = await copyText(data.message || "");
+        toast(ok ? "Message copy ho gaya. Client ko bhejo." : "Copy nahi hua. Text select karke manually copy karo.");
+        return ok;
+      }
+    });
+  }
+
+  async function openChecklistDetails(e) {
+    let res;
+    try {
+      res = await api(`/admin/customer-enquiries/${e.id}/checklist`);
+    } catch (error) {
+      toast(error.message || "Checklist detail nahi mili.", true);
+      return;
+    }
+    const c = res.checklist || {};
+    const uploads = Array.isArray(c.uploads) ? c.uploads : [];
+    const images = uploads.filter((u) => u && typeof u.dataUrl === "string" && u.dataUrl.startsWith("data:image/"));
+    const filesHtml = uploads.length
+      ? `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">${images.map((u) => `<img src="${esc(u.dataUrl)}" alt="${esc(u.name || "upload")}" style="width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line)" />`).join("")}</div>`
+      : "";
+    openModal({
+      title: "Client checklist",
+      hint: `${e.name}: client ne ye details bhari hain. Demo inhi details + photos se banta hai.`,
+      saveLabel: "Copy details",
+      fields: [
+        { name: "summary", label: "Checklist details", type: "textarea", value: c.summary || "", placeholder: "" },
+        ...(filesHtml ? [{ type: "html", label: `Uploaded photos (${images.length})`, html: filesHtml }] : []),
+        ...(uploads.some((u) => u && u.type === "application/pdf") ? [{ type: "html", label: "PDF files", html: `<div class="muted" style="font-size:12px">${uploads.filter((u) => u && u.type === "application/pdf").map((u) => esc(u.name || "file")).join(", ")}</div>` }] : [])
+      ],
+      submit: async (data) => {
+        const ok = await copyText(c.summary || data.summary || "");
+        toast(ok ? "Checklist details copy ho gayi." : "Copy nahi hua.");
+        return ok;
+      }
+    });
+  }
+
   function openRebuildDemo(e) {
     const hasDemo = Boolean(e.demo);
     openModal({
@@ -839,6 +935,9 @@
     $("#modalHint").textContent = hint || "";
     $("#modalSave").textContent = saveLabel || "Save";
     modalFields.innerHTML = fields.map((f) => {
+      if (f.type === "html") {
+        return `<div class="field">${f.label ? `<label>${esc(f.label)}</label>` : ""}${f.html || ""}</div>`;
+      }
       if (f.type === "textarea") {
         return `<div class="field"><label for="f-${f.name}">${esc(f.label)}</label>
           <textarea id="f-${f.name}" name="${f.name}" placeholder="${esc(f.placeholder || "")}">${esc(f.value || "")}</textarea></div>`;
@@ -981,6 +1080,20 @@
     if (rebuildBtn) {
       const e = enquiryById(rebuildBtn.dataset.rebuildDemo);
       if (e) openRebuildDemo(e);
+      return;
+    }
+
+    const checklistLinkBtn = event.target.closest("[data-checklist-link]");
+    if (checklistLinkBtn) {
+      const e = enquiryById(checklistLinkBtn.dataset.checklistLink);
+      if (e) await openChecklistLink(e);
+      return;
+    }
+
+    const checklistViewBtn = event.target.closest("[data-checklist-view]");
+    if (checklistViewBtn) {
+      const e = enquiryById(checklistViewBtn.dataset.checklistView);
+      if (e) await openChecklistDetails(e);
       return;
     }
 

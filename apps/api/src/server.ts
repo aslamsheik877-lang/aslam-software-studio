@@ -14,7 +14,8 @@ import { buildProductZip, runFinalDelivery } from "./delivery.js";
 import { startFreelancerSync } from "./freelancer.js";
 import { getAiBudgetStatus, setAiBudgetDatabase } from "./ai-budget.js";
 import { huntLocalBusinesses, MAP_CATEGORIES } from "./maps-hunt.js";
-import { startAutoLeadHunt } from "./lead-hunt-auto.js";
+import { buildDemoAfterChecklist, startAutoLeadHunt } from "./lead-hunt-auto.js";
+import { buildChecklistOutreach, checklistSummaryText, ensureChecklistLink, saveChecklistOutreachPlan, submitChecklist, validateChecklistSubmission } from "./client-checklist.js";
 import { startDemoFollowUps } from "./follow-up.js";
 import { runOwnerActions } from "./owner-actions.js";
 import { ensureWhatsAppWabaSubscribed, handleWhatsAppWebhook, verifyWhatsAppSignature, whatsAppVerifyToken } from "./whatsapp-chat.js";
@@ -49,6 +50,7 @@ const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const MAX_BODY_BYTES = 16 * 1024;
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
 const enquiryAttempts = new Map<string, { count: number; resetAt: number }>();
+const checklistAttempts = new Map<string, { count: number; resetAt: number }>();
 const CUSTOMER_ENQUIRY_STATUSES = new Set([
   "NEW", "QUALIFYING", "DEMO_IN_PROGRESS", "DEMO_READY", "QUOTED",
   "AWAITING_ADVANCE", "APPROVED", "DECLINED", "CONVERTED", "CLOSED"
@@ -110,6 +112,17 @@ function allowCustomerEnquiry(ip: string): boolean {
   }
   current.count += 1;
   return current.count <= 5;
+}
+
+function allowChecklistSubmit(ip: string): boolean {
+  const now = Date.now();
+  const current = checklistAttempts.get(ip);
+  if (!current || current.resetAt <= now) {
+    checklistAttempts.set(ip, { count: 1, resetAt: now + 10 * 60_000 });
+    return true;
+  }
+  current.count += 1;
+  return current.count <= 8;
 }
 
 function allowLogin(ip: string): boolean {
@@ -297,6 +310,104 @@ export function createApiServer(database: DatabaseClient) {
         } catch {
           send(response, 404, { error: "Dashboard file not found." });
         }
+        return;
+      }
+
+      // Public: client checklist page opened from the link sent to a lead.
+      const checklistPageMatch = url.pathname.match(/^\/checklist\/([A-Za-z0-9_-]{16,80})$/);
+      if (request.method === "GET" && checklistPageMatch) {
+        try {
+          const body = await readFile(join(WEB_DIR, "site", "checklist.html"));
+          response.writeHead(200, {
+            "content-type": "text/html; charset=utf-8",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff",
+            "referrer-policy": "no-referrer",
+            "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'"
+          });
+          response.end(body);
+        } catch {
+          send(response, 404, { error: "Checklist page not found." });
+        }
+        return;
+      }
+
+      // Public: checklist info + submission (one link per lead, one submit).
+      const publicChecklistMatch = url.pathname.match(/^\/public\/checklists\/([A-Za-z0-9_-]{16,80})$/);
+      if (publicChecklistMatch) {
+        const token = publicChecklistMatch[1]!;
+        const checklist = await database.clientChecklist.findUnique({
+          where: { token },
+          select: {
+            id: true, status: true, submittedAt: true, businessName: true,
+            enquiry: { select: { name: true, companyName: true, projectType: true } }
+          }
+        });
+        if (!checklist) {
+          send(response, 404, { error: "This checklist link is not valid." });
+          return;
+        }
+        if (request.method === "GET") {
+          send(response, 200, {
+            checklist: {
+              status: checklist.status,
+              submittedAt: checklist.submittedAt,
+              businessName: checklist.businessName,
+              business: checklist.enquiry.companyName || checklist.enquiry.name,
+              projectType: checklist.enquiry.projectType
+            }
+          });
+          return;
+        }
+        if (request.method === "POST") {
+          if (checklist.status === "SUBMITTED") {
+            send(response, 200, { status: "already_submitted" });
+            return;
+          }
+          if (checklist.status === "ARCHIVED") {
+            send(response, 410, { error: "This checklist link is closed. Contact ASLAM Software Studio for a new link." });
+            return;
+          }
+          if (!allowChecklistSubmit(clientIp(request))) {
+            send(response, 429, { error: "Too many attempts. Please try again in a few minutes." });
+            return;
+          }
+          let raw: string;
+          try {
+            raw = await readRawBody(request, 10 * 1024 * 1024);
+          } catch {
+            send(response, 413, { error: "Uploads are too large. Use up to 6 files, 1.5 MB each." });
+            return;
+          }
+          let body: Record<string, unknown>;
+          try {
+            const parsed: unknown = JSON.parse(raw || "{}");
+            if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("JSON object required.");
+            body = parsed as Record<string, unknown>;
+          } catch {
+            send(response, 400, { error: "Invalid request body." });
+            return;
+          }
+          // Honeypot: pretend success without saving bot submissions.
+          if (typeof body.website === "string" && body.website.trim().length > 0) {
+            send(response, 200, { status: "received" });
+            return;
+          }
+          const validation = validateChecklistSubmission(body);
+          if (!validation.ok) {
+            send(response, 400, { error: validation.error });
+            return;
+          }
+          const submitted = await submitChecklist(database, checklist.id, validation.value);
+          send(response, 200, { status: "received" });
+          // Checklist filled = real interest: build the demo in the background.
+          // The demo still waits for owner review before it is sent to the client.
+          void buildDemoAfterChecklist(database, submitted.enquiryId).catch((error) => {
+            console.error("[checklist] background demo build failed:", error instanceof Error ? error.message : error);
+          });
+          return;
+        }
+        send(response, 405, { error: "Method not allowed." });
         return;
       }
 
@@ -870,7 +981,8 @@ export function createApiServer(database: DatabaseClient) {
               orderBy: { createdAt: "desc" },
               take: 5,
               select: { id: true, amount: true, currency: true, kind: true, description: true, status: true, paymentLinkUrl: true, paidAt: true, createdAt: true }
-            }
+            },
+            checklist: { select: { token: true, status: true, submittedAt: true } }
           }
         });
         send(response, 200, { enquiries });
@@ -1662,6 +1774,83 @@ export function createApiServer(database: DatabaseClient) {
           return;
         }
         send(response, 200, await getAiBudgetStatus());
+        return;
+      }
+
+      // Admin: create / view the client checklist link for a lead. The link is
+      // sent to the client BEFORE the demo; a submitted checklist starts the demo.
+      const checklistAdminRoute = url.pathname.match(/^\/admin\/customer-enquiries\/([0-9a-f-]{36})\/checklist$/i);
+      if (checklistAdminRoute && (request.method === "GET" || request.method === "POST")) {
+        const enquiryId = checklistAdminRoute[1]!;
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(enquiryId)) {
+          send(response, 400, { error: "Invalid enquiry ID." });
+          return;
+        }
+        const permission = request.method === "GET" ? "customer-enquiry:read" : "customer-enquiry:manage";
+        if (!requirePermission(auth, permission)) {
+          send(response, 403, { error: "Insufficient permission." });
+          return;
+        }
+        const enquiry = await database.customerEnquiry.findUnique({
+          where: { id: enquiryId },
+          select: { id: true, name: true, companyName: true, contactEmail: true, contactPhone: true, projectType: true, requirements: true }
+        });
+        if (!enquiry) {
+          send(response, 404, { error: "Customer enquiry not found." });
+          return;
+        }
+        if (request.method === "GET") {
+          const row = await database.clientChecklist.findUnique({
+            where: { enquiryId },
+            select: {
+              id: true, token: true, status: true, submittedAt: true, businessName: true, ownerName: true,
+              whatsapp: true, email: true, address: true, timings: true, socialLinks: true, about: true,
+              offerings: true, needs: true, addons: true, paymentGateway: true, languages: true,
+              domainHosting: true, budget: true, timeline: true, notes: true, uploads: true,
+              createdAt: true, updatedAt: true
+            }
+          });
+          if (!row) {
+            send(response, 404, { error: "Checklist link abhi nahi bana. Pehle checklist link banao." });
+            return;
+          }
+          send(response, 200, {
+            checklist: { ...row, url: `/checklist/${row.token}`, summary: checklistSummaryText(row) }
+          });
+          return;
+        }
+        const link = await ensureChecklistLink(database, enquiryId);
+        const plan = buildChecklistOutreach({
+          name: enquiry.name,
+          companyName: enquiry.companyName,
+          phone: enquiry.contactPhone,
+          email: enquiry.contactEmail,
+          checklistUrl: link.url
+        });
+        if (link.created) {
+          await saveChecklistOutreachPlan(database, enquiryId, {
+            name: enquiry.name,
+            companyName: enquiry.companyName,
+            phone: enquiry.contactPhone,
+            email: enquiry.contactEmail,
+            checklistUrl: link.url
+          });
+          await database.auditEvent.create({
+            data: {
+              actorType: "USER", actorUserId: auth.userId,
+              action: "client_checklist.link_created",
+              entityType: "customer_enquiry", entityId: enquiryId, requestId,
+              metadata: { checklistUrl: link.url }
+            }
+          });
+        }
+        send(response, 200, {
+          checklist: link,
+          message: plan.planText,
+          whatsapp: plan.whatsappEnglish,
+          emailSubject: plan.emailSubject,
+          emailBody: plan.emailBody
+        });
         return;
       }
 

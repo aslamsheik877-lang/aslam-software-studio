@@ -274,6 +274,7 @@ model CustomerEnquiry {
   quotations       Quotation[]
   demoWorkspaces   DemoWorkspace[]
   payments         Payment[]
+  checklist        ClientChecklist?
   createdAt        DateTime              @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime              @updatedAt @db.Timestamptz(3)
 
@@ -281,6 +282,48 @@ model CustomerEnquiry {
   @@index([contactEmail])
   @@index([contactPhone])
   @@map("customer_enquiries")
+}
+
+enum ChecklistStatus {
+  PENDING
+  SUBMITTED
+  ARCHIVED
+}
+
+// Client-filled checklist collected BEFORE a free demo is built. The customer
+// opens /checklist/<token>, fills business details, picks features/add-ons and
+// uploads photos/logo/menu. A checklist submission shows real interest and is
+// the only trigger for an automatic lead demo (protects AI/demo credits).
+model ClientChecklist {
+  id             String          @id @default(uuid()) @db.Uuid
+  enquiryId      String          @unique @db.Uuid
+  token          String          @unique @db.VarChar(80)
+  status         ChecklistStatus @default(PENDING)
+  businessName   String?         @db.VarChar(160)
+  ownerName      String?         @db.VarChar(120)
+  whatsapp       String?         @db.VarChar(40)
+  email          String?         @db.VarChar(254)
+  address        String?         @db.VarChar(300)
+  timings        String?         @db.Text
+  socialLinks    String?         @db.Text
+  about          String?         @db.Text
+  offerings      String?         @db.Text
+  needs          Json            @default("[]") @db.JsonB
+  addons         Json            @default("[]") @db.JsonB
+  paymentGateway String?         @db.VarChar(40)
+  languages      String?         @db.VarChar(80)
+  domainHosting  String?         @db.Text
+  budget         String?         @db.VarChar(80)
+  timeline       String?         @db.VarChar(120)
+  notes          String?         @db.Text
+  uploads        Json            @default("[]") @db.JsonB
+  submittedAt    DateTime?       @db.Timestamptz(3)
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @db.Timestamptz(3)
+  enquiry        CustomerEnquiry @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+
+  @@index([enquiryId])
+  @@map("client_checklists")
 }
 
 enum PaymentStatus {

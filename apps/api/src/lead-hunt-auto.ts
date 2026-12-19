@@ -6,20 +6,22 @@
 //  - Runs once a day at LEAD_HUNT_HOUR_UTC:LEAD_HUNT_MINUTE_UTC (default 05:00 UTC
 //    = 08:00 Saudi time, after the owner sleeps and before the owner wakes).
 //  - Fixed area + categories come from env (default Riyadh, Saudi Arabia + all 6).
-//  - Finds ONE lead per run, with a phone or email collected, and prepares its
-//    free template demo, so the owner wakes up to a lead that is ready to review.
-//  - One active lead at a time: while an auto-found lead still waits for the
-//    owner to review and send its demo (no "sent to customer" audit event and no
-//    final product delivered yet), the next hunt is skipped. Once the demo is
-//    sent, the pipeline moves on, so a lead that never replies does not block it.
+//  - Finds ONE lead per run, with a phone or email collected, researches it, and
+//    prepares a CLIENT CHECKLIST link (not a demo). The demo is built only after
+//    the client fills the checklist, so tire-kickers never burn AI/demo credits.
+//  - One active lead at a time: while an auto-found lead is waiting for its
+//    checklist (up to CHECKLIST_WAIT_HOURS, default 48h) or its demo is waiting
+//    for owner review / send, the next hunt is skipped. Once the demo is sent (or
+//    the checklist wait expires), the pipeline moves on.
 
 import type { DatabaseClient } from "@aslam-studio/database";
 import { countLeadsToday, leadDailyLimit } from "./ai-budget.js";
+import { ensureChecklistLink, isChecklistStillWaiting, saveChecklistOutreachPlan, demoImagesFromChecklist } from "./client-checklist.js";
 import { runAutoDemo, type DemoEnquiry } from "./demo.js";
+import { collectDemoImages, type DemoImage } from "./demo-images.js";
 import { huntLocalBusinesses, MAP_CATEGORIES } from "./maps-hunt.js";
-import { researchLead } from "./lead-research.js";
+import { detectCategory, detectCity, detectLocale, extractWebsite, researchLead, type LeadResearchBrief } from "./lead-research.js";
 import { researchCompetitors } from "./competitor-research.js";
-import { collectDemoImages } from "./demo-images.js";
 import { saveOutreachPlan } from "./outreach-plan.js";
 
 export const AUTO_LEAD_SOURCE_PREFIX = "AUTO-MAPS:";
@@ -73,6 +75,7 @@ export interface AutoLeadHuntResult {
   reason: string;
   leadId?: string;
   leadName?: string;
+  checklistUrl?: string;
   demoUrl?: string;
   leadScore?: number;
   leadReasons?: string[];
@@ -109,7 +112,8 @@ export function pickOpenLead<T extends { id: string }>(openLeads: T[], sentIds: 
 }
 
 async function findOpenAutoLead(
-  database: DatabaseClient
+  database: DatabaseClient,
+  now: Date = new Date()
 ): Promise<{ id: string; name: string } | null> {
   const openLeads = await database.customerEnquiry.findMany({
     where: {
@@ -118,11 +122,21 @@ async function findOpenAutoLead(
     },
     orderBy: { createdAt: "desc" },
     take: 25,
-    select: { id: true, name: true }
+    select: {
+      id: true,
+      name: true,
+      checklist: { select: { status: true, createdAt: true } }
+    }
   });
   if (!openLeads.length) return null;
+  // A checklist that was sent but not filled within the wait window no longer
+  // blocks the next daily hunt (the lead stays in the admin panel as pending).
+  const activeLeads = openLeads.filter((lead) => {
+    if (lead.checklist?.status === "PENDING") return isChecklistStillWaiting(lead.checklist.createdAt, now);
+    return true;
+  });
   const sent = await sentEnquiryIds(database);
-  return pickOpenLead(openLeads, sent);
+  return pickOpenLead(activeLeads, sent);
 }
 
 export async function runAutoLeadHunt(
@@ -133,7 +147,7 @@ export async function runAutoLeadHunt(
 
   // One active lead at a time: do not hunt again until the last auto lead's
   // demo is sent to the customer (or its final product is delivered).
-  const openLead = await findOpenAutoLead(database);
+  const openLead = await findOpenAutoLead(database, now);
   if (openLead) {
     console.log(`[lead-hunt-auto] skipped: lead "${openLead.name}" (${openLead.id}) is waiting for owner review / demo send`);
     return { ran: false, reason: "active_lead_not_sent", leadId: openLead.id, leadName: openLead.name };
@@ -168,11 +182,11 @@ export async function runAutoLeadHunt(
       projectType: true, requirements: true, requestedFeatures: true, source: true
     }
   });
-  let demoUrl: string | undefined;
+  let checklistUrl: string | undefined;
   if (full) {
     const requestedFeatures = Array.isArray(full.requestedFeatures) ? (full.requestedFeatures as string[]) : [];
     // Step 1: collect the lead's details (website, phone, country, currency,
-    // language, images) before building the demo.
+    // language, images) before any demo is built.
     const brief = await researchLead(database, {
       id: full.id,
       name: full.name,
@@ -183,7 +197,7 @@ export async function runAutoLeadHunt(
       requirements: full.requirements
     }, requestedFeatures);
     // Step 2: automatic market / competitor research (free web search + page
-    // reading). Saved on the enquiry so every demo step follows the market.
+    // reading). Saved on the enquiry so the demo follows the market.
     await researchCompetitors(database, {
       id: full.id,
       name: full.name,
@@ -191,49 +205,23 @@ export async function runAutoLeadHunt(
       projectType: full.projectType,
       requirements: full.requirements
     }, brief);
-    // Step 3: automatic photos (lead website photos + free licensed photos of
-    // the lead's city + category), embedded into the demo gallery.
-    const images = await collectDemoImages(brief, full.name, { category: brief.category || created.category });
-    // Read the requirements again so the demo gets both research blocks.
-    const fresh = await database.customerEnquiry.findUnique({
-      where: { id: full.id },
-      select: { requirements: true }
-    });
-    const demoEnquiry: DemoEnquiry = {
-      id: full.id,
+    // Step 3: create the client checklist link. No demo and no AI images yet:
+    // the client must fill the checklist first (real interest + real photos).
+    const link = await ensureChecklistLink(database, full.id);
+    checklistUrl = link.url;
+    await saveChecklistOutreachPlan(database, full.id, {
       name: full.name,
       companyName: full.companyName,
-      contactEmail: full.contactEmail,
-      contactPhone: full.contactPhone,
-      projectType: full.projectType,
-      requirements: fresh?.requirements || full.requirements,
-      requestedFeatures,
-      source: full.source
-    };
-    // Bespoke AI demo from the research + competitor brief (falls back to the
-    // premium template when AI is unavailable or the output fails the quality
-    // gate). notify=false: the owner checks the demo in the admin panel and sends
-    // it to the customer after approval.
-    const demo = await runAutoDemo(database, demoEnquiry, { notify: false, images, bespoke: true });
-    demoUrl = demo?.previewUrl;
-    if (demoUrl) {
-      console.log(`[lead-hunt-auto] demo ready for OWNER review (not sent to customer): ${demoUrl}`);
-      // Save a ready-to-use approach plan (channel, WhatsApp / email text, call
-      // script, follow-up timing) as an internal note on the lead for the owner.
-      await saveOutreachPlan(database, full.id, {
-        name: full.name,
-        companyName: full.companyName,
-        city: brief.city,
-        country: brief.country,
-        category: brief.category || created.category,
-        language: brief.language,
-        rtl: brief.rtl,
-        phone: full.contactPhone,
-        email: full.contactEmail,
-        demoUrl,
-        hasWebsite: Boolean(brief.website)
-      });
-    }
+      city: brief.city,
+      country: brief.country,
+      category: brief.category || created.category,
+      language: brief.language,
+      rtl: brief.rtl,
+      phone: full.contactPhone,
+      email: full.contactEmail,
+      checklistUrl: link.url
+    });
+    console.log(`[lead-hunt-auto] checklist link ready for lead ${full.id}: ${link.url}`);
   }
 
   console.log(
@@ -243,13 +231,188 @@ export async function runAutoLeadHunt(
   );
   return {
     ran: true,
-    reason: "lead_created",
+    reason: "lead_created_checklist_pending",
     leadId: created.id,
     leadName: created.name,
     ...(created.score !== undefined ? { leadScore: created.score } : {}),
     ...(created.reasons ? { leadReasons: created.reasons } : {}),
-    ...(demoUrl ? { demoUrl } : {})
+    ...(checklistUrl ? { checklistUrl } : {})
   };
+}
+
+export interface ChecklistDemoResult {
+  reason: "demo_ready" | "demo_exists" | "not_found" | "demo_failed";
+  demoUrl?: string;
+}
+
+function briefFromAudit(metadata: unknown): LeadResearchBrief | null {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return null;
+  const m = metadata as Record<string, unknown>;
+  if (typeof m.country !== "string" || typeof m.currency !== "string" || typeof m.language !== "string") return null;
+  return {
+    website: typeof m.website === "string" ? m.website : null,
+    title: typeof m.title === "string" ? m.title : null,
+    description: typeof m.description === "string" ? m.description : null,
+    headings: Array.isArray(m.headings) ? m.headings.filter((h): h is string => typeof h === "string") : [],
+    phones: [],
+    emails: [],
+    imageCount: typeof m.imageCount === "number" ? m.imageCount : 0,
+    city: typeof m.city === "string" ? m.city : "",
+    category: typeof m.category === "string" ? m.category : "",
+    country: m.country,
+    currency: m.currency,
+    currencyLabel: typeof m.currencyLabel === "string" ? m.currencyLabel : m.currency,
+    language: m.language,
+    rtl: Boolean(m.rtl),
+    notes: [],
+    researchedAt: typeof m.researchedAt === "string" ? m.researchedAt : new Date().toISOString()
+  };
+}
+
+// Runs after the client submits the checklist: build the bespoke demo from the
+// research + competitor brief + checklist data + uploaded photos. The demo is
+// never sent to the client automatically; the owner reviews it first.
+export async function buildDemoAfterChecklist(database: DatabaseClient, enquiryId: string): Promise<ChecklistDemoResult> {
+  try {
+    const full = await database.customerEnquiry.findUnique({
+      where: { id: enquiryId },
+      select: {
+        id: true, name: true, companyName: true, contactEmail: true, contactPhone: true,
+        projectType: true, requirements: true, requestedFeatures: true, source: true,
+        checklist: { select: { id: true, status: true, uploads: true, businessName: true } }
+      }
+    });
+    if (!full) return { reason: "not_found" };
+    const existing = await database.demoWorkspace.findFirst({
+      where: { enquiryId },
+      orderBy: { revision: "desc" },
+      select: { id: true }
+    });
+    if (existing) return { reason: "demo_exists" };
+
+    const requestedFeatures = Array.isArray(full.requestedFeatures)
+      ? (full.requestedFeatures as unknown[]).filter((f): f is string => typeof f === "string")
+      : [];
+
+    // Use the brief saved at hunt time (do NOT re-run researchLead: it would
+    // replace the requirements text and drop the competitor + checklist blocks).
+    let brief: LeadResearchBrief | null = null;
+    try {
+      const event = await database.auditEvent.findFirst({
+        where: { action: "lead.research_brief", entityType: "customer_enquiry", entityId: enquiryId },
+        orderBy: { createdAt: "desc" },
+        select: { metadata: true }
+      });
+      brief = briefFromAudit(event?.metadata);
+    } catch { /* fallback below */ }
+    if (!brief) {
+      const locale = detectLocale([full.requirements, full.name, full.companyName || ""].join("\n"));
+      brief = {
+        website: extractWebsite(full.requirements),
+        title: null,
+        description: null,
+        headings: [],
+        phones: [],
+        emails: [],
+        imageCount: 0,
+        city: detectCity(full.requirements, locale.country),
+        category: detectCategory(full.requirements, full.projectType, requestedFeatures),
+        ...locale,
+        notes: [],
+        researchedAt: new Date().toISOString()
+      };
+    }
+
+    // Priority images: real photos uploaded by the client, then website/free/AI
+    // images only for the remaining slots (saves AI image credits).
+    const label = full.checklist?.businessName || full.companyName || full.name;
+    const uploadImages = demoImagesFromChecklist(full.checklist?.uploads, label);
+    const need = Math.max(0, 4 - uploadImages.length);
+    const collected: DemoImage[] = need > 0
+      ? await collectDemoImages(brief, full.name, {
+          category: brief.category || detectCategory(full.requirements, full.projectType, requestedFeatures),
+          maxImages: need
+        })
+      : [];
+    const images = [...uploadImages, ...collected].slice(0, 5);
+
+    const demo = await runAutoDemo(database, {
+      id: full.id,
+      name: full.name,
+      companyName: full.companyName,
+      contactEmail: full.contactEmail,
+      contactPhone: full.contactPhone,
+      projectType: full.projectType,
+      requirements: full.requirements,
+      requestedFeatures,
+      source: full.source
+    }, { notify: false, images, bespoke: true });
+
+    if (!demo?.previewUrl) {
+      try {
+        const owner = await database.user.findFirst({
+          where: { status: "ACTIVE" },
+          orderBy: { createdAt: "asc" },
+          select: { id: true }
+        });
+        if (owner) {
+          await database.customerEnquiryMessage.create({
+            data: {
+              enquiryId,
+              authorUserId: owner.id,
+              body: "Checklist mil gaya, lekin auto demo nahi bana. 'Demo banao' button se demo banao (checklist details requirements me add hain).",
+              visibility: "INTERNAL"
+            }
+          });
+        }
+        await database.auditEvent.create({
+          data: {
+            actorType: "SYSTEM",
+            action: "client_checklist.demo_failed",
+            entityType: "customer_enquiry",
+            entityId: enquiryId,
+            metadata: { checklistId: full.checklist?.id || null }
+          }
+        });
+      } catch (error) {
+        console.error("[checklist] failure note failed:", error instanceof Error ? error.message : error);
+      }
+      return { reason: "demo_failed" };
+    }
+
+    await saveOutreachPlan(database, full.id, {
+      name: full.name,
+      companyName: full.companyName,
+      city: brief.city,
+      country: brief.country,
+      category: brief.category || detectCategory(full.requirements, full.projectType, requestedFeatures),
+      language: brief.language,
+      rtl: brief.rtl,
+      phone: full.contactPhone,
+      email: full.contactEmail,
+      demoUrl: demo.previewUrl,
+      hasWebsite: Boolean(brief.website)
+    });
+    await database.auditEvent.create({
+      data: {
+        actorType: "SYSTEM",
+        action: "client_checklist.demo_ready",
+        entityType: "customer_enquiry",
+        entityId: enquiryId,
+        metadata: {
+          checklistId: full.checklist?.id || null,
+          previewUrl: demo.previewUrl,
+          customerPhotos: uploadImages.length,
+          totalImages: images.length
+        }
+      }
+    });
+    console.log(`[checklist] demo ready for OWNER review (not sent to customer): ${demo.previewUrl}`);
+    return { reason: "demo_ready", demoUrl: demo.previewUrl };
+  } catch (error) {
+    console.error("[checklist] demo build failed:", error instanceof Error ? error.message : error);
+    return { reason: "demo_failed" };
+  }
 }
 
 export async function autoLeadHuntTick(database: DatabaseClient, now: Date = new Date()): Promise<void> {

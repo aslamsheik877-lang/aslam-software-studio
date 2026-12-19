@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Free demo checklist — ASLAM Software Studio</title>
+<style>
+  :root{--navy:#0e1b2e;--navy-2:#16263d;--gold:#c8963e;--gold-2:#e3b45c;--ink:#162033;--muted:#5b6678;--line:#e4ded2;--paper:#f7f4ee;--card:#ffffff;--ok:#1f8a5b;--err:#b42318}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:linear-gradient(180deg,#0e1b2e 0,#0e1b2e 320px,#f7f4ee 320px,#f7f4ee 100%);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:820px;margin:0 auto;padding:28px 18px 64px}
+  header.top{color:#fff;padding:8px 0 26px}
+  .brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#c8963e,#8a6420);display:grid;place-items:center;font-weight:800;font-size:18px;color:#0e1b2e;letter-spacing:.5px}
+  .brand h1{font-size:17px;margin:0;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+  .brand small{display:block;color:#b9c5d8;letter-spacing:.02em;font-size:12px;font-weight:500;margin-top:3px;text-transform:none}
+  .hero{margin-top:22px}
+  .pill{display:inline-block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#f4d79e;border:1px solid rgba(244,215,158,.35);background:rgba(200,150,62,.12);padding:6px 12px;border-radius:999px;font-weight:700}
+  .hero h2{font-size:clamp(26px,5vw,38px);line-height:1.12;margin:14px 0 10px;font-weight:800;letter-spacing:-.01em}
+  .hero h2 em{font-style:normal;color:var(--gold-2)}
+  .hero p{margin:0;color:#c3cddc;max-width:600px;font-size:15px}
+  .hero .biz{margin-top:14px;font-size:14px;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);display:inline-block;padding:7px 13px;border-radius:10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 50px rgba(14,27,46,.10);padding:26px 24px;margin-top:18px}
+  .card h3{font-size:19px;margin:0 0 4px;display:flex;align-items:center;gap:10px;font-weight:800}
+  .num{width:28px;height:28px;border-radius:9px;background:var(--navy);color:#fff;font-size:13px;display:grid;place-items:center;flex:0 0 auto;font-weight:700}
+  .card .sub{color:var(--muted);font-size:13.5px;margin:0 0 18px 38px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid.one{grid-template-columns:1fr}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}.card{padding:22px 16px}.wrap{padding:20px 14px 56px}}
+  .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .field.full{grid-column:1/-1}
+  label.lbl{font-size:13px;font-weight:700;color:var(--ink)}
+  label.lbl .req{color:var(--err)}
+  label.lbl .opt{color:var(--muted);font-weight:500}
+  input[type=text],input[type=tel],input[type=email],textarea,select{width:100%;border:1px solid #d7d1c5;background:#fdfcf9;border-radius:11px;padding:11px 12px;font:inherit;font-size:14.5px;color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s}
+  input:focus,textarea:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(200,150,62,.18);background:#fff}
+  textarea{resize:vertical;min-height:84px}
+  .hint{font-size:12px;color:var(--muted);margin-top:-2px}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:640px){.choices{grid-template-columns:1fr}}
+  .choice{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:11px 12px;cursor:pointer;background:#fdfcf9;transition:border-color .15s,background .15s;font-size:14px}
+  .choice:hover{border-color:var(--gold)}
+  .choice input{margin:3px 0 0;accent-color:var(--gold);width:16px;height:16px;flex:0 0 auto}
+  .choice b{display:block;font-weight:650}
+  .choice small{display:block;color:var(--muted);font-size:12px;line-height:1.4;margin-top:2px}
+  .choice .rec{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#7a5416;background:#f4e3c2;border-radius:999px;padding:2px 7px;margin-left:6px;vertical-align:1px}
+  .choice:has(input:checked){border-color:var(--gold);background:#fff9ee;box-shadow:0 0 0 1px var(--gold) inset}
+  .uploads{border:1.5px dashed #cdbfa4;border-radius:14px;background:#fdfbf7;padding:18px;text-align:center}
+  .uploads.drag{background:#fff7e8;border-color:var(--gold)}
+  .uploads p{margin:0 0 10px;font-size:13.5px;color:var(--muted)}
+  .upload-btn{display:inline-block;background:var(--navy);color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:700;font-size:14px;cursor:pointer}
+  .upload-btn:hover{background:var(--navy-2)}
+  .files{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px;text-align:left}
+  .file{border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:0}
+  .file img{width:100%;height:92px;object-fit:cover;border-radius:8px;display:block;background:#ece7dd}
+  .file .pdf{height:92px;border-radius:8px;background:#f4efe4;display:grid;place-items:center;font-weight:800;color:#7a5416;font-size:13px}
+  .file .meta{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .file button{border:1px solid #efd1cc;background:#fff5f3;color:var(--err);border-radius:8px;padding:5px 8px;font-size:11.5px;font-weight:700;cursor:pointer}
+  .actions{margin-top:22px;display:flex;flex-direction:column;gap:10px;align-items:stretch}
+  .submit{background:linear-gradient(135deg,#c8963e,#a6782a);color:#101c2e;border:0;border-radius:13px;padding:15px 22px;font-size:16px;font-weight:800;cursor:pointer;letter-spacing:.01em;box-shadow:0 12px 28px rgba(200,150,62,.28)}
+  .submit:hover{filter:brightness(1.04)}
+  .submit:disabled{opacity:.65;cursor:wait}
+  .form-msg{font-size:13.5px;border-radius:11px;padding:11px 13px;display:none}
+  .form-msg.show{display:block}
+  .form-msg.err{background:#fef3f2;border:1px solid #f6c9c4;color:#912018}
+  .trust{text-align:center;font-size:12px;color:var(--muted);margin-top:14px}
+  .trust a{color:var(--navy);font-weight:650}
+  .hidden{display:none!important}
+  .done{text-align:center;padding:46px 24px}
+  .done .tick{width:72px;height:72px;border-radius:50%;margin:0 auto 18px;display:grid;place-items:center;background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;font-size:34px;font-weight:800}
+  .done h2{margin:0 0 8px;font-size:26px}
+  .done p{margin:0 auto 8px;color:var(--muted);max-width:520px;font-size:15px}
+  .loader{text-align:center;padding:40px 10px;color:var(--muted);font-size:14px}
+  footer.foot{text-align:center;color:#8b8f98;font-size:12px;margin-top:26px;line-height:1.7}
+  footer.foot a{color:#5b6678}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">AS</div>
+      <div>
+        <h1>ASLAM Software Studio</h1>
+        <small>Websites &amp; ordering systems for local businesses</small>
+      </div>
+    </div>
+    <div class="hero">
+      <span class="pill">Free demo · 2 minute checklist</span>
+      <h2>Let's build your <em>free demo website</em></h2>
+      <p>Fill this short checklist once. We will use your real business details, services, prices and photos to build a free demo website for you. No obligation.</p>
+      <div class="biz" id="bizLine">Loading your checklist…</div>
+    </div>
+  </header>
+
+  <div id="loading" class="card loader">Loading your checklist…</div>
+  <div id="invalid" class="card done hidden">
+    <h2>Link not valid</h2>
+    <p>This checklist link is not valid or has been removed. Please ask us on WhatsApp for a new link.</p>
+  </div>
+  <div id="already" class="card done hidden">
+    <div class="tick">✓</div>
+    <h2>We received your checklist</h2>
+    <p>Thank you! Our team is building your free demo website from your details. We will contact you on WhatsApp / email shortly with the demo link.</p>
+  </div>
+
+  <form id="checklistForm" class="hidden" novalidate>
+    <div class="card">
+      <h3><span class="num">1</span> Business details</h3>
+      <p class="sub">These details go on your website and help us contact you.</p>
+      <div class="grid">
+        <div class="field">
+          <label class="lbl" for="businessName">Business name <span class="req">*</span></label>
+          <input type="text" id="businessName" name="businessName" maxlength="160" placeholder="e.g. Tahliya Cafe" required />
+        </div>
+        <div class="field">
+          <label class="lbl" for="ownerName">Owner / contact name <span class="req">*</span></label>
+          <input type="text" id="ownerName" name="ownerName" maxlength="120" placeholder="Your full name" required />
+        </div>
+        <div class="field">
+          <label class="lbl" for="whatsapp">WhatsApp number (with country code) <span class="req">*</span></label>
+          <input type="tel" id="whatsapp" name="whatsapp" maxlength="40" placeholder="+966 5X XXX XXXX" required />
+          <span class="hint">Orders / bookings from the website will come to this WhatsApp number.</span>
+        </div>
+        <div class="field">
+          <label class="lbl" for="email">Email <span class="opt">(optional)</span></label>
+          <input type="email" id="email" name="email" maxlength="254" placeholder="you@business.com" />
+        </div>
+        <div class="field full">
+          <label class="lbl" for="address">Business address <span class="opt">(optional)</span></label>
+          <input type="text" id="address" name="address" maxlength="300" placeholder="Street, area, city" />
+        </div>
+        <div class="field">
+          <label class="lbl" for="timings">Opening hours <span class="opt">(optional)</span></label>
+          <input type="text" id="timings" name="timings" maxlength="500" placeholder="e.g. 9 AM – 11 PM, Friday 2 PM – 11 PM" />
+        </div>
+        <div class="field">
+          <label class="lbl" for="socialLinks">Instagram / current website / map link <span class="opt">(optional)</span></label>
+          <input type="text" id="socialLinks" name="socialLinks" maxlength="1000" placeholder="instagram.com/yourbusiness" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3><span class="num">2</span> About your business</h3>
+      <p class="sub">2 lines are enough. We use this in the website text.</p>
+      <div class="grid one">
+        <div class="field">
+          <label class="lbl" for="about">What does your business do? <span class="req">*</span></label>
+          <textarea id="about" name="about" maxlength="2000" placeholder="e.g. We are a Saudi coffee shop in Riyadh serving speciality coffee, desserts and breakfast." required></textarea>
+        </div>
+        <div class="field">
+          <label class="lbl" for="offerings">Services / menu / products with prices <span class="opt">(optional but very useful)</span></label>
+          <textarea id="offerings" name="offerings" maxlength="4000" placeholder="One item per line. e.g.&#10;Spanish Latte — SAR 18&#10;Karak Tea — SAR 5&#10;Haircut — SAR 50" style="min-height:120px"></textarea>
+          <span class="hint">No price list yet? Leave it empty. We will ask you after the demo.</span>
+        </div>
+        <div class="grid" style="gap:14px">
+          <div class="field">
+            <label class="lbl" for="languages">Website language</label>
+            <select id="languages" name="languages">
+              <option value="English">English</option>
+              <option value="Arabic">Arabic</option>
+              <option value="Arabic + English">Arabic + English</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="lbl" for="timeline">When do you want to start?</label>
+            <select id="timeline" name="timeline">
+              <option value="">Select (optional)</option>
+              <option value="Immediately">Immediately</option>
+              <option value="Within 1 month">Within 1 month</option>
+              <option value="In 2-3 months">In 2–3 months</option>
+              <option value="Just checking">Just checking</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3><span class="num">3</span> What should the website do?</h3>
+      <p class="sub">Select everything you want. Not sure? Select what looks useful — we will guide you.</p>
+      <div class="choices" id="needsChoices"></div>
+    </div>
+
+    <div class="card">
+      <h3><span class="num">4</span> Recommended extras for your business</h3>
+      <p class="sub">Many business owners forget these — but they help you manage orders and get paid. Select any you want, or choose <b>“Not sure”</b> and we will suggest the right ones. These are add-ons; we explain the price before starting.</p>
+      <div class="choices" id="addonChoices"></div>
+      <div class="grid" style="margin-top:16px">
+        <div class="field full">
+          <label class="lbl" for="paymentGateway">Do you want online payment on the website? <span class="req">*</span></label>
+          <select id="paymentGateway" name="paymentGateway" required>
+            <option value="">Select an answer</option>
+            <option value="NO">No — cash / WhatsApp / pay on delivery is fine</option>
+            <option value="YES">Yes — I want card / Mada / Apple Pay on the website</option>
+            <option value="NOT_SURE">Not sure — please suggest</option>
+          </select>
+          <span class="hint">If yes: the payment gateway account is in your business name (needs CR / freelance licence + Saudi bank account). Gateway fees are extra and depend on your sales. We add the integration charge in the quote.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3><span class="num">5</span> Domain, hosting &amp; budget</h3>
+      <p class="sub">Optional, but it saves one round of questions.</p>
+      <div class="grid">
+        <div class="field full">
+          <label class="lbl" for="domainHosting">Do you already have a domain / hosting?</label>
+          <textarea id="domainHosting" name="domainHosting" maxlength="1000" placeholder="e.g. No, I don't have a domain yet. / I have yourbusiness.com on GoDaddy." style="min-height:64px"></textarea>
+        </div>
+        <div class="field">
+          <label class="lbl" for="budget">Budget for the final website <span class="opt">(optional)</span></label>
+          <select id="budget" name="budget">
+            <option value="">Select (optional)</option>
+            <option value="Up to SAR 1,500">Up to SAR 1,500</option>
+            <option value="SAR 1,500 – 3,000">SAR 1,500 – 3,000</option>
+            <option value="SAR 3,000 – 6,000">SAR 3,000 – 6,000</option>
+            <option value="SAR 6,000+">SAR 6,000+</option>
+            <option value="Need your suggestion">Need your suggestion</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="lbl" for="notes">Anything else we should know? <span class="opt">(optional)</span></label>
+          <input type="text" id="notes" name="notes" maxlength="2000" placeholder="Special requests, questions…" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3><span class="num">6</span> Upload your logo, photos or menu</h3>
+      <p class="sub">Real photos make your demo look like your real business. Up to 6 files — JPG, PNG, WebP or PDF, max 1.5 MB each.</p>
+      <div class="uploads" id="dropZone">
+        <p>Tap to choose photos from your phone / computer.<br />Logo, shop photos, food photos, menu, price list…</p>
+        <button type="button" class="upload-btn" id="uploadBtn">Choose files</button>
+        <input type="file" id="fileInput" class="hidden" accept="image/jpeg,image/png,image/webp,application/pdf" multiple />
+        <div class="files hidden" id="fileList"></div>
+        <p id="uploadNote" class="hint" style="margin-top:10px">Photos are resized automatically to keep the demo fast.</p>
+      </div>
+      <div class="field hidden" style="position:absolute;left:-9999px" aria-hidden="true">
+        <label for="website">Website</label>
+        <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" />
+      </div>
+    </div>
+
+    <div class="actions">
+      <div id="formMsg" class="form-msg"></div>
+      <button type="submit" class="submit" id="submitBtn">Submit checklist &amp; get my free demo →</button>
+    </div>
+    <p class="trust">Your details are used only to prepare your demo and contact you. <a href="/privacy" target="_blank" rel="noopener">Privacy policy</a></p>
+  </form>
+
+  <footer class="foot">
+    ASLAM Software Studio · Riyadh, Saudi Arabia · aslamsheik877@gmail.com<br />
+    The free demo is a preview. Final website, dashboard, payment integration and hosting are confirmed in a written quote.
+  </footer>
+</div>
+
+<script>
+(function(){
+  var NEEDS = [
+    { id: "whatsapp_order", label: "WhatsApp order / booking button" },
+    { id: "booking_slots", label: "Booking form with date + time slots" },
+    { id: "menu_prices", label: "Services / menu / products with prices" },
+    { id: "gallery", label: "Photo gallery" },
+    { id: "location_map", label: "Address + Google Maps location" },
+    { id: "reviews", label: "Customer reviews / testimonials" },
+    { id: "offers", label: "Offers / packages section" },
+    { id: "bilingual", label: "Arabic + English language" },
+    { id: "contact_form", label: "Contact form (email)" },
+    { id: "delivery_info", label: "Delivery / branches / hours info" }
+  ];
+  var ADDONS = [
+    { id: "dashboard", label: "Owner dashboard (login)", hint: "All orders in one place, status update, Excel download", recommended: true },
+    { id: "online_payment", label: "Online payment on website", hint: "Mada / Visa / Apple Pay (your own gateway account)", recommended: true },
+    { id: "daily_summary", label: "Daily order summary on WhatsApp / email", hint: "Every day end-of-day report for the owner", recommended: true },
+    { id: "excel_export", label: "Excel / Google Sheet export of orders", hint: "Daily data for accounting", recommended: true },
+    { id: "domain_hosting", label: "Domain + hosting help", hint: "We set up and manage domain + hosting", recommended: true },
+    { id: "multi_branch", label: "Multi-branch orders / reports" },
+    { id: "staff_logins", label: "Staff logins with limited access" },
+    { id: "maintenance", label: "Monthly maintenance & support" },
+    { id: "content_writing", label: "Content / menu writing by our team" },
+    { id: "not_sure", label: "Not sure — please suggest what my business needs" }
+  ];
+  var MAX_FILES = 6, MAX_BYTES = 1500000, TOTAL_BYTES = 6000000;
+  var token = (location.pathname.split("/").filter(Boolean).pop() || "").slice(0, 80);
+  var uploads = [];
+  var $ = function(id){ return document.getElementById(id); };
+  var form = $("checklistForm");
+
+  function esc(s){ return String(s || "").replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function kb(n){ return n >= 1024 ? Math.round(n / 1024) + " KB" : n + " B"; }
+  function show(id){ ["loading","invalid","already","checklistForm"].forEach(function(x){ $(x).classList.toggle("hidden", x !== id); }); }
+  function setMsg(text){
+    var m = $("formMsg");
+    if (!text) { m.className = "form-msg"; m.textContent = ""; return; }
+    m.textContent = text; m.className = "form-msg err show";
+    m.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function renderChoices(el, list, kind){
+    el.innerHTML = list.map(function(o){
+      return '<label class="choice"><input type="checkbox" name="' + kind + '" value="' + o.id + '" />' +
+        '<span><b>' + esc(o.label) + (o.recommended ? '<span class="rec">Recommended</span>' : '') + '</b>' +
+        (o.hint ? '<small>' + esc(o.hint) + '</small>' : '') + '</span></label>';
+    }).join("");
+  }
+  renderChoices($("needsChoices"), NEEDS, "needs");
+  renderChoices($("addonChoices"), ADDONS, "addons");
+
+  function renderFiles(){
+    var list = $("fileList");
+    list.classList.toggle("hidden", !uploads.length);
+    list.innerHTML = uploads.map(function(u, i){
+      var thumb = u.type === "application/pdf"
+        ? '<div class="pdf">PDF</div>'
+        : '<img src="' + u.dataUrl + '" alt="' + esc(u.name) + '" />';
+      return '<div class="file">' + thumb +
+        '<div class="meta" title="' + esc(u.name) + '">' + esc(u.name) + ' · ' + kb(u.size) + '</div>' +
+        '<button type="button" data-remove="' + i + '">Remove</button></div>';
+    }).join("");
+    $("uploadNote").textContent = uploads.length
+      ? uploads.length + " of " + MAX_FILES + " files added."
+      : "Photos are resized automatically to keep the demo fast.";
+  }
+  $("fileList").addEventListener("click", function(e){
+    var b = e.target.closest("[data-remove]");
+    if (!b) return;
+    uploads.splice(Number(b.getAttribute("data-remove")), 1);
+    renderFiles();
+  });
+
+  function readAsDataURL(file){
+    return new Promise(function(resolve, reject){
+      var r = new FileReader();
+      r.onload = function(){ resolve(r.result); };
+      r.onerror = function(){ reject(new Error("read failed")); };
+      r.readAsDataURL(file);
+    });
+  }
+  function loadImage(dataUrl){
+    return new Promise(function(resolve, reject){
+      var img = new Image();
+      img.onload = function(){ resolve(img); };
+      img.onerror = function(){ reject(new Error("image failed")); };
+      img.src = dataUrl;
+    });
+  }
+  function resizeImage(dataUrl, img, file){
+    var maxDim = 1400;
+    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    if (w <= maxDim && h <= maxDim && file.size <= 450000) return dataUrl;
+    var scale = Math.min(1, maxDim / Math.max(w, h));
+    var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+    var canvas = document.createElement("canvas");
+    canvas.width = cw; canvas.height = ch;
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.drawImage(img, 0, 0, cw, ch);
+    var out = canvas.toDataURL("image/jpeg", 0.8);
+    try {
+      if (out.length < dataUrl.length) return out;
+    } catch (e) {}
+    return out;
+  }
+  function dataUrlBytes(dataUrl){
+    var comma = dataUrl.indexOf(",");
+    return Math.floor((dataUrl.length - comma - 1) * 0.75);
+  }
+  async function addFiles(fileList){
+    setMsg("");
+    var files = Array.prototype.slice.call(fileList || []);
+    if (!files.length) return;
+    for (var i = 0; i < files.length; i++){
+      if (uploads.length >= MAX_FILES) { setMsg("Maximum " + MAX_FILES + " files. Remove one and try again."); break; }
+      var file = files[i];
+      try {
+        var dataUrl, type, size;
+        if (file.type === "application/pdf") {
+          if (file.size > MAX_BYTES) { setMsg(file.name + " is larger than 1.5 MB. Please upload a smaller PDF or skip it."); continue; }
+          dataUrl = await readAsDataURL(file);
+          type = "application/pdf"; size = file.size;
+        } else if (/^image\/(jpeg|png|webp)$/.test(file.type)) {
+          if (file.size > 25 * 1024 * 1024) { setMsg(file.name + " is too big. Use a photo under 25 MB."); continue; }
+          var original = await readAsDataURL(file);
+          var img = await loadImage(original);
+          dataUrl = resizeImage(original, img, file);
+          type = dataUrl.slice(5, dataUrl.indexOf(";"));
+          size = dataUrlBytes(dataUrl);
+          if (size > MAX_BYTES) {
+            var img2 = await loadImage(dataUrl);
+            var c = document.createElement("canvas");
+            var sc = Math.min(1, 1000 / Math.max(img2.naturalWidth, img2.naturalHeight));
+            c.width = Math.round(img2.naturalWidth * sc); c.height = Math.round(img2.naturalHeight * sc);
+            c.getContext("2d").drawImage(img2, 0, 0, c.width, c.height);
+            dataUrl = c.toDataURL("image/jpeg", 0.72);
+            type = "image/jpeg"; size = dataUrlBytes(dataUrl);
+          }
+          if (size > MAX_BYTES) { setMsg(file.name + " is still larger than 1.5 MB after resizing. Please choose a smaller photo."); continue; }
+        } else { setMsg(file.name + ": only JPG, PNG, WebP or PDF files are allowed."); continue; }
+        var total = uploads.reduce(function(s, u){ return s + u.size; }, 0);
+        if (total + size > TOTAL_BYTES) { setMsg("Total upload size must be 6 MB or smaller."); continue; }
+        uploads.push({ name: (file.name || "file").slice(0, 120), type: type, size: size, dataUrl: dataUrl });
+      } catch (err) {
+        setMsg("Could not read " + file.name + ". Please try another file.");
+      }
+    }
+    renderFiles();
+  }
+  $("uploadBtn").addEventListener("click", function(){ $("fileInput").click(); });
+  $("fileInput").addEventListener("change", function(e){ addFiles(e.target.files); e.target.value = ""; });
+  var dz = $("dropZone");
+  dz.addEventListener("dragover", function(e){ e.preventDefault(); dz.classList.add("drag"); });
+  dz.addEventListener("dragleave", function(){ dz.classList.remove("drag"); });
+  dz.addEventListener("drop", function(e){ e.preventDefault(); dz.classList.remove("drag"); addFiles(e.dataTransfer.files); });
+
+  function checked(name){
+    return Array.prototype.slice.call(form.querySelectorAll('input[name="' + name + '"]:checked')).map(function(el){ return el.value; });
+  }
+  function val(id){ var el = $(id); return el ? el.value.trim() : ""; }
+
+  form.addEventListener("submit", async function(e){
+    e.preventDefault();
+    setMsg("");
+    var payload = {
+      businessName: val("businessName"), ownerName: val("ownerName"), whatsapp: val("whatsapp"),
+      email: val("email") || null, address: val("address") || null, timings: val("timings") || null,
+      socialLinks: val("socialLinks") || null, about: val("about"), offerings: val("offerings") || null,
+      needs: checked("needs"), addons: checked("addons"), paymentGateway: val("paymentGateway"),
+      languages: val("languages") || null, domainHosting: val("domainHosting") || null,
+      budget: val("budget") || null, timeline: val("timeline") || null, notes: val("notes") || null,
+      uploads: uploads, website: val("website")
+    };
+    if (payload.businessName.length < 2) return setMsg("Please enter your business name.");
+    if (payload.ownerName.length < 2) return setMsg("Please enter the owner / contact name.");
+    if (payload.whatsapp.replace(/\D/g, "").length < 7) return setMsg("Please enter a valid WhatsApp number with country code.");
+    if (payload.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) return setMsg("Please check the email address.");
+    if (payload.about.length < 10) return setMsg("Please describe your business in at least 10 characters.");
+    if (!payload.needs.length) return setMsg("Please select at least one website feature.");
+    if (!payload.paymentGateway) return setMsg("Please answer the online payment question (Yes / No / Not sure).");
+    var btn = $("submitBtn");
+    btn.disabled = true; btn.textContent = "Sending your checklist…";
+    try {
+      var res = await fetch("/public/checklists/" + encodeURIComponent(token), {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload)
+      });
+      var data = {};
+      try { data = await res.json(); } catch (err) {}
+      if (!res.ok) {
+        setMsg(data && data.error ? data.error : "Something went wrong. Please try again.");
+        btn.disabled = false; btn.textContent = "Submit checklist & get my free demo →";
+        return;
+      }
+      show("already");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      setMsg("Network error. Please check your internet and try again.");
+      btn.disabled = false; btn.textContent = "Submit checklist & get my free demo →";
+    }
+  });
+
+  (async function init(){
+    try {
+      var res = await fetch("/public/checklists/" + encodeURIComponent(token));
+      if (!res.ok) { show("invalid"); return; }
+      var data = await res.json();
+      var c = data.checklist || {};
+      if (c.business && c.business.trim()) {
+        $("bizLine").textContent = "Prepared for: " + c.business + (c.projectType ? " · " + c.projectType : "");
+      } else {
+        $("bizLine").textContent = "Free demo website checklist";
+      }
+      if (c.status === "SUBMITTED") { show("already"); return; }
+      show("checklistForm");
+    } catch (err) {
+      $("loading").textContent = "Could not load the checklist. Please check your internet and refresh.";
+    }
+  })();
+})();
+</script>
+</body>
+</html>
