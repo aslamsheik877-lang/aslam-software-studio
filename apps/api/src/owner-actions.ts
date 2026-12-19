@@ -246,7 +246,7 @@ async function rebuildTahliyaDemo({ database }: OwnerActionContext): Promise<Rec
 
 export const OWNER_ACTIONS: OwnerAction[] = [
   {
-    key: "2026-12-19-rebuild-tahliya-demo-premium-look",
+    key: "2026-12-19-rebuild-tahliya-demo-premium-look-v2",
     description: "Rebuild the open Tahliya cafe demo with the new premium design, AI preview images and owner outreach plan (not sent)",
     run: rebuildTahliyaDemo
   }

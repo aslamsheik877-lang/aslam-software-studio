@@ -132,7 +132,8 @@ async function callOpenAiCompatible(
         { role: "user", content: req.userPrompt }
       ],
       temperature: req.temperature ?? 0.6,
-      max_tokens: req.maxOutputTokens ?? 1024
+      // OpenAI-compatible providers reject very high caps (Groq: 16384).
+      max_tokens: Math.min(req.maxOutputTokens ?? 1024, 16384)
     })
   });
   const body = await res.text().catch(() => "");

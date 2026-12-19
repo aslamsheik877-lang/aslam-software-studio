@@ -52,7 +52,7 @@ export function extractHtml(raw: string): string | null {
   return text;
 }
 
-async function generateDemoHtml(enquiry: DemoEnquiry, instructions?: string): Promise<string | null> {
+export async function generateDemoHtml(enquiry: DemoEnquiry, instructions?: string): Promise<string | null> {
   const features = enquiry.requestedFeatures.length
     ? enquiry.requestedFeatures.join(", ")
     : "the main features implied by the requirements";
@@ -109,7 +109,7 @@ CONTENT
 
 STRUCTURE
 - Build AT LEAST 10 rich sections: sticky nav, hero, trust strip / stats, services or menu or rooms, interactive catalogue with filters and search, offers or packages, gallery, story / about, testimonials, FAQ, contact + WhatsApp, footer.
-- Write 850+ lines of polished HTML/CSS/JS.
+- Write 850+ lines of polished HTML/CSS/JS. Keep the CSS compact (short selectors, no long comments, no repeated rules) so the whole file fits. You MUST finish the complete document with the working <script> block and closing </body></html> tags; a cut-off page is rejected.
 
 LOCAL ACCURACY
 - Use the customer's REAL details from the Requirements and the Lead research section: name, city, country, address, phone, email, currency and local language. Match or beat the structure and quality of the competitor research and add our own polish. Never copy competitor text or images. Never invent a different country, currency or brand.
@@ -125,7 +125,10 @@ ${instructions ? "This is a REVISED demo. Keep the full premium quality and appl
     (instructions ? `Changes requested by the owner / customer (apply all of them):\n${instructions}\n` : "") +
     `Build a premium, complete, clickable demo for this ${enquiry.projectType} project.`;
 
-  const result = await generateText({ systemPrompt, userPrompt, temperature: 0.5, maxOutputTokens: 16384, purpose: "demo" });
+  // 65k output tokens (the Gemini limit): the premium demo prompt asks for 850+
+  // lines of HTML/CSS/JS and the CSS alone is large. 16k cut the output off
+  // before the <script> block, so the page had no working interactions.
+  const result = await generateText({ systemPrompt, userPrompt, temperature: 0.5, maxOutputTokens: 65536, purpose: "demo" });
   if (!result) return null;
   return extractHtml(result.text);
 }
@@ -212,20 +215,35 @@ export interface AutoDemoOptions {
 
 // Quality gate for a bespoke AI demo. A weak, thin, broken or off-brand page is
 // rejected so the lead gets the premium template demo instead.
-export function isBespokeDemoUsable(html: string, enquiry: Pick<DemoEnquiry, "name" | "companyName">): boolean {
-  if (html.length < 20_000) return false;
-  if (/lorem ipsum/i.test(html)) return false;
+function externalStylesheet(html: string): boolean {
+  // <link rel="preconnect"> / canonical tags are harmless (CSP blocks them);
+  // only a remote stylesheet or font file makes the page depend on the network.
+  const links = html.match(/<link\b[^>]*>/gi) || [];
+  return links.some((tag) => /href=["']https?:/i.test(tag) && /rel=["'](?:stylesheet|preload|prefetch)["']/i.test(tag));
+}
+
+// Returns the reason a bespoke AI demo fails the quality gate, or null when it
+// passes. The reason is logged so a rejection can be diagnosed quickly.
+export function bespokeDemoGateFailure(
+  html: string,
+  enquiry: Pick<DemoEnquiry, "name" | "companyName">
+): string | null {
+  if (html.length < 20_000) return `too small (${html.length} chars)`;
+  // A page without its closing </html> was cut off (usually the output limit),
+  // so its scripts and footer are missing.
+  if (!/<\/html>/i.test(html)) return `incomplete html (${html.length} chars, no closing /html)`;
+  if (/lorem ipsum/i.test(html)) return "lorem ipsum placeholder text";
   // The demo must be self-contained: external scripts / stylesheets are blocked
   // by the demo page security policy, so reject pages that depend on them.
-  if (/<script[^>]+src=["']https?:/i.test(html)) return false;
-  if (/<link[^>]+href=["']https?:[^"']*["'][^>]*>/i.test(html)) return false;
-  if (!/<meta[^>]+name=["']viewport["']/i.test(html)) return false;
+  if (/<script[^>]+src=["']https?:/i.test(html)) return "external script";
+  if (externalStylesheet(html)) return "external stylesheet or font file";
+  if (!/<meta[^>]+name=["']viewport["']/i.test(html)) return "missing viewport meta";
   // A demo without motion fails the "first look must impress" bar.
-  if (!/@keyframes/i.test(html)) return false;
-  if (!/IntersectionObserver/.test(html)) return false;
+  if (!/@keyframes/i.test(html)) return "missing @keyframes animation";
+  if (!/IntersectionObserver/.test(html)) return "missing IntersectionObserver scroll reveal";
   const h2Count = html.match(/<h2[\s>]/gi)?.length ?? 0;
   const sectionCount = html.match(/<section[\s>]/gi)?.length ?? 0;
-  if (h2Count < 5 || sectionCount < 3) return false;
+  if (h2Count < 5 || sectionCount < 3) return `too few sections (h2=${h2Count}, section=${sectionCount})`;
   // The page must name the lead (or its company), not a generic sample brand.
   const lower = html.toLowerCase();
   const names = [enquiry.name, enquiry.companyName || ""].map((v) => v.trim().toLowerCase()).filter((v) => v.length >= 3);
@@ -235,8 +253,12 @@ export function isBespokeDemoUsable(html: string, enquiry: Pick<DemoEnquiry, "na
     const firstWord = name.split(/[^a-z0-9\u0600-\u06ff]+/i).find((w) => w.length >= 4) || "";
     return firstWord.length >= 4 && lower.includes(firstWord);
   });
-  if (!nameHit) return false;
-  return true;
+  if (!nameHit) return "brand name not found";
+  return null;
+}
+
+export function isBespokeDemoUsable(html: string, enquiry: Pick<DemoEnquiry, "name" | "companyName">): boolean {
+  return bespokeDemoGateFailure(html, enquiry) === null;
 }
 
 function autoBespokeDemoEnabled(): boolean {
@@ -287,7 +309,7 @@ export async function runAutoDemo(
         } else {
           console.log(
             `[demo] bespoke AI demo skipped for enquiry ${enquiry.id}: ` +
-            `${aiHtml ? `output failed quality gate (${aiHtml.length} chars)` : "AI unavailable"}; using premium template`
+            `${aiHtml ? `output failed quality gate (${aiHtml.length} chars: ${bespokeDemoGateFailure(aiHtml, enquiry)})` : "AI unavailable"}; using premium template`
           );
         }
       }

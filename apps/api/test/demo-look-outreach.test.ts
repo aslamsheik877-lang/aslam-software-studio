@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { DatabaseClient } from "@aslam-studio/database";
 import { buildImagePrompts, citySearchName, injectDemoImages, type DemoImage } from "../src/demo-images.js";
+import { pickTemplate } from "../src/demo-templates.js";
 import { buildOutreachPlan, saveOutreachPlan } from "../src/outreach-plan.js";
 
 test("citySearchName: Arabic city names map to English for image search", () => {
@@ -81,6 +82,19 @@ test("buildOutreachPlan: landline lead gets call-first advice, non-Arabic lead g
   assert.match(plan.channel, /Call first/);
   assert.equal(plan.whatsappLocal, null);
   assert.match(plan.planText, /WhatsApp https:\/\/wa\.me\/966114054444/);
+});
+
+test("pickTemplate: Maps-hunt category wins over competitor words in the requirements", () => {
+  const template = pickTemplate({
+    name: "مقهى التحلية",
+    companyName: "مقهى التحلية",
+    projectType: "Website",
+    requirements:
+      'Local Cafe business "مقهى التحلية" found via Maps hunt near الرياض, Saudi Arabia.\n' +
+      "Market expects these sections: Online order / delivery, Restaurant menu, Food kitchen, Photo gallery.",
+    requestedFeatures: []
+  });
+  assert.equal(template.id, "cafe");
 });
 
 test("saveOutreachPlan: stores an internal note on the lead and logs an audit event", async () => {

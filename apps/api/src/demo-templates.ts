@@ -167,10 +167,17 @@ const GENERIC_KEYWORDS = new Set([
 export function pickTemplate(enquiry: TemplateEnquiry): DemoTemplateMeta {
   const text = haystack(enquiry);
   const identity = [enquiry.name, enquiry.companyName || "", enquiry.projectType].join(" \n ").toLowerCase();
+  // Maps-hunt leads name their category ("Local Cafe business ..."). Competitor
+  // research words (menu, food, restaurant) must not pick the wrong template.
+  const localCategory = (enquiry.requirements.match(/\bLocal\s+([A-Za-z &]{2,30}?)\s+business\b/i)?.[1] || "").trim().toLowerCase();
+  const CATEGORY_TEMPLATE: Record<string, string> = {
+    cafe: "cafe", restaurant: "spice", gym: "fitzone", hotel: "wanderly", salon: "salon", store: "myshop"
+  };
+  const preferredId = CATEGORY_TEMPLATE[localCategory] || "";
   let best: DemoTemplateMeta | null = null;
   let bestScore = 0;
   for (const template of DEMO_TEMPLATES) {
-    let score = 0;
+    let score = preferredId === template.id ? 50 : 0;
     for (const keyword of template.keywords) {
       const key = keyword.toLowerCase();
       if (!text.includes(key)) continue;
