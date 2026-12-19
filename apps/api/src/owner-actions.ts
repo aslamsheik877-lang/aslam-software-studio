@@ -64,10 +64,11 @@ async function findEmailOnWebsite(requirements: string): Promise<string | null> 
   return null;
 }
 
-// Send the latest Crowne Plaza demo to the hotel by email + WhatsApp (whichever
+// Sends the latest Crowne Plaza demo to the hotel by email + WhatsApp (whichever
 // contact details exist). Records the same "sent to customer" audit event as the
 // admin "Send demo" button, so the pipeline and the lead-hunt gate see it.
-async function sendCrownePlazaDemo({ database }: OwnerActionContext): Promise<Record<string, unknown>> {
+function crownePlazaSender(options: { emailOverride?: string; whatsapp?: boolean } = {}) {
+  return async function sendCrownePlazaDemo({ database }: OwnerActionContext): Promise<Record<string, unknown>> {
   const recent = await database.customerEnquiry.findMany({
     where: { source: { startsWith: "AUTO-MAPS:" } },
     orderBy: { createdAt: "desc" },
@@ -88,15 +89,17 @@ async function sendCrownePlazaDemo({ database }: OwnerActionContext): Promise<Re
 
   const storedEmail = enquiry.contactEmail?.trim().toLowerCase() || "";
   const email =
+    (options.emailOverride && !IGNORED_EMAIL.test(options.emailOverride) ? options.emailOverride.trim().toLowerCase() : null) ||
     (storedEmail && !IGNORED_EMAIL.test(storedEmail) ? storedEmail : null) ||
     extractEmailFromText(enquiry.requirements || "") ||
     (await findEmailOnWebsite(enquiry.requirements || ""));
   const phone = enquiry.contactPhone || null;
+  const wantWhatsapp = options.whatsapp !== false;
 
   if (email && email !== enquiry.contactEmail) {
     await database.customerEnquiry.update({ where: { id: enquiry.id }, data: { contactEmail: email } });
   }
-  const channels = { email: Boolean(email), whatsapp: Boolean(phone) };
+  const channels = { email: Boolean(email), whatsapp: wantWhatsapp && Boolean(phone) };
   const result = await sendDemoReadyNotification(
     {
       enquiry: {
@@ -137,6 +140,7 @@ async function sendCrownePlazaDemo({ database }: OwnerActionContext): Promise<Re
     whatsappStatus: result.whatsapp.status,
     whatsappDetail: result.whatsapp.detail || null
   };
+  };
 }
 
 async function runNextLeadHunt({ database }: OwnerActionContext): Promise<Record<string, unknown>> {
@@ -157,12 +161,20 @@ export const OWNER_ACTIONS: OwnerAction[] = [
   {
     key: "2026-12-19-send-demo-crowne-plaza-riyadh-palace",
     description: "Send the Crowne Plaza Riyadh Palace demo (rev 3) to the hotel by email and WhatsApp",
-    run: sendCrownePlazaDemo
+    run: crownePlazaSender()
   },
   {
     key: "2026-12-19-hunt-next-lead",
     description: "Run the next automatic lead hunt after the Crowne Plaza demo is sent",
     run: runNextLeadHunt
+  },
+  {
+    // First attempt had no lead email (OSM has none) and WhatsApp is blocked by the
+    // Meta test-number allow-list. rph@crowneplazariyadh.com is the hotel's official
+    // email shown on its IHG hotel page.
+    key: "2026-12-19-email-demo-crowne-plaza-official-email",
+    description: "Email the Crowne Plaza Riyadh Palace demo to the hotel's official email rph@crowneplazariyadh.com",
+    run: crownePlazaSender({ emailOverride: "rph@crowneplazariyadh.com", whatsapp: false })
   }
 ];
 
