@@ -4,8 +4,8 @@
 //  1. The lead's own website (og:image + <img> photos) — the best match for the business.
 //  2. Wikimedia Commons search for "<city> <category>" — free licensed real photos.
 //  3. AI-generated preview images (Gemini image model when it is available, else
-//     the free no-key Pollinations image service) when the research found too few
-//     real photos. Prompts are built from the lead's category, city and brand, so
+//     Hugging Face Inference Providers when HF_TOKEN is set, else the free no-key
+//     Pollinations image service) when the research found too few real photos. Prompts are built from the lead's category, city and brand, so
 //     the demo never looks empty and never needs a manual fix.
 // Each image is downloaded, size-limited, and embedded in the demo HTML as a data
 // URI (so the demo page stays self-contained and survives redeploys). When no
@@ -352,6 +352,55 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+// Hugging Face Inference Providers (Bearer token, e.g. HF_TOKEN=hf_...).
+// Free accounts get a small monthly credit; image models such as FLUX.1-schnell
+// are cheap. When the token is missing or out of credit, this provider is skipped
+// and the free Pollinations fallback is used instead.
+let huggingFaceImageDisabled = false;
+
+async function generateHuggingFaceImage(prompt: string): Promise<{ buffer: Buffer; mime: string } | null> {
+  if (huggingFaceImageDisabled) return null;
+  const token = (process.env.HF_TOKEN || process.env.HUGGINGFACE_API_KEY || process.env.HUGGINGFACE_HUB_TOKEN || "").trim();
+  if (!token) return null;
+  const model = (process.env.HF_IMAGE_MODEL || "black-forest-labs/FLUX.1-schnell").trim();
+  const modelPath = model.split("/").map(encodeURIComponent).join("/");
+  const url = `https://router.huggingface.co/hf-inference/models/${modelPath}`;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${token}`,
+          "content-type": "application/json",
+          accept: "image/jpeg,image/png,image/webp,image/*;q=0.5,*/*;q=0.2"
+        },
+        body: JSON.stringify({ inputs: prompt.slice(0, 900), parameters: { width: 1024, height: 720 } }),
+        signal: AbortSignal.timeout(90_000)
+      });
+      if (!res.ok) {
+        const body = await res.text().catch(() => "");
+        if (res.status === 401 || res.status === 402 || res.status === 403 || res.status === 429) huggingFaceImageDisabled = true;
+        // 503 usually means the model is waking up; wait once and try again.
+        if (res.status === 503 && attempt === 0) {
+          await sleep(10_000);
+          continue;
+        }
+        console.log(`[demo-images] huggingface image skipped (${res.status}): ${body.replace(/\s+/g, " ").slice(0, 140)}`);
+        return null;
+      }
+      const mime = (res.headers.get("content-type") || "").split(";")[0]!.trim().toLowerCase();
+      if (!ALLOWED_MIME.has(mime)) return null;
+      const buffer = Buffer.from(await res.arrayBuffer());
+      if (buffer.length < 6_000 || buffer.length > MAX_IMAGE_BYTES) return null;
+      return { buffer, mime };
+    } catch (error) {
+      console.log(`[demo-images] huggingface image error: ${error instanceof Error ? error.message : error}`);
+      if (attempt === 0) await sleep(4000);
+    }
+  }
+  return null;
+}
+
 // Free no-key Pollinations classic endpoint: ONE image per 45 seconds per IP.
 // When rate-limited it answers 402 with a Retry-After header; we wait for that
 // slot and retry, so a few images finish in about 1-2 minutes.
@@ -391,8 +440,9 @@ async function generatePollinationsImage(prompt: string): Promise<{ buffer: Buff
 
 // Generates preview images with AI when the research found too few real photos.
 // Tries Gemini first (when GEMINI_API_KEY is set and the image model is usable),
-// then the free no-key Pollinations image service. Requests run one by one
-// because the free image service allows one image per 45 seconds.
+// then Hugging Face Inference Providers (when HF_TOKEN is set), then the free
+// no-key Pollinations image service. Requests run one by one because the free
+// image service allows one image per 45 seconds.
 export async function generateAiImages(
   input: { category?: string; city?: string; country?: string },
   limit: number
@@ -406,7 +456,10 @@ export async function generateAiImages(
   const images: DemoImage[] = [];
   for (let index = 0; index < prompts.length; index += 1) {
     const prompt = prompts[index]!;
-    const file = (await generateGeminiImage(prompt)) || (await generatePollinationsImage(prompt));
+    const file =
+      (await generateGeminiImage(prompt)) ||
+      (await generateHuggingFaceImage(prompt)) ||
+      (await generatePollinationsImage(prompt));
     if (!file) continue;
     images.push({
       dataUri: `data:${file.mime};base64,${file.buffer.toString("base64")}`,
