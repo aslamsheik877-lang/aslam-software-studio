@@ -15,6 +15,8 @@ import { startFreelancerSync } from "./freelancer.js";
 import { getAiBudgetStatus, setAiBudgetDatabase } from "./ai-budget.js";
 import { huntLocalBusinesses, MAP_CATEGORIES } from "./maps-hunt.js";
 import { startAutoLeadHunt } from "./lead-hunt-auto.js";
+import { startDemoFollowUps } from "./follow-up.js";
+import { runOwnerActions } from "./owner-actions.js";
 import { ensureWhatsAppWabaSubscribed, handleWhatsAppWebhook, verifyWhatsAppSignature, whatsAppVerifyToken } from "./whatsapp-chat.js";
 import { getTokenExpiryStatus, startTokenExpiryWatch } from "./token-expiry.js";
 import { createRazorpayPaymentLink, handleRazorpayWebhook, isRazorpayConfigured, verifyRazorpayWebhook } from "./payments.js";
@@ -1973,6 +1975,13 @@ export async function startApi(): Promise<void> {
       if (count > 0) console.log(`[demo] upgraded ${count} lead demo(s) to premium templates`);
     });
   }, 25_000).unref();
+  // Demo follow-up reminders: if a sent demo gets no reply, nudge the customer
+  // (email + WhatsApp) once or twice.
+  startDemoFollowUps(database);
+  // Owner-approved one-time actions queued in owner-actions.ts (run once each).
+  setTimeout(() => {
+    void runOwnerActions(database);
+  }, 45_000).unref();
   const shutdown = async () => {
     server.close();
     await database.$disconnect();

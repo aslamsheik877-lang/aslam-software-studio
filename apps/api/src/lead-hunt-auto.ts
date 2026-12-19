@@ -8,8 +8,10 @@
 //  - Fixed area + categories come from env (default Riyadh, Saudi Arabia + all 6).
 //  - Finds ONE lead per run, with a phone or email collected, and prepares its
 //    free template demo, so the owner wakes up to a lead that is ready to review.
-//  - One active lead at a time: while an auto-found lead has no final product
-//    delivered (DemoWorkspace.deliveredAt is null), the next hunt is skipped.
+//  - One active lead at a time: while an auto-found lead still waits for the
+//    owner to review and send its demo (no "sent to customer" audit event and no
+//    final product delivered yet), the next hunt is skipped. Once the demo is
+//    sent, the pipeline moves on, so a lead that never replies does not block it.
 
 import type { DatabaseClient } from "@aslam-studio/database";
 import { countLeadsToday, leadDailyLimit } from "./ai-budget.js";
@@ -71,19 +73,55 @@ export interface AutoLeadHuntResult {
   leadId?: string;
   leadName?: string;
   demoUrl?: string;
+  leadScore?: number;
+  leadReasons?: string[];
+}
+
+const SENT_AUDIT_ACTION = "demo_workspace.sent_to_customer";
+
+// Enquiry ids whose demo has already been sent to the customer (attempt recorded
+// by the admin "send demo" action or by an owner-approved action).
+export async function sentEnquiryIds(database: DatabaseClient): Promise<Set<string>> {
+  try {
+    const events = await database.auditEvent.findMany({
+      where: { action: SENT_AUDIT_ACTION },
+      orderBy: { createdAt: "desc" },
+      take: 300,
+      select: { metadata: true }
+    });
+    const ids = new Set<string>();
+    for (const event of events) {
+      const meta = event.metadata as { enquiryId?: unknown } | null;
+      if (meta && typeof meta.enquiryId === "string" && meta.enquiryId) ids.add(meta.enquiryId);
+    }
+    return ids;
+  } catch (error) {
+    console.error("[lead-hunt-auto] sent-lead lookup failed:", error instanceof Error ? error.message : error);
+    return new Set();
+  }
+}
+
+// Pure selection rule: the first open lead (newest first) whose demo is not sent
+// yet. Exported for tests.
+export function pickOpenLead<T extends { id: string }>(openLeads: T[], sentIds: Set<string>): T | null {
+  return openLeads.find((lead) => !sentIds.has(lead.id)) ?? null;
 }
 
 async function findOpenAutoLead(
   database: DatabaseClient
 ): Promise<{ id: string; name: string } | null> {
-  return database.customerEnquiry.findFirst({
+  const openLeads = await database.customerEnquiry.findMany({
     where: {
       source: { startsWith: AUTO_LEAD_SOURCE_PREFIX },
       demoWorkspaces: { none: { deliveredAt: { not: null } } }
     },
     orderBy: { createdAt: "desc" },
+    take: 25,
     select: { id: true, name: true }
   });
+  if (!openLeads.length) return null;
+  const sent = await sentEnquiryIds(database);
+  return pickOpenLead(openLeads, sent);
 }
 
 export async function runAutoLeadHunt(
@@ -92,12 +130,12 @@ export async function runAutoLeadHunt(
 ): Promise<AutoLeadHuntResult> {
   const config = autoLeadHuntConfig();
 
-  // One active lead at a time: do not hunt again until the last auto lead
-  // has received its final product.
+  // One active lead at a time: do not hunt again until the last auto lead's
+  // demo is sent to the customer (or its final product is delivered).
   const openLead = await findOpenAutoLead(database);
   if (openLead) {
-    console.log(`[lead-hunt-auto] skipped: lead "${openLead.name}" (${openLead.id}) is not delivered yet`);
-    return { ran: false, reason: "active_lead_undelivered", leadId: openLead.id, leadName: openLead.name };
+    console.log(`[lead-hunt-auto] skipped: lead "${openLead.name}" (${openLead.id}) is waiting for owner review / demo send`);
+    return { ran: false, reason: "active_lead_not_sent", leadId: openLead.id, leadName: openLead.name };
   }
 
   const leadLimit = leadDailyLimit();
@@ -182,9 +220,18 @@ export async function runAutoLeadHunt(
 
   console.log(
     `[lead-hunt-auto] created lead "${created.name}" (${created.category}) id=${created.id} ` +
-    `phone=${created.phone || "-"} email=${created.email || "-"} area="${config.area}"`
+    `phone=${created.phone || "-"} email=${created.email || "-"} score=${created.score ?? "-"} area="${config.area}" ` +
+    `why=[${(created.reasons ?? []).join("; ")}]`
   );
-  return { ran: true, reason: "lead_created", leadId: created.id, leadName: created.name, ...(demoUrl ? { demoUrl } : {}) };
+  return {
+    ran: true,
+    reason: "lead_created",
+    leadId: created.id,
+    leadName: created.name,
+    ...(created.score !== undefined ? { leadScore: created.score } : {}),
+    ...(created.reasons ? { leadReasons: created.reasons } : {}),
+    ...(demoUrl ? { demoUrl } : {})
+  };
 }
 
 export async function autoLeadHuntTick(database: DatabaseClient, now: Date = new Date()): Promise<void> {

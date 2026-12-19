@@ -6,6 +6,7 @@
 // Respects LEAD_DAILY_LIMIT: no more than the daily cap of auto-found leads.
 
 import { randomUUID } from "node:crypto";
+import { resolveMx } from "node:dns/promises";
 import type { DatabaseClient } from "@aslam-studio/database";
 import { countLeadsToday, leadDailyLimit } from "./ai-budget.js";
 
@@ -61,17 +62,141 @@ interface OverpassElement {
   type: string;
   id: number;
   tags?: Record<string, string>;
+  // Present with "out meta": last time this business was edited on the map.
+  timestamp?: string;
 }
 
 export interface MapHuntResult {
   area: string;
   resolvedArea: string;
   found: number;
-  created: Array<{ id: string; name: string; category: string; phone: string | null; email: string | null; source: string }>;
+  created: Array<{
+    id: string; name: string; category: string; phone: string | null; email: string | null; source: string;
+    score?: number; reasons?: string[];
+  }>;
   skipped: number;
   limitReached: boolean;
   leadsToday: number;
   leadLimit: number;
+}
+
+// A website link that is only a social page or map listing: the business still
+// has no real website.
+const SOCIAL_ONLY_HOSTS = /(facebook\.com|fb\.com|instagram\.com|linktr\.ee|wa\.me|whatsapp\.com|tiktok\.com|twitter\.com|x\.com|snapchat\.com|youtube\.com|google\.com\/maps|maps\.app\.goo\.gl|business\.site|wixsite\.com)/i;
+
+export function isSocialOnlyWebsite(website: string): boolean {
+  const value = website.trim().toLowerCase();
+  if (!value) return false;
+  return SOCIAL_ONLY_HOSTS.test(value);
+}
+
+// True for a mobile number (WhatsApp possible), false for a landline.
+// Covers Saudi Arabia, UAE, Pakistan, India and a generic fallback.
+export function isMobilePhone(phone: string): boolean {
+  const digits = phone.replace(/\D/g, "");
+  if (!digits) return false;
+  if (digits.startsWith("966")) return /^9665\d{8}$/.test(digits);
+  if (digits.startsWith("971")) return /^9715\d{8}$/.test(digits);
+  if (digits.startsWith("92")) return /^923\d{9}$/.test(digits);
+  if (digits.startsWith("91")) return /^91[6-9]\d{9}$/.test(digits);
+  if (/^0?5\d{8}$/.test(digits)) return true; // Saudi local 05xxxxxxxx
+  if (/^0?[6-9]\d{9}$/.test(digits)) return true; // India local
+  return digits.length >= 11;
+}
+
+// Days since the business was last edited on OpenStreetMap (null when unknown).
+export function leadFreshnessDays(timestamp: string | null | undefined, now: Date = new Date()): number | null {
+  if (!timestamp) return null;
+  const time = Date.parse(timestamp);
+  if (!Number.isFinite(time)) return null;
+  const days = Math.floor((now.getTime() - time) / 86_400_000);
+  return days < 0 ? 0 : days;
+}
+
+export interface LeadScoreInput {
+  website?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  timestamp?: string | null;
+  openingHours?: boolean;
+  now?: Date;
+}
+
+export interface LeadScore {
+  score: number;
+  reasons: string[];
+}
+
+// Picks the best lead for the studio: a business that clearly NEEDS a website and
+// is likely to REPLY.
+//  - Need: no website (+10), only a social page (+7), website to upgrade (+1).
+//  - Reply: email (+6), mobile number for WhatsApp (+5), landline only (+1).
+//  - Latest: recently updated map entry (up to +4).
+//  - Active: opening hours listed (+1).
+export function scoreLeadCandidate(input: LeadScoreInput): LeadScore {
+  let score = 0;
+  const reasons: string[] = [];
+  const website = (input.website || "").trim();
+  if (!website) {
+    score += 10;
+    reasons.push("no website yet (clearly needs one)");
+  } else if (isSocialOnlyWebsite(website)) {
+    score += 7;
+    reasons.push("only a social page, no real website");
+  } else {
+    score += 1;
+    reasons.push("has a website (website upgrade)");
+  }
+  if (input.email) {
+    score += 6;
+    reasons.push("email listed");
+  }
+  if (input.phone) {
+    if (isMobilePhone(input.phone)) {
+      score += 5;
+      reasons.push("mobile number (WhatsApp possible)");
+    } else {
+      score += 1;
+      reasons.push("landline only");
+    }
+  }
+  const age = leadFreshnessDays(input.timestamp, input.now);
+  if (age !== null) {
+    if (age <= 180) {
+      score += 4;
+      reasons.push(`recently updated on the map (${age} days ago)`);
+    } else if (age <= 365) {
+      score += 3;
+      reasons.push(`updated on the map (${age} days ago)`);
+    } else if (age <= 730) {
+      score += 1;
+      reasons.push(`updated on the map (${age} days ago)`);
+    }
+  }
+  if (input.openingHours) {
+    score += 1;
+    reasons.push("opening hours listed (active business)");
+  }
+  return { score, reasons };
+}
+
+// Email domain must exist (MX record). Free mail domains are accepted directly.
+// Unknown DNS errors do not block the lead.
+async function emailDomainAcceptsMail(email: string): Promise<boolean> {
+  const domain = email.split("@")[1]?.trim().toLowerCase();
+  if (!domain) return false;
+  if (["gmail.com", "yahoo.com", "hotmail.com", "outlook.com", "icloud.com"].includes(domain)) return true;
+  try {
+    const records = await Promise.race([
+      resolveMx(domain),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("mx timeout")), 4000))
+    ]);
+    return Array.isArray(records) && records.length > 0;
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException)?.code;
+    if (code === "ENOTFOUND" || code === "ENODATA") return false;
+    return true;
+  }
 }
 
 function detectCategory(tags: Record<string, string>): string {
@@ -138,7 +263,7 @@ async function fetchNearby(lat: number, lon: number, categories: string[], radiu
     }
   }
   if (!parts.length) return [];
-  const query = `[out:json][timeout:25];\n(\n${parts.join("\n")}\n);\nout tags center 600;`;
+  const query = `[out:json][timeout:25];\n(\n${parts.join("\n")}\n);\nout meta center 600;`;
   let lastError = "koi server jawab nahi diya";
   for (const { endpoint, waitMs } of OVERPASS_ATTEMPTS) {
     if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
@@ -225,7 +350,27 @@ export async function huntLocalBusinesses(
     leadLimit
   };
 
+  // Collect every contactable candidate first, then rank them. The daily hunt
+  // wants the lead that most clearly NEEDS a website and is most likely to REPLY
+  // (mobile number / email, recently updated map entry, active business).
+  interface Candidate {
+    element: OverpassElement;
+    name: string;
+    source: string;
+    category: string;
+    config: CategoryConfig;
+    phone: string | null;
+    email: string | null;
+    website: string;
+    address: string;
+    timestamp: string | null;
+    score: number;
+    reasons: string[];
+  }
+
   const seenNames = new Set<string>();
+  const seenSources = new Set<string>();
+  const candidates: Candidate[] = [];
   for (const element of elements) {
     const tags = element.tags || {};
     const name = (tags.name || "").trim().slice(0, 120);
@@ -233,7 +378,16 @@ export async function huntLocalBusinesses(
       result.skipped += 1;
       continue;
     }
+    const nameKey = name.toLowerCase();
+    if (seenNames.has(nameKey)) {
+      result.skipped += 1;
+      continue;
+    }
     const source = `${sourcePrefix}${element.type}/${element.id}`;
+    if (seenSources.has(source)) {
+      result.skipped += 1;
+      continue;
+    }
     // Same business already imported by any hunt (manual or auto)?
     const existing = await database.customerEnquiry.findFirst({
       where: { source: { endsWith: `:${element.type}/${element.id}` } },
@@ -243,19 +397,9 @@ export async function huntLocalBusinesses(
       result.skipped += 1;
       continue;
     }
-    const nameKey = name.toLowerCase();
-    if (seenNames.has(nameKey)) {
-      result.skipped += 1;
-      continue;
-    }
-    if (leadsToday >= leadLimit || createdThisRun >= runCap) {
-      result.limitReached = true;
-      break;
-    }
-
     const category = detectCategory(tags);
     const config = MAP_CATEGORIES[category] || MAP_CATEGORIES.store!;
-    const phone = cleanPhone(tags.phone || tags["contact:phone"] || tags["contact:mobile"]);
+    const phone = cleanPhone(tags.phone || tags["contact:phone"] || tags["contact:mobile"] || tags["contact:mobile:phone"]);
     const email = cleanEmail(tags.email || tags["contact:email"]);
     if (input.requireContact && !phone && !email) {
       result.skipped += 1;
@@ -264,11 +408,50 @@ export async function huntLocalBusinesses(
     const website = (tags.website || tags["contact:website"] || "").trim().slice(0, 200);
     const address = [tags["addr:housenumber"], tags["addr:street"], tags["addr:suburb"], tags["addr:city"], tags["addr:postcode"]]
       .filter(Boolean).join(", ").slice(0, 240);
+    const timestamp = typeof element.timestamp === "string" && element.timestamp ? element.timestamp : null;
+    const { score, reasons } = scoreLeadCandidate({
+      website,
+      phone,
+      email,
+      timestamp,
+      openingHours: Boolean(tags.opening_hours)
+    });
+    seenNames.add(nameKey);
+    seenSources.add(source);
+    candidates.push({ element, name, source, category, config, phone, email, website, address, timestamp, score, reasons });
+  }
 
+  // Best lead first; for equal scores the most recently updated entry wins.
+  candidates.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return (Date.parse(b.timestamp || "") || 0) - (Date.parse(a.timestamp || "") || 0);
+  });
+
+  for (const candidate of candidates) {
+    if (leadsToday >= leadLimit || createdThisRun >= runCap) {
+      result.limitReached = true;
+      break;
+    }
+    let { phone, email } = candidate;
+    // Email-only lead: check the email domain really accepts mail, otherwise the
+    // lead will never reply. No phone and a dead email domain -> skip it.
+    if (email && !phone) {
+      const acceptsMail = await emailDomainAcceptsMail(email);
+      if (!acceptsMail) {
+        if (!phone) {
+          result.skipped += 1;
+          continue;
+        }
+        email = null;
+      }
+    }
+    const { name, source, category, config, website, address, timestamp, score, reasons } = candidate;
     const requirements = [
       `Local ${config.label} business "${name}" found via Maps hunt near ${located.displayName}.`,
       address ? `Address: ${address}.` : "",
       `Phone: ${phone || "not listed"} | Email: ${email || "not listed"} | Website: ${website || "none"}.`,
+      timestamp ? `Map entry last updated: ${timestamp.slice(0, 10)}.` : "",
+      `Why this lead: ${reasons.join("; ")} (lead score ${score}).`,
       `Lead source: Maps hunt (owner searched "${area}").`,
       `Opportunity: build a ${config.pitch}.`
     ].filter(Boolean).join("\n").slice(0, 5000);
@@ -294,7 +477,7 @@ export async function huntLocalBusinesses(
           action: "customer_enquiry.map_lead_imported",
           entityType: "customer_enquiry",
           entityId: created.id,
-          metadata: { source, name, category, area, resolvedArea: located.displayName }
+          metadata: { source, name, category, area, resolvedArea: located.displayName, score, reasons, lastUpdated: timestamp }
         }
       });
       await tx.outboxEvent.create({
@@ -309,10 +492,9 @@ export async function huntLocalBusinesses(
       return created;
     });
 
-    seenNames.add(nameKey);
     leadsToday += 1;
     createdThisRun += 1;
-    result.created.push({ id: record.id, name, category, phone, email, source });
+    result.created.push({ id: record.id, name, category, phone, email, source, score, reasons });
     result.leadsToday = leadsToday;
   }
 

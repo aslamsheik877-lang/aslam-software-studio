@@ -145,8 +145,15 @@ export interface DemoSendResult {
   whatsapp: ChannelResult;
 }
 
-export async function sendDemoReadyNotification(ctx: DemoReadyContext, channels: NotifyChannels = {}): Promise<DemoSendResult> {
+export type DemoNotificationVariant = "ready" | "followup";
+
+export async function sendDemoReadyNotification(
+  ctx: DemoReadyContext,
+  channels: NotifyChannels = {},
+  variant: DemoNotificationVariant = "ready"
+): Promise<DemoSendResult> {
   const { enquiry, demoName, previewUrl } = ctx;
+  const isFollowUp = variant === "followup";
   const wantEmail = channels.email !== false;
   const wantWhatsapp = channels.whatsapp !== false;
   const result: DemoSendResult = {
@@ -166,13 +173,20 @@ export async function sendDemoReadyNotification(ctx: DemoReadyContext, channels:
   } else if (wantEmail && !toEmail) {
     result.email = { status: "skipped", detail: "No customer email" };
   } else if (wantEmail && toEmail) {
-    const subject = `Your live demo is ready — ${enquiry.projectType}`;
-    const text =
-      `Hi ${enquiry.name},\n\n` +
-      `Good news — your live demo (${demoName}) is ready to view:\n\n` +
-      `${previewUrl}\n\n` +
-      `Open the link on your phone or computer and try it out. Reply to this email with your feedback and the team will follow up.\n\n` +
-      `Best regards,\nASLAM Software Studio`;
+    const subject = isFollowUp
+      ? `Quick check-in: your free demo website is ready — ${enquiry.name}`
+      : `Your free demo website is ready — ${enquiry.name}`;
+    const text = isFollowUp
+      ? `Hi ${enquiry.name},\n\n` +
+        `Just checking in — did you get a chance to open the free demo website we prepared for you?\n\n` +
+        `${previewUrl}\n\n` +
+        `Tell us what you think. We can change the text, photos, colours or prices — just reply to this email.\n\n` +
+        `Best regards,\nASLAM Software Studio`
+      : `Hi ${enquiry.name},\n\n` +
+        `We prepared a free live demo website for you (${demoName}). Open it here:\n\n` +
+        `${previewUrl}\n\n` +
+        `Open the link on your phone or computer and try it out. Reply to this email with your feedback and the team will follow up.\n\n` +
+        `Best regards,\nASLAM Software Studio`;
     tasks.push(
       (async () => {
         try {
@@ -207,9 +221,10 @@ export async function sendDemoReadyNotification(ctx: DemoReadyContext, channels:
   } else if (wantWhatsapp && !waTo) {
     result.whatsapp = { status: "skipped", detail: "No customer phone" };
   } else if (wantWhatsapp && waTo && waToken && waPhoneId) {
-    const waBody =
-      `Hi ${enquiry.name}, your live demo (${demoName}) is ready: ${previewUrl} ` +
-      `Open it and reply with your feedback. - ASLAM Software Studio`;
+    const waBody = isFollowUp
+      ? `Hi ${enquiry.name}, just checking in — did you open the free demo website we prepared for you? ${previewUrl} Tell us what you think, we can change anything. - ASLAM Software Studio`
+      : `Hi ${enquiry.name}, we prepared a free live demo website for you (${demoName}): ${previewUrl} ` +
+        `Open it and reply with your feedback. - ASLAM Software Studio`;
     const apiVersion = (process.env.WHATSAPP_API_VERSION || "v20.0").trim();
     tasks.push(
       (async () => {
