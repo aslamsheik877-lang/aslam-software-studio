@@ -114,6 +114,8 @@ async function geocode(area: string): Promise<{ lat: number; lon: number; displa
 // not a fake "0 businesses found" result.
 const OVERPASS_MAIN = "https://overpass-api.de/api/interpreter";
 const OVERPASS_MIRRORS = [
+  "https://overpass.openstreetmap.fr/api/interpreter",
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
   "https://overpass.kumi.systems/api/interpreter",
   "https://overpass.private.coffee/api/interpreter"
 ];
@@ -136,7 +138,7 @@ async function fetchNearby(lat: number, lon: number, categories: string[], radiu
     }
   }
   if (!parts.length) return [];
-  const query = `[out:json][timeout:25];\n(\n${parts.join("\n")}\n);\nout tags center 60;`;
+  const query = `[out:json][timeout:25];\n(\n${parts.join("\n")}\n);\nout tags center 600;`;
   let lastError = "koi server jawab nahi diya";
   for (const { endpoint, waitMs } of OVERPASS_ATTEMPTS) {
     if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));

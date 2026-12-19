@@ -172,6 +172,10 @@ export async function autoLeadHuntTick(database: DatabaseClient, now: Date = new
     return;
   }
 
+  // If no contactable business was found, do NOT mark the day done: a later
+  // tick retries, so the owner still gets a lead before waking up.
+  if (result.reason === "no_contactable_business") return;
+
   try {
     await database.auditEvent.create({
       data: {
