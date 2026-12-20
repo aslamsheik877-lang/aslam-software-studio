@@ -20,7 +20,8 @@ RUN npm ci --include=dev
 
 # Copy the source and build the database package and API.
 COPY . .
-RUN DATABASE_URL="${DATABASE_URL:-postgresql://build:build@localhost:5432/build}" npm run db:generate --workspace @aslam-studio/database \
+RUN npm install --include=dev --no-audit --no-fund \
+  && DATABASE_URL="${DATABASE_URL:-postgresql://build:build@localhost:5432/build}" npm run db:generate --workspace @aslam-studio/database \
   && npm run build --workspace @aslam-studio/database \
   && npm run build --workspace @aslam-studio/api
 
