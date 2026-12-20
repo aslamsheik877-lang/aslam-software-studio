@@ -140,11 +140,11 @@ interface FreelancerRawProject {
 
 // Parses the public Freelancer.com projects payload. Closed projects are dropped.
 export function parseFreelancerProjects(payload: unknown): PlatformProject[] {
-  const result = (payload as { result?: { projects?: unknown; project?: unknown } } | null)?.result;
+  const result = (payload as { result?: { projects?: unknown; id?: unknown } } | null)?.result;
   const list = Array.isArray(result?.projects)
     ? result!.projects!
-    : result?.project && typeof result.project === "object"
-      ? [result.project]
+    : result && typeof result === "object" && result.id !== undefined
+      ? [result]
       : [];
   const out: PlatformProject[] = [];
   for (const item of list as FreelancerRawProject[]) {
