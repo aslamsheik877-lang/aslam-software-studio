@@ -74,6 +74,9 @@ function project(overrides: Partial<PlatformProject> = {}): PlatformProject {
     clientName: null,
     bidCount: 2,
     currency: "USD",
+    budgetMin: 150,
+    budgetMax: 300,
+    budgetType: "fixed",
     ...overrides
   };
 }
@@ -87,6 +90,9 @@ test("parseFreelancerProjects: keeps active projects, drops closed, builds url a
   assert.equal(parsed[0]?.budget, "USD 150 - 300 (fixed)");
   assert.equal(parsed[0]?.bidCount, 2);
   assert.equal(parsed[0]?.currency, "USD");
+  assert.equal(parsed[0]?.budgetMin, 150);
+  assert.equal(parsed[0]?.budgetMax, 300);
+  assert.equal(parsed[0]?.budgetType, "fixed");
   assert.equal(parsed[0]?.postedAt, "2026-12-19T00:00:00.000Z");
   assert.ok(!parsed.some((p) => p.id === "103"));
 });

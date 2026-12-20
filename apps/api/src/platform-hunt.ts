@@ -55,6 +55,10 @@ export interface PlatformProject {
   bidCount: number | null;
   // Currency code of the project budget (used for the auto-bid amount).
   currency: string | null;
+  // Numeric budget limits and type ("fixed" | "hourly") for a valid low bid.
+  budgetMin: number | null;
+  budgetMax: number | null;
+  budgetType: string | null;
 }
 
 export interface PlatformLeadScore {
@@ -198,6 +202,10 @@ export function parseFreelancerProjects(payload: unknown): PlatformProject[] {
     const bidCount = typeof bidCountRaw === "number" && Number.isFinite(bidCountRaw) && bidCountRaw >= 0
       ? Math.floor(bidCountRaw)
       : null;
+    const toAmount = (v: unknown): number | null =>
+      typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
+    const budgetMin = toAmount(item?.budget?.minimum) ?? toAmount(item?.budget?.maximum);
+    const budgetMax = toAmount(item?.budget?.maximum) ?? budgetMin;
     out.push({
       platform: "FREELANCER",
       id,
@@ -213,7 +221,10 @@ export function parseFreelancerProjects(payload: unknown): PlatformProject[] {
       postedAt: unixToIso(item?.submitdate) || unixToIso(item?.time_updated),
       clientName: null,
       bidCount,
-      currency: cleanText(item?.currency?.code, 8) || null
+      currency: cleanText(item?.currency?.code, 8) || null,
+      budgetMin,
+      budgetMax,
+      budgetType: cleanText(item?.type, 20).toLowerCase() || null
     });
   }
   return out;
@@ -258,7 +269,10 @@ export function parsePeoplePerHourHtml(html: string): PlatformProject[] {
       postedAt: posted,
       clientName: clientMatch ? cleanText(decodeJsonString(clientMatch[1]!), 80) || null : null,
       bidCount: null,
-      currency: currency || null
+      currency: currency || null,
+      budgetMin: currency && Number.isFinite(budgetValue) && budgetValue > 0 ? budgetValue : null,
+      budgetMax: currency && Number.isFinite(budgetValue) && budgetValue > 0 ? budgetValue : null,
+      budgetType: null
     });
   }
   return out;
@@ -712,6 +726,8 @@ export async function huntPlatformLeads(
           title: project.title,
           currency: project.currency,
           bidCount: project.bidCount,
+          budgetMin: project.budgetMin,
+          budgetType: project.budgetType,
           checklistUrl: checklistUrl || null,
           message: outreachMessage
         });

@@ -322,8 +322,20 @@ export interface FreelancerAutoBidInput {
   title: string;
   currency: string | null;
   bidCount: number | null;
+  budgetMin?: number | null;
+  budgetType?: string | null;
   checklistUrl: string | null;
   message: string;
+}
+
+// Freelancer blocks bids on high hourly projects until the account is verified.
+function needsVerifiedForBid(currency: string | null, budgetMin: number | null, budgetType: string | null): boolean {
+  if (budgetType !== "hourly" || budgetMin === null) return false;
+  const code = (currency || "USD").toUpperCase();
+  if (["USD", "EUR", "GBP", "CAD", "AUD"].includes(code)) return budgetMin >= 50;
+  if (code === "INR") return budgetMin >= 4000;
+  if (code === "AED" || code === "SAR") return budgetMin >= 200;
+  return budgetMin >= 50;
 }
 
 export interface FreelancerAutoBidResult {
@@ -365,10 +377,16 @@ export async function placeFreelancerAutoBid(
       return { status: "skipped", detail: "daily_limit" };
     }
 
+    if (needsVerifiedForBid(input.currency, input.budgetMin ?? null, input.budgetType ?? null)) {
+      console.log(`[freelancer] auto-bid skipped for project ${input.projectId}: verification needed for this high hourly budget`);
+      return { status: "skipped", detail: "verified_required" };
+    }
+
     const bidderId = await freelancerBidderId(token);
     if (!bidderId) return { status: "failed", detail: "bidder id not found" };
     const currency = (input.currency || "USD").toUpperCase();
-    const amount = autoBidAmountFor(currency);
+    // Low bid, but never below the project's own minimum (the API rejects that).
+    const amount = Math.max(autoBidAmountFor(currency), input.budgetMin ?? 0);
     const period = autoBidPeriodDays();
     const res = await fetch(`${API_BASE}/projects/0.1/bids/`, {
       method: "POST",
