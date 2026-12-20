@@ -140,8 +140,12 @@ interface FreelancerRawProject {
 
 // Parses the public Freelancer.com projects payload. Closed projects are dropped.
 export function parseFreelancerProjects(payload: unknown): PlatformProject[] {
-  const result = (payload as { result?: { projects?: unknown } } | null)?.result;
-  const list = Array.isArray(result?.projects) ? result!.projects! : [];
+  const result = (payload as { result?: { projects?: unknown; project?: unknown } } | null)?.result;
+  const list = Array.isArray(result?.projects)
+    ? result!.projects!
+    : result?.project && typeof result.project === "object"
+      ? [result.project]
+      : [];
   const out: PlatformProject[] = [];
   for (const item of list as FreelancerRawProject[]) {
     const id = item?.id !== undefined && item?.id !== null ? String(item.id) : "";
@@ -307,7 +311,7 @@ async function fetchFreelancerProjects(queries: string[]): Promise<{ projects: P
     try {
       const url =
         `${FREELANCER_API}?limit=25&query=${encodeURIComponent(query)}` +
-        "&full_description=true&job_details=true&sort_field=time_updated&reverse_sort=true";
+        "&full_description=true&job_details=true&sort=latest";
       const res = await fetch(url, {
         headers: { "user-agent": BROWSER_UA, accept: "application/json" },
         signal: AbortSignal.timeout(15_000)
@@ -325,6 +329,24 @@ async function fetchFreelancerProjects(queries: string[]): Promise<{ projects: P
     }
   }
   return { projects: [...all.values()], ...(all.size ? {} : { error: lastError || "no projects" }) };
+}
+
+// Fetches one Freelancer project by id (used when the owner picks a project).
+async function fetchFreelancerProjectById(id: string): Promise<{ projects: PlatformProject[]; error?: string }> {
+  try {
+    const res = await fetch(
+      `https://www.freelancer.com/api/projects/0.1/projects/${encodeURIComponent(id)}/?full_description=true&job_details=true`,
+      {
+        headers: { "user-agent": BROWSER_UA, accept: "application/json" },
+        signal: AbortSignal.timeout(15_000)
+      }
+    );
+    if (!res.ok) return { projects: [], error: `HTTP ${res.status}` };
+    const payload = (await res.json()) as unknown;
+    return { projects: parseFreelancerProjects(payload) };
+  } catch (error) {
+    return { projects: [], error: error instanceof Error ? error.message : "network error" };
+  }
 }
 
 async function fetchPeoplePerHourProjects(): Promise<{ projects: PlatformProject[]; error?: string }> {
@@ -391,6 +413,8 @@ export function buildPlatformOutreach(input: PlatformOutreachInput): PlatformOut
 export interface PlatformHuntOptions {
   maxLeads?: number;
   now?: Date;
+  // When set, only this one online project is checked (owner picked it).
+  target?: { platform: PlatformName; id: string };
 }
 
 export interface PlatformHuntResult {
@@ -460,10 +484,15 @@ export async function huntPlatformLeads(
     return result;
   }
 
-  const [freelancer, peopleperhour] = await Promise.all([
-    fetchFreelancerProjects(freelancerQueries()),
-    fetchPeoplePerHourProjects()
-  ]);
+  const target = options.target;
+  const [freelancer, peopleperhour] = target
+    ? [
+        target.platform === "FREELANCER"
+          ? await fetchFreelancerProjectById(target.id)
+          : { projects: [] as PlatformProject[] },
+        { projects: [] as PlatformProject[] }
+      ]
+    : await Promise.all([fetchFreelancerProjects(freelancerQueries()), fetchPeoplePerHourProjects()]);
   result.sources.push({
     platform: "FREELANCER",
     fetched: freelancer.projects.length,
@@ -480,6 +509,7 @@ export async function huntPlatformLeads(
 
   const candidates: Array<{ project: PlatformProject; score: number; reasons: string[]; features: string[] }> = [];
   for (const project of projects) {
+    if (target && (project.platform !== target.platform || project.id !== target.id)) continue;
     const scored = scorePlatformProject(project, now, maxAgeDays);
     if (!scored.keep) {
       result.skipped += 1;

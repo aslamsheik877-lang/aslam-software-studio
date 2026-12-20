@@ -2049,8 +2049,19 @@ export function createApiServer(database: DatabaseClient) {
         const body = await readJson(request);
         const requested = Number(body.maxLeads);
         const maxLeads = Number.isFinite(requested) ? Math.min(5, Math.max(1, Math.floor(requested))) : 1;
+        // Optional: owner picked one exact Freelancer project id.
+        const projectId = typeof body.projectId === "string" || typeof body.projectId === "number"
+          ? String(body.projectId).trim()
+          : "";
+        if (projectId && !/^\d{3,15}$/.test(projectId)) {
+          send(response, 400, { error: "projectId must be a Freelancer project number." });
+          return;
+        }
         try {
-          const result = await huntPlatformLeads(database, { maxLeads });
+          const result = await huntPlatformLeads(database, {
+            maxLeads,
+            ...(projectId ? { target: { platform: "FREELANCER" as const, id: projectId } } : {})
+          });
           send(response, 200, result);
         } catch (error) {
           send(response, 400, { error: error instanceof Error ? error.message : "Platform lead hunt failed." });
