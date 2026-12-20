@@ -32,12 +32,14 @@ const PLATFORM_LABEL: Record<PlatformName, string> = {
 };
 
 export const DEFAULT_FREELANCER_QUERIES = [
+  "website",
   "landing page",
+  "web design",
+  "web developer",
   "business website",
   "website design",
-  "booking website",
-  "restaurant website",
-  "salon website"
+  "portfolio",
+  "booking website"
 ];
 
 export interface PlatformProject {
@@ -73,7 +75,7 @@ const PAID_TOOL_RE =
 
 // Not our easy static-website service.
 const NOT_EASY_RE =
-  /\b(seo|ppc|google ads|backlinks?|lead generation|lead gen|social media management|content writing|website content|blog writing|copywriting|video editing|video editor|logo design|banner design|3d model\w*|figma|ui\/ux|saas|chatbot|ai agent|ai website|business automation|automation|claude|chatgpt|openai|artifact|machine learning|tensorflow|scraping|scraper|blockchain|crypto|nft|casino|gambling|betting|data entry|transcri\w*|virtual assistant|sales partner|internship|unpaid|full[- ]time|per year|salary|clone|cloning)\b/i;
+  /\b(seo|ppc|google ads|and ads|\bads\b|backlinks?|lead generation|lead gen|generate (?:\w+ )?leads|website leads|sales partner|sales closer|appointment setter|commission[- ]only|social media management|content writing|website content|content edit\w*|edit konten|konten\w*|blog writing|copywriting|copy writing|website copy|video editing|video editor|logo design|banner design|3d model\w*|figma|ui\/ux|coreldraw|amazon seller|catalogue operator|data analysis|saas|chatbot|ai agent|ai website|business automation|automation|claude|chatgpt|openai|artifact|machine learning|tensorflow|scraping|scraper|data extraction|data entry|translat\w*|terjemahan|transcri\w*|virtual assistant|internship|unpaid|full[- ]time|per year|salary|clone|cloning)\b/i;
 
 function envInt(name: string, fallback: number, min: number, max: number): number {
   const raw = process.env[name]?.trim() ? Number(process.env[name]) : NaN;
@@ -90,20 +92,23 @@ export function platformHuntMaxAgeDays(): number {
   return envInt("PLATFORM_HUNT_MAX_AGE_DAYS", 14, 1, 60);
 }
 
-// Fast-response window: only fresh projects (default 24 hours old or newer).
+// Fast-response window: only fresh projects (default 48 hours old or newer).
 export function platformHuntMaxAgeHours(): number {
   if (process.env.PLATFORM_HUNT_MAX_AGE_HOURS?.trim()) {
-    return envInt("PLATFORM_HUNT_MAX_AGE_HOURS", 24, 1, 24 * 60);
+    return envInt("PLATFORM_HUNT_MAX_AGE_HOURS", 48, 1, 24 * 60);
   }
   if (process.env.PLATFORM_HUNT_MAX_AGE_DAYS?.trim()) {
     return platformHuntMaxAgeDays() * 24;
   }
-  return 24;
+  return 48;
 }
 
-// Only low-competition projects (default: fewer than 20 bids).
+// Low-competition cap. Live data: easy website projects on Freelancer usually
+// have 25-150 bids within hours, so default 100 keeps leads coming; the
+// quietest + freshest project is always picked first. PLATFORM_HUNT_MAX_BIDS
+// can lower it (for example 20).
 export function platformHuntMaxBids(): number {
-  return envInt("PLATFORM_HUNT_MAX_BIDS", 20, 0, 500);
+  return envInt("PLATFORM_HUNT_MAX_BIDS", 100, 0, 500);
 }
 
 // Free sample demo shown in the first bid message.
@@ -375,7 +380,7 @@ async function fetchFreelancerProjects(queries: string[]): Promise<{ projects: P
   for (const query of queries) {
     try {
       const url =
-        `${FREELANCER_API}?limit=25&query=${encodeURIComponent(query)}` +
+        `${FREELANCER_API}?limit=100&query=${encodeURIComponent(query)}` +
         "&full_description=true&job_details=true&sort=latest";
       const res = await fetch(url, {
         headers: { "user-agent": BROWSER_UA, accept: "application/json" },
