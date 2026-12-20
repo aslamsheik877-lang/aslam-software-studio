@@ -1144,9 +1144,10 @@
       const btn = $("#platformHuntBtn");
       if (btn) { btn.disabled = true; btn.textContent = "Dhoondh raha hoon…"; }
       try {
-        const res = await api("/admin/lead-hunt/platform", { method: "POST", body: { maxLeads: 3 } });
+        const res = await api("/admin/lead-hunt/platform", { method: "POST", body: { maxLeads: 1 } });
         ui.platform = { result: res, error: "" };
-        toast(`${(res.created || []).length} naye online leads aaye.`);
+        const n = (res.created || []).length;
+        toast(n === 1 ? "1 naya online lead aaya." : n ? `${n} naye online leads aaye.` : "Koi naya easy project nahi mila.");
         await Promise.all([loadEnquiries(), loadActivity(), loadAiBudget()]);
       } catch (error) {
         const message = error.message || "Online lead hunt fail hua.";

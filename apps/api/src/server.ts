@@ -2048,7 +2048,7 @@ export function createApiServer(database: DatabaseClient) {
         }
         const body = await readJson(request);
         const requested = Number(body.maxLeads);
-        const maxLeads = Number.isFinite(requested) ? Math.min(5, Math.max(1, Math.floor(requested))) : 3;
+        const maxLeads = Number.isFinite(requested) ? Math.min(5, Math.max(1, Math.floor(requested))) : 1;
         try {
           const result = await huntPlatformLeads(database, { maxLeads });
           send(response, 200, result);

@@ -442,7 +442,7 @@ export async function huntPlatformLeads(
   const now = options.now ?? new Date();
   const leadLimit = leadDailyLimit();
   let leadsToday = await countLeadsToday(now);
-  const runCap = Math.min(5, Math.max(1, options.maxLeads ?? 3));
+  const runCap = Math.min(5, Math.max(1, options.maxLeads ?? 1));
   const maxAgeDays = platformHuntMaxAgeDays();
   const result: PlatformHuntResult = {
     found: 0,
