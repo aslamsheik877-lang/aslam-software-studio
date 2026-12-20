@@ -17,6 +17,7 @@ import { randomUUID } from "node:crypto";
 import type { DatabaseClient } from "@aslam-studio/database";
 import { countLeadsToday, leadDailyLimit } from "./ai-budget.js";
 import { ensureChecklistLink } from "./client-checklist.js";
+import { placeFreelancerAutoBid } from "./freelancer.js";
 import { BROWSER_UA } from "./web-search.js";
 
 export const PLATFORM_SOURCE_PREFIX = "PLATFORM:";
@@ -48,6 +49,10 @@ export interface PlatformProject {
   budget: string | null;
   postedAt: string | null;
   clientName: string | null;
+  // Freelancer: number of bids already placed (null when the platform hides it).
+  bidCount: number | null;
+  // Currency code of the project budget (used for the auto-bid amount).
+  currency: string | null;
 }
 
 export interface PlatformLeadScore {
@@ -83,6 +88,32 @@ export function platformHuntEnabled(): boolean {
 
 export function platformHuntMaxAgeDays(): number {
   return envInt("PLATFORM_HUNT_MAX_AGE_DAYS", 14, 1, 60);
+}
+
+// Fast-response window: only fresh projects (default 24 hours old or newer).
+export function platformHuntMaxAgeHours(): number {
+  if (process.env.PLATFORM_HUNT_MAX_AGE_HOURS?.trim()) {
+    return envInt("PLATFORM_HUNT_MAX_AGE_HOURS", 24, 1, 24 * 60);
+  }
+  if (process.env.PLATFORM_HUNT_MAX_AGE_DAYS?.trim()) {
+    return platformHuntMaxAgeDays() * 24;
+  }
+  return 24;
+}
+
+// Only low-competition projects (default: fewer than 20 bids).
+export function platformHuntMaxBids(): number {
+  return envInt("PLATFORM_HUNT_MAX_BIDS", 20, 0, 500);
+}
+
+// Free sample demo shown in the first bid message.
+export function platformSampleDemoUrl(): string {
+  const raw = process.env.PLATFORM_SAMPLE_DEMO_URL?.trim();
+  if (raw && /^https?:\/\//i.test(raw)) return raw;
+  const base = (process.env.PUBLIC_BASE_URL || process.env.APP_URL || "https://aslam-software-studio-production.up.railway.app")
+    .trim()
+    .replace(/\/+$/, "");
+  return `${base}/demos/cafe`;
 }
 
 export function freelancerQueries(): string[] {
@@ -134,6 +165,7 @@ interface FreelancerRawProject {
   seo_url?: string;
   currency?: { code?: string };
   budget?: { minimum?: number | null; maximum?: number | null };
+  bid_stats?: { bid_count?: number | null };
   time_updated?: number;
   submitdate?: number;
 }
@@ -157,6 +189,10 @@ export function parseFreelancerProjects(payload: unknown): PlatformProject[] {
       ? `https://www.freelancer.com/projects/${seo}${/\.html?$/i.test(seo) ? "" : ".html"}`
       : `https://www.freelancer.com/projects/${id}`;
     const description = cleanText(item?.description || item?.preview_description, 4000);
+    const bidCountRaw = item?.bid_stats?.bid_count;
+    const bidCount = typeof bidCountRaw === "number" && Number.isFinite(bidCountRaw) && bidCountRaw >= 0
+      ? Math.floor(bidCountRaw)
+      : null;
     out.push({
       platform: "FREELANCER",
       id,
@@ -169,8 +205,10 @@ export function parseFreelancerProjects(payload: unknown): PlatformProject[] {
         item?.budget?.maximum,
         cleanText(item?.type, 20) || null
       ),
-      postedAt: unixToIso(item?.time_updated) || unixToIso(item?.submitdate),
-      clientName: null
+      postedAt: unixToIso(item?.submitdate) || unixToIso(item?.time_updated),
+      clientName: null,
+      bidCount,
+      currency: cleanText(item?.currency?.code, 8) || null
     });
   }
   return out;
@@ -213,7 +251,9 @@ export function parsePeoplePerHourHtml(html: string): PlatformProject[] {
       url,
       budget: currency && Number.isFinite(budgetValue) && budgetValue > 0 ? `${currency} ${budgetValue}` : null,
       postedAt: posted,
-      clientName: clientMatch ? cleanText(decodeJsonString(clientMatch[1]!), 80) || null : null
+      clientName: clientMatch ? cleanText(decodeJsonString(clientMatch[1]!), 80) || null : null,
+      bidCount: null,
+      currency: currency || null
     });
   }
   return out;
@@ -233,10 +273,12 @@ function featuresFor(text: string): string[] {
 }
 
 // Decides if a project is an easy, no-paid-tool website lead and scores it.
+// Fast-response rules: fresh projects only, few bids only, newest + quietest first.
 export function scorePlatformProject(
   project: PlatformProject,
   now: Date = new Date(),
-  maxAgeDays: number = platformHuntMaxAgeDays()
+  maxAgeHours: number = platformHuntMaxAgeHours(),
+  maxBids: number | null = platformHuntMaxBids()
 ): PlatformLeadScore {
   const title = (project.title || "").trim();
   const description = (project.description || "").trim();
@@ -248,11 +290,17 @@ export function scorePlatformProject(
   if (PAID_TOOL_RE.test(text)) return skip("needs a paid tool / paid platform");
   if (!WEBSITE_RE.test(title)) return skip("title is not about a website");
 
+  // Too much competition: the client already has many offers.
+  if (maxBids !== null && project.bidCount !== null && project.bidCount > maxBids) {
+    return skip(`too many bids (${project.bidCount} > ${maxBids})`);
+  }
+
+  let ageHours: number | null = null;
   if (project.postedAt) {
     const posted = Date.parse(project.postedAt);
     if (Number.isFinite(posted)) {
-      const ageDays = Math.floor((now.getTime() - posted) / 86_400_000);
-      if (ageDays > maxAgeDays) return skip(`older than ${maxAgeDays} days`);
+      ageHours = Math.max(0, (now.getTime() - posted) / 3_600_000);
+      if (ageHours > maxAgeHours) return skip(`older than ${maxAgeHours} hour(s)`);
     }
   }
 
@@ -287,17 +335,34 @@ export function scorePlatformProject(
     score += 3;
     reasons.push(`budget listed (${project.budget})`);
   }
-  if (project.postedAt) {
-    const posted = Date.parse(project.postedAt);
-    if (Number.isFinite(posted)) {
-      const ageDays = Math.max(0, Math.floor((now.getTime() - posted) / 86_400_000));
-      if (ageDays <= 7) {
-        score += 10;
-        reasons.push(`posted ${ageDays === 0 ? "today" : `${ageDays} day(s) ago`}`);
-      } else {
-        score += 5;
-        reasons.push(`posted ${ageDays} days ago`);
-      }
+  if (project.bidCount !== null) {
+    if (project.bidCount <= 3) {
+      score += 12;
+      reasons.push(`only ${project.bidCount} bid(s)`);
+    } else if (project.bidCount <= 8) {
+      score += 9;
+      reasons.push(`${project.bidCount} bids`);
+    } else if (project.bidCount <= 15) {
+      score += 5;
+      reasons.push(`${project.bidCount} bids`);
+    } else {
+      score += 2;
+      reasons.push(`${project.bidCount} bids`);
+    }
+  }
+  if (ageHours !== null) {
+    if (ageHours <= 1) {
+      score += 15;
+      reasons.push("posted less than 1 hour ago");
+    } else if (ageHours <= 6) {
+      score += 10;
+      reasons.push("posted in the last 6 hours");
+    } else if (ageHours <= 24) {
+      score += 6;
+      reasons.push("posted today");
+    } else {
+      score += 2;
+      reasons.push(`posted ${Math.floor(ageHours / 24)} day(s) ago`);
     }
   }
 
@@ -369,6 +434,7 @@ export interface PlatformOutreachInput {
   url: string;
   budget: string | null;
   checklistUrl: string;
+  sampleDemoUrl?: string;
 }
 
 export interface PlatformOutreach {
@@ -377,17 +443,18 @@ export interface PlatformOutreach {
   planText: string;
 }
 
-// First message for an online project: send the checklist, NOT the demo.
-// Reply happens from the studio's free account on the platform. No bids or
-// credits are bought.
+// First message for an online project: short, checklist link first, free demo
+// sample second. The demo itself is built only after the checklist is filled.
+// Reply happens from the studio's free account on the platform.
 export function buildPlatformOutreach(input: PlatformOutreachInput): PlatformOutreach {
   const label = PLATFORM_LABEL[input.platform];
   const shortTitle = input.title.trim().slice(0, 80) || "your website project";
+  const sampleUrl = input.sampleDemoUrl || platformSampleDemoUrl();
   const message =
-    `Hi, I saw your project "${shortTitle}" on ${label}. ` +
-    `We can make a clean, fast, mobile-friendly website for you (landing page, WhatsApp button, booking form or menu). ` +
-    `Before we start, please fill this short checklist (2 minutes): ${input.checklistUrl}\n` +
-    `It helps us use your real business details, prices and photos. The demo is free, no obligation. Thank you!`;
+    `Hi, 2-minute checklist for your "${shortTitle}" website: ${input.checklistUrl}\n` +
+    `Free demo sample: ${sampleUrl}\n` +
+    `I can deliver the full website in 2 days — clean, fast, mobile-friendly.\n` +
+    `The first demo is free, no obligation. — ASLAM Software Studio`;
   const channel =
     `Reply on ${label} from your free account (do not buy bids, credits or connectors). ` +
     `Send the message below to the project chat/bid box, then wait for the client to fill the checklist.`;
@@ -396,6 +463,7 @@ export function buildPlatformOutreach(input: PlatformOutreachInput): PlatformOut
     `Project: ${shortTitle} (${label}) | Budget: ${input.budget || "not listed"}`,
     `Project link: ${input.url}`,
     `Checklist link: ${input.checklistUrl}`,
+    `Demo sample: ${sampleUrl}`,
     "",
     `1) Which channel first: ${channel}`,
     "",
@@ -406,6 +474,7 @@ export function buildPlatformOutreach(input: PlatformOutreachInput): PlatformOut
     "The demo website is built automatically from the checklist and uploaded photos.",
     "For Freelancer leads the demo link is sent to the project chat automatically (when the chat exists).",
     "The owner gets email alerts on checklist submit and when the demo is ready/sent.",
+    "On Freelancer the studio bot also places the bid with this short message right away (low competition projects only).",
     "If the client does not fill the checklist within the wait hours, the next daily lead hunt can continue."
   ].join("\n");
   return { channel, message, planText: planText.slice(0, 4900) };
@@ -468,7 +537,11 @@ export async function huntPlatformLeads(
   const leadLimit = leadDailyLimit();
   let leadsToday = await countLeadsToday(now);
   const runCap = Math.min(5, Math.max(1, options.maxLeads ?? 1));
-  const maxAgeDays = platformHuntMaxAgeDays();
+  const target = options.target;
+  const maxAgeHours = platformHuntMaxAgeHours();
+  // An owner-picked project (target) is always checked; the bid-count filter
+  // applies only to automatic hunts.
+  const maxBids = target ? null : platformHuntMaxBids();
   const result: PlatformHuntResult = {
     found: 0,
     matched: 0,
@@ -485,7 +558,6 @@ export async function huntPlatformLeads(
     return result;
   }
 
-  const target = options.target;
   const [freelancer, peopleperhour] = target
     ? [
         target.platform === "FREELANCER"
@@ -511,7 +583,7 @@ export async function huntPlatformLeads(
   const candidates: Array<{ project: PlatformProject; score: number; reasons: string[]; features: string[] }> = [];
   for (const project of projects) {
     if (target && (project.platform !== target.platform || project.id !== target.id)) continue;
-    const scored = scorePlatformProject(project, now, maxAgeDays);
+    const scored = scorePlatformProject(project, now, maxAgeHours, maxBids);
     if (!scored.keep) {
       result.skipped += 1;
       continue;
@@ -598,6 +670,7 @@ export async function huntPlatformLeads(
     });
 
     let checklistUrl: string | undefined;
+    let outreachMessage = "";
     try {
       const link = await ensureChecklistLink(database, record.id);
       checklistUrl = link.url;
@@ -608,6 +681,7 @@ export async function huntPlatformLeads(
         budget: project.budget,
         checklistUrl: link.url
       });
+      outreachMessage = outreach.message;
       const owner = await database.user.findFirst({
         where: { status: "ACTIVE" },
         orderBy: { createdAt: "asc" },
@@ -621,6 +695,24 @@ export async function huntPlatformLeads(
       await savePlatformOutreachNote(database, record.id, link.url, project.platform);
     } catch (error) {
       console.error("[platform-hunt] checklist link failed:", error instanceof Error ? error.message : error);
+    }
+
+    // Fast response: on Freelancer, place the bid with the short message right
+    // away (checklist + demo sample), before other freelancers reply.
+    if (project.platform === "FREELANCER" && outreachMessage) {
+      try {
+        await placeFreelancerAutoBid(database, {
+          enquiryId: record.id,
+          projectId: project.id,
+          title: project.title,
+          currency: project.currency,
+          bidCount: project.bidCount,
+          checklistUrl: checklistUrl || null,
+          message: outreachMessage
+        });
+      } catch (error) {
+        console.error("[platform-hunt] auto-bid failed:", error instanceof Error ? error.message : error);
+      }
     }
 
     leadsToday += 1;

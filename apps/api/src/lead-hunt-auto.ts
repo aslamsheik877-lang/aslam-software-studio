@@ -14,6 +14,7 @@
 //    for owner review / send, the next hunt is skipped. Once the demo is sent (or
 //    the checklist wait expires), the pipeline moves on.
 
+import { randomUUID } from "node:crypto";
 import type { DatabaseClient } from "@aslam-studio/database";
 import { countLeadsToday, leadDailyLimit } from "./ai-budget.js";
 import { ensureChecklistLink, isChecklistStillWaiting, saveChecklistOutreachPlan, demoImagesFromChecklist } from "./client-checklist.js";
@@ -161,14 +162,6 @@ export async function runAutoLeadHunt(
 ): Promise<AutoLeadHuntResult> {
   const config = autoLeadHuntConfig();
 
-  // One active lead at a time: do not hunt again until the last auto lead's
-  // demo is sent to the customer (or its final product is delivered).
-  const openLead = await findOpenAutoLead(database, now);
-  if (openLead) {
-    console.log(`[lead-hunt-auto] skipped: lead "${openLead.name}" (${openLead.id}) is waiting for owner review / demo send`);
-    return { ran: false, reason: "active_lead_not_sent", leadId: openLead.id, leadName: openLead.name };
-  }
-
   const leadLimit = leadDailyLimit();
   const leadsToday = await countLeadsToday(now);
   if (leadsToday >= leadLimit) {
@@ -201,6 +194,15 @@ export async function runAutoLeadHunt(
       console.log("[lead-hunt-auto] no easy online platform project found");
       return { ran: true, reason: "no_contactable_business" };
     }
+  }
+
+  // One active Maps lead at a time: do not hunt Maps again until the last auto
+  // lead's demo is sent (or its final product is delivered). Platform leads are
+  // different: they are contacted with a bid right away, so they do not block.
+  const openLead = await findOpenAutoLead(database, now);
+  if (openLead) {
+    console.log(`[lead-hunt-auto] skipped: lead "${openLead.name}" (${openLead.id}) is waiting for owner review / demo send`);
+    return { ran: false, reason: "active_lead_not_sent", leadId: openLead.id, leadName: openLead.name };
   }
 
   const hunt = await huntLocalBusinesses(database, {
@@ -596,13 +598,17 @@ export async function autoLeadHuntTick(database: DatabaseClient, now: Date = new
   const config = autoLeadHuntConfig();
   if (!isHuntTimeReached(now, config.hourUtc, config.minuteUtc)) return;
 
-  // One auto run per UTC day (survives restarts; stored as an audit event).
+  // Platform hunt (fast mode): runs on every tick, so fresh low-competition
+  // projects are caught within minutes. Maps hunt: one auto run per UTC day.
+  const platformMode = config.source !== "maps" && platformHuntEnabled();
   const dayKey = utcDateKey(now);
-  const done = await database.auditEvent.findFirst({
-    where: { action: DAILY_AUDIT_ACTION, entityId: dayKey },
-    select: { id: true }
-  });
-  if (done) return;
+  if (!platformMode) {
+    const done = await database.auditEvent.findFirst({
+      where: { action: DAILY_AUDIT_ACTION, entityId: dayKey },
+      select: { id: true }
+    });
+    if (done) return;
+  }
 
   let result: AutoLeadHuntResult | null = null;
   try {
@@ -617,13 +623,15 @@ export async function autoLeadHuntTick(database: DatabaseClient, now: Date = new
   // tick retries, so the owner still gets a lead before waking up.
   if (result.reason === "no_contactable_business") return;
 
+  const platformLeadCreated = result.reason === "platform_lead_checklist_pending";
   try {
     await database.auditEvent.create({
       data: {
         actorType: "SYSTEM",
         action: DAILY_AUDIT_ACTION,
         entityType: "auto_lead_hunt",
-        entityId: dayKey,
+        // Platform leads run many times a day, so each run gets its own key.
+        entityId: platformLeadCreated ? `${dayKey}:${randomUUID()}` : dayKey,
         metadata: { ...result, area: config.area, categories: config.categories }
       }
     });
@@ -638,7 +646,7 @@ export function startAutoLeadHunt(database: DatabaseClient): void {
     return;
   }
   const config = autoLeadHuntConfig();
-  const intervalMs = Math.max(60_000, Number(process.env.LEAD_HUNT_CHECK_INTERVAL_MS || String(10 * 60 * 1000)) || 600_000);
+  const intervalMs = Math.max(60_000, Number(process.env.LEAD_HUNT_CHECK_INTERVAL_MS || String(3 * 60 * 1000)) || 180_000);
   let running = false;
   const tick = () => {
     if (running) return;
@@ -653,7 +661,7 @@ export function startAutoLeadHunt(database: DatabaseClient): void {
       }
     })();
   };
-  setTimeout(tick, 30_000).unref();
+  setTimeout(tick, 15_000).unref();
   setInterval(tick, intervalMs).unref();
   console.log(
     `[lead-hunt-auto] scheduled daily at ${String(config.hourUtc).padStart(2, "0")}:${String(config.minuteUtc).padStart(2, "0")} UTC ` +

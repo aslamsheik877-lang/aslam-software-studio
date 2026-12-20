@@ -25,6 +25,8 @@ const freelancerPayload = {
         seo_url: "landing-page/Landing-page-for-my-bakery-101",
         currency: { code: "USD" },
         budget: { minimum: 150, maximum: 300 },
+        bid_stats: { bid_count: 2 },
+        submitdate: RECENT,
         time_updated: RECENT
       },
       {
@@ -57,7 +59,7 @@ const pphHtml = `<script>window.__DATA__={"4534860":{"attributes":{
 "proj_id":4534860,"title":"Business website for my salon","budget_bracket":3,"currency":"GBP","proj_status":3,
 "proj_desc":"Simple website with price list, gallery and booking form. WhatsApp button preferred.",
 "budget":275,"url":"https:\\u002F\\u002Fwww.peopleperhour.com\\u002Ffreelance-jobs\\u002Ftechnology-programming\\u002Fwebsite-development\\u002Fsalon-site-4534860",
-"posted_dt":"2026-12-18 04:42:27","client":{"public_name":"Fayza N."}
+"posted_dt":"2026-12-19 20:00:00","client":{"public_name":"Fayza N."}
 }}}</script>`;
 
 function project(overrides: Partial<PlatformProject> = {}): PlatformProject {
@@ -70,6 +72,8 @@ function project(overrides: Partial<PlatformProject> = {}): PlatformProject {
     budget: "USD 150 - 300 (fixed)",
     postedAt: "2026-12-19T00:00:00.000Z",
     clientName: null,
+    bidCount: 2,
+    currency: "USD",
     ...overrides
   };
 }
@@ -81,6 +85,8 @@ test("parseFreelancerProjects: keeps active projects, drops closed, builds url a
   assert.equal(parsed[0]?.title, "Landing page for my bakery");
   assert.equal(parsed[0]?.url, "https://www.freelancer.com/projects/landing-page/Landing-page-for-my-bakery-101.html");
   assert.equal(parsed[0]?.budget, "USD 150 - 300 (fixed)");
+  assert.equal(parsed[0]?.bidCount, 2);
+  assert.equal(parsed[0]?.currency, "USD");
   assert.equal(parsed[0]?.postedAt, "2026-12-19T00:00:00.000Z");
   assert.ok(!parsed.some((p) => p.id === "103"));
 });
@@ -98,11 +104,11 @@ test("parsePeoplePerHourHtml: reads embedded project json, escaped url and poste
     "https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/salon-site-4534860"
   );
   assert.match(parsed[0]?.description || "", /booking form/);
-  assert.equal(parsed[0]?.postedAt, "2026-12-18T04:42:27.000Z");
+  assert.equal(parsed[0]?.postedAt, "2026-12-19T20:00:00.000Z");
 });
 
 test("scorePlatformProject: keeps an easy landing page, pick simple features", () => {
-  const scored = scorePlatformProject(project(), NOW, 14);
+  const scored = scorePlatformProject(project(), NOW, 24, 20);
   assert.equal(scored.keep, true);
   assert.ok(scored.score >= 40);
   assert.ok(scored.reasons.some((r) => r.includes("landing page")));
@@ -126,8 +132,21 @@ test("scorePlatformProject: skips projects that need paid tools or a paid platfo
 
 test("scorePlatformProject: skips projects older than the max age", () => {
   const old = project({ postedAt: "2026-11-20T00:00:00.000Z" });
-  assert.equal(scorePlatformProject(old, NOW, 14).keep, false);
-  assert.equal(scorePlatformProject(old, NOW, 45).keep, true);
+  assert.equal(scorePlatformProject(old, NOW, 24).keep, false);
+  assert.equal(scorePlatformProject(old, NOW, 45 * 24).keep, true);
+});
+
+test("scorePlatformProject: skips projects with too many bids, keeps quiet fresh ones", () => {
+  const busy = project({ bidCount: 25 });
+  const skipped = scorePlatformProject(busy, NOW, 24, 20);
+  assert.equal(skipped.keep, false);
+  assert.match(skipped.skipReason || "", /too many bids/);
+  assert.equal(scorePlatformProject(project({ bidCount: 19 }), NOW, 24, 20).keep, true);
+  assert.equal(scorePlatformProject(project({ bidCount: 0 }), NOW, 24, 20).keep, true);
+  // Fresh low-bid project scores higher than an older, busier one.
+  const fresh = scorePlatformProject(project({ bidCount: 1, postedAt: "2026-12-19T23:30:00.000Z" }), NOW, 24, 20);
+  const older = scorePlatformProject(project({ bidCount: 15, postedAt: "2026-12-19T01:00:00.000Z" }), NOW, 24, 20);
+  assert.ok(fresh.score > older.score);
 });
 
 test("buildPlatformOutreach: checklist-first message, free account, no paid bids", () => {
@@ -136,13 +155,17 @@ test("buildPlatformOutreach: checklist-first message, free account, no paid bids
     title: "Landing page for my bakery",
     url: "https://www.freelancer.com/projects/landing-page/test-1.html",
     budget: "USD 150 - 300 (fixed)",
-    checklistUrl: "https://example.test/checklist/abc"
+    checklistUrl: "https://example.test/checklist/abc",
+    sampleDemoUrl: "https://example.test/demos/cafe"
   });
   assert.match(outreach.message, /checklist/);
   assert.match(outreach.message, /https:\/\/example\.test\/checklist\/abc/);
+  assert.match(outreach.message, /https:\/\/example\.test\/demos\/cafe/);
+  assert.ok(outreach.message.split("\n").length <= 5);
   assert.match(outreach.channel, /free account/);
   assert.match(outreach.planText, /CHECKLIST FIRST/);
   assert.match(outreach.planText, /Freelancer\.com/);
+  assert.match(outreach.planText, /auto-bid|bid/i);
 });
 
 test("huntPlatformLeads: creates one lead with checklist link and platform outreach note", async (t) => {
@@ -161,6 +184,10 @@ test("huntPlatformLeads: creates one lead with checklist link and platform outre
     return new Response("not found", { status: 404, headers: { "content-type": "text/plain" } });
   }) as typeof fetch;
   t.after(() => { globalThis.fetch = originalFetch; });
+
+  const savedToken = process.env.FREELANCER_ACCESS_TOKEN;
+  delete process.env.FREELANCER_ACCESS_TOKEN;
+  t.after(() => { if (savedToken !== undefined) process.env.FREELANCER_ACCESS_TOKEN = savedToken; });
 
   const createdEnquiries: Array<Record<string, unknown>> = [];
   const messages: Array<Record<string, unknown>> = [];

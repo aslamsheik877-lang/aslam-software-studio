@@ -246,6 +246,221 @@ export interface FreelancerMessageResult {
   threadId?: number;
 }
 
+// ---- Fast-response auto-bid -------------------------------------------------
+// Places a low bid on a fresh, low-competition Freelancer project with the short
+// message (checklist link + demo sample) so the client sees our offer before
+// other freelancers. One bid per lead. Daily cap protects the free bid credits.
+
+export function freelancerAutoBidEnabled(): boolean {
+  const raw = (process.env.FREELANCER_AUTO_BID ?? "on").trim().toLowerCase();
+  return !["off", "0", "false", "no"].includes(raw);
+}
+
+export function freelancerAutoBidDailyLimit(): number {
+  const raw = process.env.FREELANCER_AUTO_BID_DAILY_LIMIT?.trim() ? Number(process.env.FREELANCER_AUTO_BID_DAILY_LIMIT) : NaN;
+  if (!Number.isFinite(raw)) return 10;
+  return Math.min(100, Math.max(0, Math.floor(raw)));
+}
+
+const AUTO_BID_DEFAULT_AMOUNT: Record<string, number> = {
+  USD: 20,
+  EUR: 20,
+  GBP: 20,
+  AUD: 30,
+  CAD: 30,
+  INR: 1500,
+  AED: 75,
+  SAR: 75,
+  PKR: 2000,
+  BDT: 1500,
+  NGN: 5000
+};
+
+// Low bid amount per currency. FREELANCER_AUTO_BID_AMOUNT overrides it.
+export function autoBidAmountFor(currency: string | null): number {
+  const raw = process.env.FREELANCER_AUTO_BID_AMOUNT?.trim() ? Number(process.env.FREELANCER_AUTO_BID_AMOUNT) : NaN;
+  if (Number.isFinite(raw) && raw > 0) return Math.round(raw * 100) / 100;
+  const code = (currency || "USD").toUpperCase();
+  return AUTO_BID_DEFAULT_AMOUNT[code] ?? 20;
+}
+
+function autoBidPeriodDays(): number {
+  const raw = process.env.FREELANCER_BID_PERIOD_DAYS?.trim() ? Number(process.env.FREELANCER_BID_PERIOD_DAYS) : NaN;
+  if (!Number.isFinite(raw)) return 2;
+  return Math.min(30, Math.max(1, Math.floor(raw)));
+}
+
+let cachedBidderId: number | null = null;
+
+async function freelancerBidderId(token: string): Promise<number | null> {
+  if (cachedBidderId) return cachedBidderId;
+  const fromEnv = Number(process.env.FREELANCER_BIDDER_ID);
+  if (Number.isFinite(fromEnv) && fromEnv > 0) {
+    cachedBidderId = fromEnv;
+    return cachedBidderId;
+  }
+  try {
+    const res = await fetch(`${API_BASE}/users/0.1/self/`, {
+      headers: { "Freelancer-OAuth-V1": token, "content-type": "application/json" }
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { result?: { id?: number } };
+    const id = Number(data.result?.id);
+    if (Number.isFinite(id) && id > 0) {
+      cachedBidderId = id;
+      return id;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export interface FreelancerAutoBidInput {
+  enquiryId: string;
+  projectId: string;
+  title: string;
+  currency: string | null;
+  bidCount: number | null;
+  checklistUrl: string | null;
+  message: string;
+}
+
+export interface FreelancerAutoBidResult {
+  status: "placed" | "skipped" | "failed" | "not_configured" | "disabled";
+  bidId?: number;
+  amount?: number;
+  currency?: string;
+  detail?: string;
+}
+
+export async function placeFreelancerAutoBid(
+  database: DatabaseClient,
+  input: FreelancerAutoBidInput
+): Promise<FreelancerAutoBidResult> {
+  if (!freelancerAutoBidEnabled()) return { status: "disabled" };
+  const token = process.env.FREELANCER_ACCESS_TOKEN?.trim();
+  if (!token) return { status: "not_configured", detail: "FREELANCER_ACCESS_TOKEN missing" };
+  const { sendOwnerAlert } = await import("./notifications.js");
+  const title = input.title.trim().slice(0, 80) || `project ${input.projectId}`;
+  try {
+    // One bid per lead.
+    const already = await database.auditEvent.findFirst({
+      where: { action: "freelancer_auto_bid.placed", entityType: "customer_enquiry", entityId: input.enquiryId },
+      select: { id: true }
+    });
+    if (already) return { status: "skipped", detail: "already_bid" };
+
+    // Daily cap: keep some free bid credits for the owner.
+    const limit = freelancerAutoBidDailyLimit();
+    const startOfDay = new Date();
+    startOfDay.setUTCHours(0, 0, 0, 0);
+    const usedToday = limit > 0
+      ? await database.auditEvent.count({
+          where: { action: "freelancer_auto_bid.placed", createdAt: { gte: startOfDay } }
+        })
+      : 0;
+    if (usedToday >= limit) {
+      console.log(`[freelancer] auto-bid skipped for project ${input.projectId}: daily cap reached (${usedToday}/${limit})`);
+      return { status: "skipped", detail: "daily_limit" };
+    }
+
+    const bidderId = await freelancerBidderId(token);
+    if (!bidderId) return { status: "failed", detail: "bidder id not found" };
+    const currency = (input.currency || "USD").toUpperCase();
+    const amount = autoBidAmountFor(currency);
+    const period = autoBidPeriodDays();
+    const res = await fetch(`${API_BASE}/projects/0.1/bids/`, {
+      method: "POST",
+      headers: { "Freelancer-OAuth-V1": token, "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({
+        project_id: Number(input.projectId),
+        bidder_id: bidderId,
+        amount,
+        period,
+        milestone_percentage: 100,
+        description: input.message.slice(0, 1500)
+      })
+    });
+    const body = await res.text().catch(() => "");
+    if (!res.ok) {
+      const detail = `HTTP ${res.status}: ${body.slice(0, 200)}`;
+      console.error(`[freelancer] auto-bid failed for project ${input.projectId}: ${detail}`);
+      await database.auditEvent.create({
+        data: {
+          actorType: "SYSTEM",
+          action: "freelancer_auto_bid.failed",
+          entityType: "customer_enquiry",
+          entityId: input.enquiryId,
+          metadata: { enquiryId: input.enquiryId, projectId: input.projectId, amount, currency, detail } as never
+        }
+      }).catch(() => undefined);
+      await sendOwnerAlert(
+        `Auto-bid nahi laga: ${title}`,
+        [
+          `Freelancer par auto-bid fail hua (${detail}).`,
+          "Ho sakta hai free bid credits khatam hon. Bid message admin panel se copy kar ke manually laga do.",
+          input.checklistUrl ? `Checklist: ${input.checklistUrl}` : "",
+          "",
+          input.message
+        ].filter(Boolean).join("\n")
+      );
+      return { status: "failed", detail };
+    }
+    let bidId: number | undefined;
+    try {
+      const data = JSON.parse(body) as { result?: { id?: number } };
+      if (typeof data.result?.id === "number") bidId = data.result.id;
+    } catch {
+      // ignore parse errors; the bid response shape can change
+    }
+
+    // If a project chat thread already exists, send the same short message there too.
+    let threadSend: FreelancerMessageResult | null = null;
+    try {
+      threadSend = await sendFreelancerProjectMessage(input.projectId, input.message);
+    } catch {
+      threadSend = null;
+    }
+
+    await database.auditEvent.create({
+      data: {
+        actorType: "SYSTEM",
+        action: "freelancer_auto_bid.placed",
+        entityType: "customer_enquiry",
+        entityId: input.enquiryId,
+        metadata: {
+          enquiryId: input.enquiryId,
+          projectId: input.projectId,
+          bidId: bidId ?? null,
+          amount,
+          currency,
+          period,
+          bidCount: input.bidCount,
+          threadSend: threadSend?.status || null
+        } as never
+      }
+    });
+    console.log(
+      `[freelancer] auto-bid placed: project=${input.projectId} bid=${bidId ?? "-"} amount=${amount} ${currency} period=${period}d thread=${threadSend?.status || "-"}`
+    );
+    await sendOwnerAlert(
+      `Auto-bid lag gaya: ${title}`,
+      [
+        `Freelancer par bid laga diya: ${amount} ${currency}, ${period} din. (Project par pehle ${input.bidCount ?? "?"} bids the.)`,
+        "Bid message me checklist link aur free demo sample dono hain, isliye client pehle hume dekhega.",
+        input.checklistUrl ? `Checklist: ${input.checklistUrl}` : "",
+        `Project: https://www.freelancer.com/projects/${input.projectId}`
+      ].filter(Boolean).join("\n")
+    );
+    return { status: "placed", ...(bidId !== undefined ? { bidId } : {}), amount, currency };
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "unknown error";
+    console.error(`[freelancer] auto-bid error for project ${input.projectId}:`, detail);
+    return { status: "failed", detail };
+  }
+}
+
 // Demo message sent to the client in the Freelancer project chat after the
 // checklist is filled. Built from the client's own checklist details.
 export function buildFreelancerDemoMessage(input: {
