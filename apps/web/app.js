@@ -21,7 +21,7 @@
     enquiries: [], quotations: [], users: [], roles: [], activity: [], tokenAlerts: [], aiBudget: null
   };
   const HUNT_CATEGORIES = ["cafe", "restaurant", "gym", "hotel", "store", "salon"];
-  const ui = { tab: "overview", search: "", filter: "ALL", loading: true, hunt: { area: "", cats: null, result: null, error: "" } };
+  const ui = { tab: "overview", search: "", filter: "ALL", loading: true, hunt: { area: "", cats: null, result: null, error: "" }, platform: { result: null, error: "" } };
 
   const $ = (sel) => document.querySelector(sel);
   const view = $("#view");
@@ -675,9 +675,22 @@
     <div style="margin-top:10px"><button class="ghost small" type="button" data-tab="enquiries">Enquiries tab me sab leads dekho</button></div>`;
   }
 
+  function platformHuntResultHtml(res) {
+    const created = res.created || [];
+    const platformName = (p) => (p === "PEOPLEPERHOUR" ? "PeoplePerHour" : "Freelancer.com");
+    return `<div class="notes">
+      <div class="note"><b>${res.found || 0} projects</b> mile, <b>${res.matched || 0} easy website projects</b> mile, <b>${created.length} naye leads</b> bane.${res.limitReached ? ` Aaj ki lead limit (${res.leadsToday}/${res.leadLimit}) puri ho gayi; kal aur leads aayenge.` : ""}</div>
+      ${created.length
+        ? created.map((c) => `<div class="note"><b>${esc(c.name)}</b> · ${esc(platformName(c.platform))}${c.budget ? ` · ${esc(c.budget)}` : ""} · score ${esc(String(c.score || 0))}</div>`).join("")
+        : `<div class="note">Abhi koi naya easy project nahi mila. Thodi der baad try karo.</div>`}
+    </div>
+    <div style="margin-top:10px"><button class="ghost small" type="button" data-tab="enquiries">Enquiries tab me sab leads dekho</button></div>`;
+  }
+
   function renderHunt() {
     const b = state.aiBudget;
     const h = ui.hunt;
+    const ph = ui.platform;
     const checkedCats = h.cats || ["cafe", "gym", "hotel", "store"];
     view.innerHTML = `
       <div class="grid two-col">
@@ -695,6 +708,10 @@
           </div>
           <div id="huntResult" ${(h.result || h.error) ? "" : "hidden"} style="margin-top:16px">${h.error ? `<div class="notes"><div class="note"><b>Hunt nahi hua:</b> ${esc(h.error)}</div></div>` : h.result ? huntResultHtml(h.result) : ""}</div>
           <p class="muted" style="margin-top:12px;font-size:12.5px">Area likho (jaise Indiranagar, Bengaluru) aur <b>Find local leads</b> dabao. Results isi panel me neeche dikhte hain, aur naye leads <b>Enquiries</b> tab me aa jaate hain. Har din sirf ${b ? b.leadLimit : 4} naye auto leads aate hain, taaki AI limit bachi rahe.</p>
+          <div class="panel-head" style="margin-top:22px"><h2>Online projects (free)</h2><span>Freelancer + PeoplePerHour — no token, no paid tool</span></div>
+          <p class="muted" style="font-size:12.5px">Sirf easy website projects: landing page, booking form, menu, catalogue, portfolio. Payment gateway, Shopify/WordPress hosting aur mobile app wale projects skip hote hain.</p>
+          <div><button class="ghost" id="platformHuntBtn" type="button">Find online leads</button></div>
+          <div id="platformHuntResult" ${(ph.result || ph.error) ? "" : "hidden"} style="margin-top:12px">${ph.error ? `<div class="notes"><div class="note"><b>Hunt nahi hua:</b> ${esc(ph.error)}</div></div>` : ph.result ? platformHuntResultHtml(ph.result) : ""}</div>
         </div>
         <div class="panel">
           <div class="panel-head"><h2>Aaj ka AI budget</h2><span>${b ? esc(b.date) : ""}</span></div>
@@ -1116,6 +1133,24 @@
       } catch (error) {
         const message = error.message || "Lead hunt fail hua.";
         ui.hunt = { area, cats, result: null, error: message };
+        toast(message, true);
+      }
+      render();
+      return;
+    }
+
+    if (event.target.closest("#platformHuntBtn")) {
+      ui.platform = { result: null, error: "" };
+      const btn = $("#platformHuntBtn");
+      if (btn) { btn.disabled = true; btn.textContent = "Dhoondh raha hoon…"; }
+      try {
+        const res = await api("/admin/lead-hunt/platform", { method: "POST", body: { maxLeads: 3 } });
+        ui.platform = { result: res, error: "" };
+        toast(`${(res.created || []).length} naye online leads aaye.`);
+        await Promise.all([loadEnquiries(), loadActivity(), loadAiBudget()]);
+      } catch (error) {
+        const message = error.message || "Online lead hunt fail hua.";
+        ui.platform = { result: null, error: message };
         toast(message, true);
       }
       render();

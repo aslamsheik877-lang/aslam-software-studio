@@ -14,6 +14,7 @@ import { buildProductZip, runFinalDelivery } from "./delivery.js";
 import { startFreelancerSync } from "./freelancer.js";
 import { getAiBudgetStatus, setAiBudgetDatabase } from "./ai-budget.js";
 import { huntLocalBusinesses, MAP_CATEGORIES } from "./maps-hunt.js";
+import { huntPlatformLeads } from "./platform-hunt.js";
 import { buildDemoAfterChecklist, startAutoLeadHunt } from "./lead-hunt-auto.js";
 import { buildChecklistOutreach, checklistSummaryText, ensureChecklistLink, saveChecklistOutreachPlan, submitChecklist, validateChecklistSubmission } from "./client-checklist.js";
 import { startDemoFollowUps } from "./follow-up.js";
@@ -2034,6 +2035,25 @@ export function createApiServer(database: DatabaseClient) {
           send(response, 200, result);
         } catch (error) {
           send(response, 400, { error: error instanceof Error ? error.message : "Lead hunt failed." });
+        }
+        return;
+      }
+
+      // Admin: find online platform leads (free public listings: Freelancer.com,
+      // PeoplePerHour). No token, no paid tool; easy static website projects only.
+      if (request.method === "POST" && url.pathname === "/admin/lead-hunt/platform") {
+        if (!requirePermission(auth, "customer-enquiry:manage")) {
+          send(response, 403, { error: "Insufficient permission." });
+          return;
+        }
+        const body = await readJson(request);
+        const requested = Number(body.maxLeads);
+        const maxLeads = Number.isFinite(requested) ? Math.min(5, Math.max(1, Math.floor(requested))) : 3;
+        try {
+          const result = await huntPlatformLeads(database, { maxLeads });
+          send(response, 200, result);
+        } catch (error) {
+          send(response, 400, { error: error instanceof Error ? error.message : "Platform lead hunt failed." });
         }
         return;
       }

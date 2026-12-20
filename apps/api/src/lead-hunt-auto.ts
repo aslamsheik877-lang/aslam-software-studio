@@ -20,6 +20,7 @@ import { ensureChecklistLink, isChecklistStillWaiting, saveChecklistOutreachPlan
 import { runAutoDemo, type DemoEnquiry } from "./demo.js";
 import { collectDemoImages, type DemoImage } from "./demo-images.js";
 import { huntLocalBusinesses, MAP_CATEGORIES } from "./maps-hunt.js";
+import { huntPlatformLeads, platformHuntEnabled, PLATFORM_SOURCE_PREFIX } from "./platform-hunt.js";
 import { detectCategory, detectCity, detectLocale, extractWebsite, researchLead, type LeadResearchBrief } from "./lead-research.js";
 import { researchCompetitors } from "./competitor-research.js";
 import { saveOutreachPlan } from "./outreach-plan.js";
@@ -39,12 +40,21 @@ export function autoLeadHuntEnabled(): boolean {
   return !["off", "0", "false", "no"].includes(raw);
 }
 
+export type LeadHuntSource = "auto" | "maps" | "platform";
+
+function leadHuntSource(): LeadHuntSource {
+  const raw = (process.env.LEAD_HUNT_SOURCE || "auto").trim().toLowerCase();
+  if (raw === "maps" || raw === "platform") return raw;
+  return "auto";
+}
+
 export function autoLeadHuntConfig(): {
   area: string;
   categories: string[];
   hourUtc: number;
   minuteUtc: number;
   radiusMeters: number;
+  source: LeadHuntSource;
 } {
   const area = (process.env.LEAD_HUNT_AREA || "Riyadh, Saudi Arabia").trim().slice(0, 120);
   const rawCategories = (process.env.LEAD_HUNT_CATEGORIES || ALL_CATEGORIES.join(","))
@@ -56,7 +66,8 @@ export function autoLeadHuntConfig(): {
     categories: rawCategories.length ? Array.from(new Set(rawCategories)) : ALL_CATEGORIES,
     hourUtc: envInt("LEAD_HUNT_HOUR_UTC", 5, 0, 23),
     minuteUtc: envInt("LEAD_HUNT_MINUTE_UTC", 0, 0, 59),
-    radiusMeters: envInt("LEAD_HUNT_RADIUS_METERS", 15000, 500, 30000)
+    radiusMeters: envInt("LEAD_HUNT_RADIUS_METERS", 15000, 500, 30000),
+    source: leadHuntSource()
   };
 }
 
@@ -117,7 +128,10 @@ async function findOpenAutoLead(
 ): Promise<{ id: string; name: string } | null> {
   const openLeads = await database.customerEnquiry.findMany({
     where: {
-      source: { startsWith: AUTO_LEAD_SOURCE_PREFIX },
+      OR: [
+        { source: { startsWith: AUTO_LEAD_SOURCE_PREFIX } },
+        { source: { startsWith: PLATFORM_SOURCE_PREFIX } }
+      ],
       demoWorkspaces: { none: { deliveredAt: { not: null } } }
     },
     orderBy: { createdAt: "desc" },
@@ -158,6 +172,33 @@ export async function runAutoLeadHunt(
   if (leadsToday >= leadLimit) {
     console.log(`[lead-hunt-auto] skipped: daily lead limit reached (${leadsToday}/${leadLimit})`);
     return { ran: false, reason: "daily_lead_limit" };
+  }
+
+  // Free online platforms first: real projects posted by people who already want
+  // a website (Freelancer.com + PeoplePerHour public listings). No token, no
+  // paid tool. Simple static website projects only (no payment gateway, no
+  // paid hosting). If nothing matches, fall back to the free Maps hunt.
+  if (config.source !== "maps" && platformHuntEnabled()) {
+    const platform = await huntPlatformLeads(database, { maxLeads: 1, now });
+    const platformLead = platform.created[0];
+    if (platformLead) {
+      console.log(
+        `[lead-hunt-auto] created platform lead "${platformLead.name}" (${platformLead.platform}) id=${platformLead.id} score=${platformLead.score}`
+      );
+      return {
+        ran: true,
+        reason: "platform_lead_checklist_pending",
+        leadId: platformLead.id,
+        leadName: platformLead.name,
+        ...(platformLead.checklistUrl ? { checklistUrl: platformLead.checklistUrl } : {}),
+        leadScore: platformLead.score,
+        leadReasons: platformLead.reasons
+      };
+    }
+    if (config.source === "platform") {
+      console.log("[lead-hunt-auto] no easy online platform project found");
+      return { ran: true, reason: "no_contactable_business" };
+    }
   }
 
   const hunt = await huntLocalBusinesses(database, {
@@ -481,6 +522,6 @@ export function startAutoLeadHunt(database: DatabaseClient): void {
   setInterval(tick, intervalMs).unref();
   console.log(
     `[lead-hunt-auto] scheduled daily at ${String(config.hourUtc).padStart(2, "0")}:${String(config.minuteUtc).padStart(2, "0")} UTC ` +
-    `for "${config.area}" [${config.categories.join(", ")}], one lead at a time`
+    `for "${config.area}" [${config.categories.join(", ")}], source=${config.source}, one lead at a time`
   );
 }
