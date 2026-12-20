@@ -240,6 +240,211 @@ export async function syncFreelancerProjects(database: DatabaseClient): Promise<
   }
 }
 
+export interface FreelancerMessageResult {
+  status: "sent" | "no_thread" | "failed" | "not_configured";
+  detail?: string;
+  threadId?: number;
+}
+
+// Demo message sent to the client in the Freelancer project chat after the
+// checklist is filled. Built from the client's own checklist details.
+export function buildFreelancerDemoMessage(input: {
+  previewUrl: string;
+  businessName?: string | null;
+  features?: string[];
+}): string {
+  const name = (input.businessName || "").trim().slice(0, 80);
+  const features = (input.features || [])
+    .map((f) => f.trim())
+    .filter(Boolean)
+    .slice(0, 6);
+  const lines = [
+    name
+      ? `Hi, thanks for filling the checklist for ${name}.`
+      : "Hi, thanks for filling the checklist.",
+    "",
+    "Your free demo website is ready. Open it on your phone or computer:",
+    input.previewUrl
+  ];
+  if (features.length) lines.push("", `It includes: ${features.join(", ")}.`);
+  lines.push(
+    "",
+    "Tell me what you think. I can change the text, photos, colours or prices. If you like it, we can start the full website.",
+    "- ASLAM Software Studio"
+  );
+  return lines.join("\n").slice(0, 4000);
+}
+
+async function findFreelancerProjectThreadId(token: string, projectId: string): Promise<number | null> {
+  try {
+    const res = await fetch(`${API_BASE}/messages/0.1/threads/?limit=100&offset=0&thread_details=true`, {
+      headers: { "Freelancer-OAuth-V1": token, "content-type": "application/json" }
+    });
+    if (!res.ok) return null;
+    type ThreadItem = {
+      id?: number;
+      context?: { type?: string; id?: number | string };
+      thread?: { id?: number; context?: { type?: string; id?: number | string } };
+    };
+    const data = (await res.json()) as { result?: { threads?: ThreadItem[] } };
+    const list: ThreadItem[] = Array.isArray(data.result?.threads) ? data.result!.threads! : [];
+    for (const item of list) {
+      const thread = item.thread || item;
+      if (thread.context?.type === "project" && String(thread.context.id) === projectId) {
+        const id = Number(thread.id ?? item.id);
+        if (Number.isFinite(id) && id > 0) return id;
+      }
+    }
+    return null;
+  } catch (error) {
+    console.error("[freelancer] thread lookup error:", error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
+// Sends a message to the client in the Freelancer project chat. A project chat
+// thread exists only after the client / bid chat starts; when it does not exist
+// yet the caller retries later.
+export async function sendFreelancerProjectMessage(
+  projectId: string,
+  message: string
+): Promise<FreelancerMessageResult> {
+  const token = process.env.FREELANCER_ACCESS_TOKEN?.trim();
+  if (!token) return { status: "not_configured", detail: "FREELANCER_ACCESS_TOKEN missing" };
+  const threadId = await findFreelancerProjectThreadId(token, projectId);
+  if (!threadId) return { status: "no_thread", detail: "Project chat thread not started yet" };
+  try {
+    const res = await fetch(`${API_BASE}/messages/0.1/threads/${threadId}/messages/`, {
+      method: "POST",
+      headers: { "Freelancer-OAuth-V1": token, "content-type": "application/x-www-form-urlencoded" },
+      body: `message=${encodeURIComponent(message)}`
+    });
+    const body = await res.text().catch(() => "");
+    if (!res.ok) {
+      console.error(`[freelancer] send message failed ${res.status}: ${body.slice(0, 200)}`);
+      return { status: "failed", threadId, detail: `HTTP ${res.status}: ${body.slice(0, 160)}` };
+    }
+    console.log(`[freelancer] demo message sent: project=${projectId} thread=${threadId}`);
+    return { status: "sent", threadId, detail: `thread ${threadId}` };
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "network error";
+    console.error("[freelancer] send message error:", detail);
+    return { status: "failed", threadId, detail };
+  }
+}
+
+async function sentDemoEnquiryIds(database: DatabaseClient): Promise<Set<string>> {
+  try {
+    const events = await database.auditEvent.findMany({
+      where: { action: "demo_workspace.sent_to_customer" },
+      orderBy: { createdAt: "desc" },
+      take: 300,
+      select: { metadata: true }
+    });
+    const ids = new Set<string>();
+    for (const event of events) {
+      const meta = event.metadata as { enquiryId?: unknown } | null;
+      if (meta && typeof meta.enquiryId === "string" && meta.enquiryId) ids.add(meta.enquiryId);
+    }
+    return ids;
+  } catch {
+    return new Set<string>();
+  }
+}
+
+// Retries demo delivery on Freelancer: for each checklist demo that is ready
+// but not sent yet, sends the demo link as soon as the project chat exists.
+export async function sendPendingFreelancerDemos(database: DatabaseClient, now: Date = new Date()): Promise<number> {
+  const token = process.env.FREELANCER_ACCESS_TOKEN?.trim();
+  if (!token) return 0;
+  const since = new Date(now.getTime() - 7 * 86_400_000);
+  const readyEvents = await database.auditEvent.findMany({
+    where: { action: "client_checklist.demo_ready", createdAt: { gte: since } },
+    orderBy: { createdAt: "desc" },
+    take: 40,
+    select: { entityId: true, metadata: true }
+  });
+  if (!readyEvents.length) return 0;
+  const sent = await sentDemoEnquiryIds(database);
+  let sentCount = 0;
+  for (const event of readyEvents) {
+    const enquiryId = event.entityId;
+    const meta = (event.metadata || {}) as { previewUrl?: unknown; enquiryId?: unknown };
+    const previewUrl = typeof meta.previewUrl === "string" ? meta.previewUrl : "";
+    if (!enquiryId || !previewUrl || sent.has(enquiryId)) continue;
+    try {
+      const enquiry = await database.customerEnquiry.findUnique({
+        where: { id: enquiryId },
+        select: {
+          id: true, name: true, companyName: true, source: true, requestedFeatures: true,
+          checklist: { select: { businessName: true } }
+        }
+      });
+      if (!enquiry || !enquiry.source.startsWith("PLATFORM:FREELANCER:")) continue;
+      const projectId = enquiry.source.slice("PLATFORM:FREELANCER:".length);
+      const features = Array.isArray(enquiry.requestedFeatures)
+        ? (enquiry.requestedFeatures as unknown[]).filter((f): f is string => typeof f === "string")
+        : [];
+      const message = buildFreelancerDemoMessage({
+        previewUrl,
+        businessName: enquiry.checklist?.businessName || enquiry.companyName || enquiry.name,
+        features
+      });
+      const result = await sendFreelancerProjectMessage(projectId, message);
+      if (result.status !== "sent") continue;
+      sent.add(enquiryId);
+      sentCount += 1;
+      await database.auditEvent.create({
+        data: {
+          actorType: "SYSTEM",
+          action: "demo_workspace.sent_to_customer",
+          entityType: "customer_enquiry",
+          entityId: enquiryId,
+          metadata: {
+            enquiryId, channels: { freelancer: true }, auto: true,
+            platform: "FREELANCER", projectId, threadId: result.threadId ?? null
+          } as never
+        }
+      });
+      const { sendOwnerAlert } = await import("./notifications.js");
+      await sendOwnerAlert(
+        `Demo Freelancer chat par bhej diya gaya: ${enquiry.checklist?.businessName || enquiry.name}`,
+        `Client ko demo link Freelancer project chat me bhej diya gaya.\n\nDemo: ${previewUrl}\nProject: ${projectId}\n`
+      );
+    } catch (error) {
+      console.error("[freelancer] pending demo send failed:", error instanceof Error ? error.message : error);
+    }
+  }
+  return sentCount;
+}
+
+export function startFreelancerDemoSender(database: DatabaseClient): void {
+  if (!process.env.FREELANCER_ACCESS_TOKEN?.trim()) return;
+  const rawAuto = (process.env.FREELANCER_AUTO_SEND ?? "on").trim().toLowerCase();
+  if (["off", "0", "false", "no"].includes(rawAuto)) {
+    console.log("[freelancer] demo auto-send disabled (FREELANCER_AUTO_SEND=off)");
+    return;
+  }
+  const intervalMs = Math.max(60_000, Number(process.env.FREELANCER_SEND_CHECK_INTERVAL_MS || "300000") || 300_000);
+  let running = false;
+  const tick = () => {
+    if (running) return;
+    running = true;
+    void (async () => {
+      try {
+        await sendPendingFreelancerDemos(database);
+      } catch (error) {
+        console.error("[freelancer] demo sender tick failed:", error instanceof Error ? error.message : error);
+      } finally {
+        running = false;
+      }
+    })();
+  };
+  setTimeout(tick, 90_000).unref();
+  setInterval(tick, intervalMs).unref();
+  console.log(`[freelancer] demo auto-send retry scheduled every ${Math.round(intervalMs / 60_000)} min`);
+}
+
 export function startFreelancerSync(database: DatabaseClient): void {
   const token = process.env.FREELANCER_ACCESS_TOKEN?.trim();
   if (!token) {

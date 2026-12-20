@@ -404,7 +404,8 @@ export function buildPlatformOutreach(input: PlatformOutreachInput): PlatformOut
     "",
     "3) After the client submits the checklist:",
     "The demo website is built automatically from the checklist and uploaded photos.",
-    "The demo is NOT sent to the client automatically. Open it in the admin panel, check it, then send it.",
+    "For Freelancer leads the demo link is sent to the project chat automatically (when the chat exists).",
+    "The owner gets email alerts on checklist submit and when the demo is ready/sent.",
     "If the client does not fill the checklist within the wait hours, the next daily lead hunt can continue."
   ].join("\n");
   return { channel, message, planText: planText.slice(0, 4900) };

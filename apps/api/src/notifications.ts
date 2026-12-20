@@ -288,6 +288,46 @@ export async function sendDemoReadyNotification(
   return result;
 }
 
+export interface OwnerAlertResult {
+  status: "sent" | "failed" | "not_configured";
+  detail?: string;
+}
+
+// Sends an email alert to the studio owner (checklist received, demo ready, etc.).
+// Never throws; returns the status so callers can log it.
+export async function sendOwnerAlert(subject: string, text: string): Promise<OwnerAlertResult> {
+  const resendKey = process.env.RESEND_API_KEY?.trim();
+  const fromEmail = (process.env.EMAIL_FROM || process.env.RESEND_FROM || "").trim();
+  const toEmail = (
+    process.env.OWNER_ALERT_EMAIL ||
+    process.env.TOKEN_ALERT_EMAIL ||
+    process.env.BOOTSTRAP_ADMIN_EMAIL ||
+    "aslamsheik877@gmail.com"
+  ).trim();
+  if (!resendKey || !fromEmail) {
+    console.log("[notify] owner alert skipped: RESEND_API_KEY/EMAIL_FROM not set");
+    return { status: "not_configured", detail: "RESEND_API_KEY/EMAIL_FROM missing" };
+  }
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { authorization: `Bearer ${resendKey}`, "content-type": "application/json" },
+      body: JSON.stringify({ from: fromEmail, to: [toEmail], subject, text })
+    });
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      console.error(`[notify] owner alert failed ${res.status}: ${body.slice(0, 300)}`);
+      return { status: "failed", detail: `Resend ${res.status}: ${body.slice(0, 120)}` };
+    }
+    console.log(`[notify] owner alert sent to ${toEmail}: ${subject}`);
+    return { status: "sent", detail: toEmail };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "network error";
+    console.error("[notify] owner alert error:", message);
+    return { status: "failed", detail: message };
+  }
+}
+
 export interface ProductDeliveredContext {
   enquiry: {
     name: string;

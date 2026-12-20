@@ -18,6 +18,8 @@ import type { DatabaseClient } from "@aslam-studio/database";
 import { countLeadsToday, leadDailyLimit } from "./ai-budget.js";
 import { ensureChecklistLink, isChecklistStillWaiting, saveChecklistOutreachPlan, demoImagesFromChecklist } from "./client-checklist.js";
 import { runAutoDemo, type DemoEnquiry } from "./demo.js";
+import { buildFreelancerDemoMessage, sendFreelancerProjectMessage } from "./freelancer.js";
+import { sendOwnerAlert } from "./notifications.js";
 import { collectDemoImages, type DemoImage } from "./demo-images.js";
 import { huntLocalBusinesses, MAP_CATEGORIES } from "./maps-hunt.js";
 import { huntPlatformLeads, platformHuntEnabled, PLATFORM_SOURCE_PREFIX } from "./platform-hunt.js";
@@ -310,9 +312,62 @@ function briefFromAudit(metadata: unknown): LeadResearchBrief | null {
   };
 }
 
+// Auto-send demo to Freelancer leads after the checklist (on by default;
+// set FREELANCER_AUTO_SEND=off to turn it off).
+export function freelancerAutoSendEnabled(): boolean {
+  const raw = (process.env.FREELANCER_AUTO_SEND ?? "on").trim().toLowerCase();
+  return !["off", "0", "false", "no"].includes(raw);
+}
+
+// Email alert to the owner as soon as a client fills the checklist.
+export async function notifyOwnerChecklistSubmitted(database: DatabaseClient, enquiryId: string): Promise<void> {
+  try {
+    const row = await database.customerEnquiry.findUnique({
+      where: { id: enquiryId },
+      select: {
+        id: true, name: true, companyName: true, source: true, projectType: true,
+        checklist: {
+          select: {
+            businessName: true, ownerName: true, whatsapp: true, email: true,
+            needs: true, addons: true, budget: true, timeline: true, uploads: true
+          }
+        }
+      }
+    });
+    if (!row) return;
+    const c = row.checklist;
+    const label = c?.businessName || row.companyName || row.name;
+    const asList = (value: unknown): string[] =>
+      Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+    const needs = asList(c?.needs);
+    const addons = asList(c?.addons);
+    const uploads = Array.isArray(c?.uploads) ? c!.uploads.length : 0;
+    const text = [
+      `Client ne checklist bhar di hai: ${label}`,
+      "",
+      `Project: ${row.name} (${row.projectType})`,
+      `Source: ${row.source}`,
+      c?.ownerName ? `Owner: ${c.ownerName}` : "",
+      c?.whatsapp ? `WhatsApp: ${c.whatsapp}` : "",
+      c?.email ? `Email: ${c.email}` : "",
+      needs.length ? `Needs: ${needs.join(", ")}` : "",
+      addons.length ? `Add-ons: ${addons.join(", ")}` : "",
+      c?.budget ? `Budget: ${c.budget}` : "",
+      c?.timeline ? `Timeline: ${c.timeline}` : "",
+      `Photos/files uploaded: ${uploads}`,
+      "",
+      "Demo abhi apne aap ban raha hai. Ready hote hi dusra email aayega (demo link ke saath)."
+    ].filter(Boolean).join("\n");
+    await sendOwnerAlert(`Checklist aa gaya: ${label}`, text);
+  } catch (error) {
+    console.error("[checklist] owner alert failed:", error instanceof Error ? error.message : error);
+  }
+}
+
 // Runs after the client submits the checklist: build the bespoke demo from the
-// research + competitor brief + checklist data + uploaded photos. The demo is
-// never sent to the client automatically; the owner reviews it first.
+// research + competitor brief + checklist data + uploaded photos.
+// For Freelancer leads the demo link is then sent to the project chat
+// automatically (as soon as the chat thread exists); the owner gets email alerts.
 export async function buildDemoAfterChecklist(database: DatabaseClient, enquiryId: string): Promise<ChecklistDemoResult> {
   try {
     const full = await database.customerEnquiry.findUnique({
@@ -418,6 +473,12 @@ export async function buildDemoAfterChecklist(database: DatabaseClient, enquiryI
       } catch (error) {
         console.error("[checklist] failure note failed:", error instanceof Error ? error.message : error);
       }
+      await sendOwnerAlert(
+        `Checklist aaya, par demo nahi bana: ${label}`,
+        `Client ne checklist bhar diya, lekin auto demo nahi bana.\n\n` +
+        `Lead: ${full.name}\nSource: ${full.source}\n\n` +
+        `Admin panel me lead kholo aur 'Demo banao' button dabao. Details checklist me hain.`
+      );
       return { reason: "demo_failed" };
     }
 
@@ -434,6 +495,55 @@ export async function buildDemoAfterChecklist(database: DatabaseClient, enquiryI
       demoUrl: demo.previewUrl,
       hasWebsite: Boolean(brief.website)
     });
+    // Send the demo to the client on Freelancer automatically (checklist -> demo -> chat).
+    const freelancerPrefix = "PLATFORM:FREELANCER:";
+    let platformSend:
+      | { platform: "FREELANCER"; projectId: string; status: string; detail?: string; threadId?: number }
+      | null = null;
+    let sentMessage = "";
+    if (full.source.startsWith(freelancerPrefix) && freelancerAutoSendEnabled()) {
+      const projectId = full.source.slice(freelancerPrefix.length);
+      sentMessage = buildFreelancerDemoMessage({
+        previewUrl: demo.previewUrl,
+        businessName: label,
+        features: requestedFeatures
+      });
+      try {
+        const result = await sendFreelancerProjectMessage(projectId, sentMessage);
+        platformSend = {
+          platform: "FREELANCER",
+          projectId,
+          status: result.status,
+          ...(result.detail ? { detail: result.detail } : {}),
+          ...(result.threadId ? { threadId: result.threadId } : {})
+        };
+        if (result.status === "sent") {
+          await database.auditEvent.create({
+            data: {
+              actorType: "SYSTEM",
+              action: "demo_workspace.sent_to_customer",
+              entityType: "customer_enquiry",
+              entityId: enquiryId,
+              metadata: {
+                enquiryId,
+                channels: { freelancer: true },
+                auto: true,
+                platform: "FREELANCER",
+                projectId,
+                threadId: result.threadId ?? null
+              } as never
+            }
+          });
+        }
+      } catch (error) {
+        platformSend = {
+          platform: "FREELANCER",
+          projectId,
+          status: "failed",
+          detail: error instanceof Error ? error.message : "send error"
+        };
+      }
+    }
     await database.auditEvent.create({
       data: {
         actorType: "SYSTEM",
@@ -444,11 +554,36 @@ export async function buildDemoAfterChecklist(database: DatabaseClient, enquiryI
           checklistId: full.checklist?.id || null,
           previewUrl: demo.previewUrl,
           customerPhotos: uploadImages.length,
-          totalImages: images.length
+          totalImages: images.length,
+          ...(platformSend ? { platformSend } : {})
         }
       }
     });
-    console.log(`[checklist] demo ready for OWNER review (not sent to customer): ${demo.previewUrl}`);
+    let deliveryLine: string;
+    if (platformSend?.status === "sent") {
+      deliveryLine = `Freelancer project chat par client ko demo link bhej diya gaya (thread ${platformSend.threadId ?? "-"}). Client ka reply aaye to check karo.`;
+    } else if (platformSend?.status === "no_thread") {
+      deliveryLine =
+        "Freelancer project chat abhi start nahi hui (client ne chat/reply nahi kiya). Bot har 5 min check karega; chat bante hi demo link apne aap chala jayega.\n\n" +
+        "Turant bhejna ho to ye message Freelancer bid chat me paste karo:\n\n" + sentMessage;
+    } else if (platformSend) {
+      deliveryLine =
+        `Freelancer par auto-send nahi hua (${platformSend.detail || platformSend.status}). ` +
+        "Demo admin panel me ready hai; Freelancer chat se manually bhej do:\n\n" + sentMessage;
+    } else {
+      deliveryLine = `Demo ready hai. Auto-send sirf Freelancer leads par chalta hai. Source: ${full.source}`;
+    }
+    await sendOwnerAlert(
+      platformSend?.status === "sent"
+        ? `Demo ready + Freelancer par bhej diya: ${label}`
+        : `Demo ready (checklist se): ${label}`,
+      [
+        `Client ne checklist bhar diya tha. Demo ban gaya hai: ${demo.previewUrl}`,
+        "",
+        deliveryLine
+      ].join("\n")
+    );
+    console.log(`[checklist] demo ready: ${demo.previewUrl} (freelancer send: ${platformSend?.status || "not-platform"})`);
     return { reason: "demo_ready", demoUrl: demo.previewUrl };
   } catch (error) {
     console.error("[checklist] demo build failed:", error instanceof Error ? error.message : error);

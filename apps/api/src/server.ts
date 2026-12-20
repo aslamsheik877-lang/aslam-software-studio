@@ -11,11 +11,11 @@ import { sendAiAutoReply } from "./ai-reply.js";
 import { rebuildDemo, runAutoDemo, upgradeLegacyDemos } from "./demo.js";
 import { publishCuratedDemos } from "./curated-demos.js";
 import { buildProductZip, runFinalDelivery } from "./delivery.js";
-import { startFreelancerSync } from "./freelancer.js";
+import { startFreelancerDemoSender, startFreelancerSync } from "./freelancer.js";
 import { getAiBudgetStatus, setAiBudgetDatabase } from "./ai-budget.js";
 import { huntLocalBusinesses, MAP_CATEGORIES } from "./maps-hunt.js";
 import { huntPlatformLeads } from "./platform-hunt.js";
-import { buildDemoAfterChecklist, startAutoLeadHunt } from "./lead-hunt-auto.js";
+import { buildDemoAfterChecklist, notifyOwnerChecklistSubmitted, startAutoLeadHunt } from "./lead-hunt-auto.js";
 import { buildChecklistOutreach, checklistSummaryText, ensureChecklistLink, saveChecklistOutreachPlan, submitChecklist, validateChecklistSubmission } from "./client-checklist.js";
 import { startDemoFollowUps } from "./follow-up.js";
 import { runOwnerActions } from "./owner-actions.js";
@@ -401,8 +401,12 @@ export function createApiServer(database: DatabaseClient) {
           }
           const submitted = await submitChecklist(database, checklist.id, validation.value);
           send(response, 200, { status: "received" });
+          // Email the owner as soon as the client fills the checklist.
+          void notifyOwnerChecklistSubmitted(database, submitted.enquiryId).catch((error) => {
+            console.error("[checklist] owner alert failed:", error instanceof Error ? error.message : error);
+          });
           // Checklist filled = real interest: build the demo in the background.
-          // The demo still waits for owner review before it is sent to the client.
+          // For Freelancer leads the demo is sent to the client automatically.
           void buildDemoAfterChecklist(database, submitted.enquiryId).catch((error) => {
             console.error("[checklist] background demo build failed:", error instanceof Error ? error.message : error);
           });
@@ -2213,6 +2217,8 @@ export async function startApi(): Promise<void> {
   server.listen(port, "0.0.0.0");
   // Freelancer lead auto-sync (env-gated on FREELANCER_ACCESS_TOKEN).
   startFreelancerSync(database);
+  // Retry Freelancer demo delivery: sends the demo link once the chat exists.
+  startFreelancerDemoSender(database);
   // Token expiry watch: email + WhatsApp the owner 4 days before a token expires.
   startTokenExpiryWatch(database);
   // Daily automatic lead hunt (free OpenStreetMap data, fixed area + categories,
