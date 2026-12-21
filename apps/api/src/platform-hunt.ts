@@ -16,7 +16,7 @@
 import { randomUUID } from "node:crypto";
 import type { DatabaseClient } from "@aslam-studio/database";
 import { countLeadsToday, leadDailyLimit } from "./ai-budget.js";
-import { ensureChecklistLink } from "./client-checklist.js";
+import { buildChecklistOutreach, ensureChecklistLink } from "./client-checklist.js";
 import { placeFreelancerAutoBid } from "./freelancer.js";
 import { BROWSER_UA } from "./web-search.js";
 
@@ -497,6 +497,93 @@ export function buildPlatformOutreach(input: PlatformOutreachInput): PlatformOut
     "If the client does not fill the checklist within the wait hours, the next daily lead hunt can continue."
   ].join("\n");
   return { channel, message, planText: planText.slice(0, 4900) };
+}
+
+export type ChecklistSendKind = "PLATFORM" | "WHATSAPP" | "EMAIL" | "LINK";
+
+export interface ChecklistSendTarget {
+  kind: ChecklistSendKind;
+  url: string | null;
+  label: string;
+  clientMessage: string;
+}
+
+// One-click checklist send: picks the client's page (Freelancer / PeoplePerHour
+// project page, WhatsApp chat or email compose) and the short ready message that
+// carries the checklist link. Works for every lead source.
+export function buildChecklistSendTarget(input: {
+  source?: string | null;
+  requirements?: string | null;
+  name: string;
+  companyName?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  checklistUrl: string;
+}): ChecklistSendTarget {
+  const source = String(input.source || "");
+  const requirements = String(input.requirements || "");
+  const linkMatch = requirements.match(/Project link:\s*(https?:\/\/\S+)/i);
+  let platform: PlatformName | null = null;
+  if (/^(?:PLATFORM:)?FREELANCER:/i.test(source)) platform = "FREELANCER";
+  else if (/^(?:PLATFORM:)?PEOPLEPERHOUR:/i.test(source)) platform = "PEOPLEPERHOUR";
+
+  let projectUrl = linkMatch ? linkMatch[1]! : "";
+  if (!projectUrl && platform === "FREELANCER") {
+    const id = source.split(":").pop() || "";
+    if (/^\d+$/.test(id)) projectUrl = `https://www.freelancer.com/projects/${id}`;
+  }
+
+  if (platform && projectUrl) {
+    const outreach = buildPlatformOutreach({
+      platform,
+      title: input.name,
+      url: projectUrl,
+      budget: null,
+      checklistUrl: input.checklistUrl
+    });
+    return {
+      kind: "PLATFORM",
+      url: projectUrl,
+      label: `${PLATFORM_LABEL[platform]} project page`,
+      clientMessage: outreach.message
+    };
+  }
+
+  const outreach = buildChecklistOutreach({
+    name: input.name,
+    companyName: input.companyName ?? null,
+    phone: input.phone ?? null,
+    email: input.email ?? null,
+    checklistUrl: input.checklistUrl
+  });
+  const digits = String(input.phone || "").replace(/\D/g, "");
+  if (digits.length >= 7) {
+    return {
+      kind: "WHATSAPP",
+      url: `https://wa.me/${digits}`,
+      label: "WhatsApp chat",
+      clientMessage: outreach.whatsappEnglish
+    };
+  }
+  if (input.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)) {
+    return {
+      kind: "EMAIL",
+      url: `mailto:${input.email}`,
+      label: "Email compose",
+      clientMessage: outreach.emailBody
+    };
+  }
+  if (platform) {
+    const fallback = buildPlatformOutreach({
+      platform,
+      title: input.name,
+      url: projectUrl || "",
+      budget: null,
+      checklistUrl: input.checklistUrl
+    });
+    return { kind: "LINK", url: null, label: "Checklist link", clientMessage: fallback.message };
+  }
+  return { kind: "LINK", url: null, label: "Checklist link", clientMessage: outreach.whatsappEnglish };
 }
 
 export interface PlatformHuntOptions {

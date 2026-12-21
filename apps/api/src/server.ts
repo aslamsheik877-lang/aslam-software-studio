@@ -14,7 +14,7 @@ import { buildProductZip, runFinalDelivery } from "./delivery.js";
 import { startFreelancerDemoSender, startFreelancerSync } from "./freelancer.js";
 import { getAiBudgetStatus, setAiBudgetDatabase } from "./ai-budget.js";
 import { huntLocalBusinesses, MAP_CATEGORIES } from "./maps-hunt.js";
-import { huntPlatformLeads } from "./platform-hunt.js";
+import { buildChecklistSendTarget, huntPlatformLeads } from "./platform-hunt.js";
 import { buildDemoAfterChecklist, notifyOwnerChecklistSubmitted, startAutoLeadHunt } from "./lead-hunt-auto.js";
 import { buildChecklistOutreach, checklistSummaryText, ensureChecklistLink, saveChecklistOutreachPlan, submitChecklist, validateChecklistSubmission } from "./client-checklist.js";
 import { startDemoFollowUps } from "./follow-up.js";
@@ -1798,7 +1798,7 @@ export function createApiServer(database: DatabaseClient) {
         }
         const enquiry = await database.customerEnquiry.findUnique({
           where: { id: enquiryId },
-          select: { id: true, name: true, companyName: true, contactEmail: true, contactPhone: true, projectType: true, requirements: true }
+          select: { id: true, name: true, companyName: true, contactEmail: true, contactPhone: true, projectType: true, requirements: true, source: true }
         });
         if (!enquiry) {
           send(response, 404, { error: "Customer enquiry not found." });
@@ -1849,12 +1849,23 @@ export function createApiServer(database: DatabaseClient) {
             }
           });
         }
+        const sendTarget = buildChecklistSendTarget({
+          source: enquiry.source,
+          requirements: enquiry.requirements,
+          name: enquiry.name,
+          companyName: enquiry.companyName,
+          phone: enquiry.contactPhone,
+          email: enquiry.contactEmail,
+          checklistUrl: link.url
+        });
         send(response, 200, {
           checklist: link,
           message: plan.planText,
           whatsapp: plan.whatsappEnglish,
           emailSubject: plan.emailSubject,
-          emailBody: plan.emailBody
+          emailBody: plan.emailBody,
+          clientMessage: sendTarget.clientMessage,
+          sendTarget: { kind: sendTarget.kind, url: sendTarget.url, label: sendTarget.label }
         });
         return;
       }

@@ -93,6 +93,13 @@
     return s || "Other";
   }
 
+  function platformProjectUrl(e) {
+    const m = String(e.requirements || "").match(/Project link:\s*(https?:\/\/\S+)/i);
+    if (m) return m[1];
+    const fm = String(e.source || "").match(/^(?:PLATFORM:)?FREELANCER:(\d+)$/i);
+    return fm ? `https://www.freelancer.com/projects/${fm[1]}` : "";
+  }
+
   function mapEnquiry(e) {
     return {
       id: e.id, name: e.name, company: e.companyName || "", email: e.contactEmail || "",
@@ -346,7 +353,10 @@
         <div class="panel">
           <div class="panel-head">
             <h2>Recent enquiries</h2>
-            <button class="ghost small" data-tab="enquiries">See all</button>
+            <span style="display:flex;gap:8px;flex-wrap:wrap">
+              ${can("customer-enquiry:manage") && recent.length ? `<button class="primary small" type="button" data-quick-checklist="${recent[0].id}">Latest lead: checklist bhejo ↗</button>` : ""}
+              <button class="ghost small" data-tab="enquiries">See all</button>
+            </span>
           </div>
           <div class="list">
             ${recent.length ? recent.map((e) => `
@@ -361,6 +371,7 @@
                   </div>
                   <span class="status ${statusClass(e.status)}">${label(e.status)}</span>
                 </div>
+                ${can("customer-enquiry:manage") ? `<div class="item-actions" style="margin-top:8px"><button class="ghost small" type="button" data-quick-checklist="${e.id}">Checklist bhejo ↗</button></div>` : ""}
               </div>`).join("") : emptyState("Abhi koi enquiry nahi hai", "Pehli enquiry add karo ya wait karo.", "chat")}
           </div>
         </div>
@@ -444,7 +455,7 @@
             return `<div class="demo-box">
               <div class="demo-box-head"><b>Client checklist</b> <span class="muted">abhi nahi bana</span></div>
               <div class="muted demo-note">Har lead ko pehle checklist bhejo. Client ka interest aur sahi details isi se pata chalte hain. Checklist bhare bina demo auto nahi banega.</div>
-              ${manage ? `<div class="item-actions" style="margin-top:0"><button class="ghost small" type="button" data-checklist-link="${e.id}">Checklist banao</button></div>` : ""}
+              ${manage ? `<div class="item-actions" style="margin-top:0"><button class="ghost small" type="button" data-quick-checklist="${e.id}">Checklist bhejo ↗</button></div>` : ""}
             </div>`;
           }
           const received = cl.status === "SUBMITTED";
@@ -456,7 +467,7 @@
             </div>
             <div class="muted demo-note">${received ? "Client ne checklist bhar diya (real interest). Demo uske details + photos se banta hai." : "Checklist link client ko bhejo. Client fill karega tab demo banega."}</div>
             <div class="item-actions" style="margin-top:0">
-              ${manage ? `<button class="ghost small" type="button" data-checklist-link="${e.id}">Checklist link / message</button>` : ""}
+              ${manage ? `<button class="ghost small" type="button" data-quick-checklist="${e.id}">Checklist bhejo ↗</button>` : ""}
               ${received ? `<button class="ghost small" type="button" data-checklist-view="${e.id}">Checklist dekho</button>` : ""}
             </div>
           </div>`;
@@ -885,6 +896,68 @@
     });
   }
 
+  async function quickSendChecklist(e) {
+    if (!can("customer-enquiry:manage")) { toast("Permission nahi hai.", true); return; }
+    const projectUrl = platformProjectUrl(e);
+    const digits = String(e.phone || "").replace(/\D/g, "");
+    const hasPhone = digits.length >= 7;
+    const hasEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e.email || ""));
+    let mode = "link";
+    let tab = null;
+    if (projectUrl) {
+      mode = "platform";
+      tab = window.open(projectUrl, "_blank", "noopener");
+    } else if (hasPhone) {
+      mode = "whatsapp";
+      tab = window.open("", "_blank");
+      if (tab) { try { tab.opener = null; } catch { /* ignore */ } }
+    }
+    let res;
+    try {
+      res = await api(`/admin/customer-enquiries/${e.id}/checklist`, { method: "POST", body: {} });
+    } catch (error) {
+      if (tab) { try { tab.close(); } catch { /* ignore */ } }
+      toast(error.message || "Checklist link nahi bana.", true);
+      return;
+    }
+    const url = new URL(res.checklist.url, window.location.origin).href;
+    const message = res.clientMessage || res.whatsapp || res.message || ("Checklist link: " + url);
+    const ok = await copyText(message);
+    if (res.checklist.created) {
+      await Promise.all([loadEnquiries(), loadActivity()]);
+      render();
+    }
+    if (mode === "whatsapp") {
+      if (tab) tab.location.href = `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+      toast("WhatsApp khul gaya. Message pehle se likha hai — send dabao.");
+      return;
+    }
+    if (mode === "email" || (!projectUrl && hasEmail)) {
+      const subject = res.emailSubject || "Free demo website checklist";
+      window.location.href = `mailto:${encodeURIComponent(e.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+      toast("Email khul gaya. Message pehle se likha hai — send dabao.");
+      return;
+    }
+    if (mode === "platform") {
+      toast(ok ? "Message copy ho gaya. Client ka project page khul gaya — paste karke bhej do." : "Project page khul gaya. Message copy nahi hua, manually copy karo.");
+      return;
+    }
+    openModal({
+      title: "Client checklist link",
+      hint: `${e.name} ke paas direct contact nahi mila. Link copy karke manually bhejo.`,
+      saveLabel: "Copy message",
+      fields: [
+        { name: "checklistUrl", label: "Checklist link", value: url },
+        { name: "message", label: "Message", type: "textarea", value: message }
+      ],
+      submit: async (data) => {
+        const copied = await copyText(data.message || "");
+        toast(copied ? "Message copy ho gaya." : "Copy nahi hua. Text select karke manually copy karo.");
+        return copied;
+      }
+    });
+  }
+
   async function openChecklistDetails(e) {
     let res;
     try {
@@ -1097,6 +1170,13 @@
     if (rebuildBtn) {
       const e = enquiryById(rebuildBtn.dataset.rebuildDemo);
       if (e) openRebuildDemo(e);
+      return;
+    }
+
+    const quickChecklistBtn = event.target.closest("[data-quick-checklist]");
+    if (quickChecklistBtn) {
+      const e = enquiryById(quickChecklistBtn.dataset.quickChecklist);
+      if (e) await quickSendChecklist(e);
       return;
     }
 
