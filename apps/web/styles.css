@@ -81,6 +81,7 @@ body {
   font: inherit; font-weight: 550;
   cursor: pointer;
   text-align: left;
+  text-decoration: none;
   transition: background .18s ease, color .18s ease, transform .18s ease;
 }
 .nav-item svg { width: 18px; height: 18px; fill: currentColor; opacity: .9; }

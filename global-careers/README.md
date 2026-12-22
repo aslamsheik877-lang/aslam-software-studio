@@ -1,0 +1,58 @@
+# AtlasHire — Work without borders.
+
+AtlasHire is a standalone global hiring web app for job seekers, employers and recruiters. It lives in its own folder and shares no code with the older platform in this repo.
+
+- Zero dependencies: Node 24 built-in `http`, `node:sqlite` and a vanilla ES-module single-page app.
+- 8 languages (English, Arabic, Hindi, Urdu, Spanish, French, Chinese, Japanese) with RTL for Arabic and Urdu.
+- 72 sample jobs, 36 categories and 26 countries plus "Global" regions. **All sample jobs are fictional demo data** and are marked "Sample listing" inside the app. Job descriptions stay in English when the UI language changes.
+- Installable PWA with offline shell cache.
+
+## Run locally
+
+```bash
+cd global-careers
+npm start          # http://localhost:3000
+npm run dev        # auto-restart on changes
+npm test           # API smoke tests (in-memory database)
+npm run check      # syntax checks
+```
+
+Node 24.11+ is required. There is nothing to install (`npm install` is not needed).
+
+## Environment variables
+
+Copy `.env.example` to `.env` if you want to change defaults. `npm start` loads `.env` when present.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PORT` | `3000` | HTTP port |
+| `HOST` | `0.0.0.0` | Bind address |
+| `DATABASE_PATH` | `data/atlashire.db` | SQLite file. Use a persistent disk in production. |
+| `OWNER_EMAIL` | empty | Email of the account allowed to open the `/admin` tab (admin panel) and approve upgrades |
+| `OWNER_WHATSAPP` | `919880991294` | Admin WhatsApp number (digits only, with country code). Used for the corner chat handoff and admin contact links |
+| `GEMINI_API_KEY` / `GROQ_API_KEY` | empty | Optional free AI keys. The helper chat already answers common questions without them; AI is used only for other questions |
+| `COOKIE_SECURE` | auto | Set `1` to force `Secure` session cookies behind HTTPS |
+
+## Accounts and plans
+
+- Roles: **job seeker**, **employer**, **recruiter**. Employers and recruiters post jobs, see applicants and search talent. Seekers apply, save jobs and track applications.
+- Every new account gets a 30-day **Launch Pass** with unlimited results, applications, jobs and talent profiles. No card.
+- After the pass: **Explorer (free)** gives 8 job results, 5 applications per 30 days, 1 active job and 3 talent profiles. Visitors see 6 jobs.
+- **Premium**: Seeker $9/month or $79/year; Hiring Pro $39/month or $299/year.
+- Payment gateway is not connected. A signed-in user sends an "Upgrade request"; the account whose email matches `OWNER_EMAIL` opens the Admin tab and approves or declines it. Approved paid time is added after any remaining free days.
+- The Admin tab has three sections: upgrade requests, support messages and all users. Signed-in users can send a support message from "Need help?" (profile page or footer).
+- Every account collects a **WhatsApp number** at sign-up (with country code) and can edit it in Profile. Admin messages and the user list show WhatsApp and email buttons so the admin can reply in one tap.
+- **Corner help chat**: a chat button sits in the corner on every page. It replies at once to common questions (how it works, plans, free trial, job seeker, employer, privacy) in the app language. For complaints, account or payment problems, or any question it cannot answer, it hands the chat to the admin's WhatsApp and saves a support ticket for signed-in users.
+
+## Security notes
+
+- Passwords use scrypt; session tokens are random and stored hashed in SQLite.
+- Session cookie is HttpOnly + SameSite=Lax, with a Bearer token fallback for embedded previews.
+- Contract-sensitive data (iqama, passport, IBAN, salary, employer contacts) is never requested or stored. Do not paste such data into applications or profiles.
+- The talent directory never returns emails. Employers only see an applicant's email after that person applies to their job.
+
+## Deploy notes
+
+- `Dockerfile` runs the app on port 3000. Mount a persistent volume at `/app/data` so the SQLite database survives restarts.
+- Set `OWNER_EMAIL` and, behind HTTPS, `COOKIE_SECURE=1`.
+- Sample jobs are seeded once on an empty database and flagged `is_demo`; real posted jobs are never marked as samples.

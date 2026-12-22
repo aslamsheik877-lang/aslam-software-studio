@@ -1,0 +1,6 @@
+# Local database and secrets for the standalone AtlasHire app
+data/
+.env
+.env.*
+!.env.example
+*.log

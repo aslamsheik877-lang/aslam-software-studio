@@ -4,6 +4,12 @@
 
   const API_BASE = (window.ASLAM_API_BASE || "").replace(/\/$/, "");
 
+  const atlasLink = document.querySelector("#atlasLink");
+  if (atlasLink) {
+    if (window.ATLAS_HIRE_URL) atlasLink.href = window.ATLAS_HIRE_URL;
+    else atlasLink.hidden = true;
+  }
+
   const ENQUIRY_STATUSES = [
     "NEW", "QUALIFYING", "DEMO_IN_PROGRESS", "DEMO_READY", "QUOTED",
     "AWAITING_ADVANCE", "APPROVED", "DECLINED", "CONVERTED", "CLOSED"
@@ -757,7 +763,7 @@
       hunt: can("customer-enquiry:manage"),
       users: can("identity:read")
     };
-    document.querySelectorAll(".nav-item").forEach((btn) => {
+    document.querySelectorAll(".nav-item[data-tab]").forEach((btn) => {
       const tab = btn.dataset.tab;
       btn.hidden = !tabAllowed[tab];
       btn.classList.toggle("active", tab === ui.tab);
@@ -1393,7 +1399,7 @@
     }
   });
 
-  document.querySelectorAll(".nav-item").forEach((btn) => {
+  document.querySelectorAll(".nav-item[data-tab]").forEach((btn) => {
     btn.addEventListener("click", () => { ui.tab = btn.dataset.tab; render(); });
   });
 
