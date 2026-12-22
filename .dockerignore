@@ -10,3 +10,6 @@ README.md
 docker-compose.yml
 *.log
 apps/web/app.js.map
+global-careers
+qa-shots
+preview-*.png
