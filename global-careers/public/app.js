@@ -354,7 +354,12 @@ async function onClick(e) {
       location.hash = `#/login?next=${encodeURIComponent(location.hash || '#/dashboard')}`;
       return;
     }
-    openModal(supportModalHtml());
+    let messages = [];
+    try {
+      const data = await api('/me/messages');
+      messages = data.messages || [];
+    } catch { /* the form still works without history */ }
+    openModal(supportModalHtml(messages));
     return;
   }
   if (action === 'signout') {
@@ -602,6 +607,15 @@ async function onSubmit(e) {
       if (state.me && res.message?.whatsapp) state.me.whatsapp = res.message.whatsapp;
       closeModal();
       toast(t('support_sent'));
+      await render({ keepScroll: true });
+    });
+    return;
+  }
+  if (formType === 'admin-reply') {
+    await runForm(form, async () => {
+      const id = form.dataset.id;
+      await api(`/admin/messages/${id}`, { method: 'POST', body: { action: 'reply', reply: raw('reply').trim() } });
+      toast(t('admin_reply_saved'));
       await render({ keepScroll: true });
     });
   }

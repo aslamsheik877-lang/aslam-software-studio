@@ -40,7 +40,7 @@ Copy `.env.example` to `.env` if you want to change defaults. `npm start` loads 
 - After the pass: **Explorer (free)** gives 8 job results, 5 applications per 30 days, 1 active job and 3 talent profiles. Visitors see 6 jobs.
 - **Premium**: Seeker $9/month or $79/year; Hiring Pro $39/month or $299/year.
 - Payment gateway is not connected. A signed-in user sends an "Upgrade request"; the account whose email matches `OWNER_EMAIL` opens the Admin tab and approves or declines it. Approved paid time is added after any remaining free days.
-- The Admin tab has three sections: upgrade requests, support messages and all users. Signed-in users can send a support message from "Need help?" (profile page or footer).
+- The Admin tab has three sections: upgrade requests, support messages and all users. Signed-in users can send a support message from "Need help?" (profile page or footer). The admin can write a reply on an open message, and the user sees that reply in the same "Need help?" window.
 - Every account collects a **WhatsApp number** at sign-up (with country code) and can edit it in Profile. Admin messages and the user list show WhatsApp and email buttons so the admin can reply in one tap.
 - **Corner help chat**: a chat button sits in the corner on every page. It replies at once to common questions (how it works, plans, free trial, job seeker, employer, privacy) in the app language. For complaints, account or payment problems, or any question it cannot answer, it hands the chat to the admin's WhatsApp and saves a support ticket for signed-in users.
 

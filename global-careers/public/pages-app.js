@@ -454,12 +454,21 @@ function tierLabel(plan) {
   return t('free_name');
 }
 
-export function supportModalHtml() {
+export function supportModalHtml(messages = []) {
+  const thread = messages.length ? `<div class="support-thread">
+      <h3 class="support-thread-title">${esc(t('my_messages'))}</h3>
+      ${messages.map((m) => `<div class="support-item">
+        <p class="support-item-body">${esc(m.body)}</p>
+        ${m.adminReply ? `<p class="support-item-reply"><strong>${esc(t('admin_reply_label'))}:</strong> ${esc(m.adminReply)}</p>` : ''}
+        <span class="support-item-meta">${esc(formatDate(m.createdAt))}</span>
+      </div>`).join('')}
+    </div>` : '';
   return `<div class="modal-head">
       <span class="modal-icon tone-blue">${icon('headset', 22)}</span>
       <div><h2>${esc(t('support_title'))}</h2><p>${esc(t('support_desc'))}</p></div>
       <button class="icon-btn modal-x" type="button" data-action="close-modal" aria-label="${esc(t('close'))}">${icon('x', 20)}</button>
     </div>
+    ${thread}
     <form class="form-stack" data-form="support-message">
       <label class="field"><span>${esc(t('form_whatsapp'))}</span><input type="tel" name="whatsapp" required minlength="8" maxlength="20" autocomplete="tel" inputmode="tel" value="${esc(state.me?.whatsapp || '')}" placeholder="${esc(t('whatsapp_ph'))}"><small class="field-hint">${esc(t('whatsapp_hint'))}</small></label>
       <label class="field"><span>${esc(t('support_msg'))}</span><textarea name="message" rows="4" required minlength="5" maxlength="2000" placeholder="${esc(t('support_msg_ph'))}"></textarea></label>
@@ -509,11 +518,16 @@ export async function adminPage() {
         <span class="status-pill status-${pill}">${esc(t(open ? 'admin_open' : 'admin_done'))}</span>
       </div>
       <p class="request-note">${esc(m.body)}</p>
+      ${m.adminReply ? `<p class="request-note admin-reply"><strong>${esc(t('admin_reply_label'))}:</strong> ${esc(m.adminReply)}</p>` : ''}
       <div class="request-foot">
         <span class="request-date">${icon('clock', 14)} ${esc(formatDate(m.createdAt))}</span>
         ${open ? `<div class="request-actions"><button class="btn btn-primary btn-sm" type="button" data-action="admin-resolve" data-id="${m.id}">${icon('check', 15)} ${esc(t('admin_resolve'))}</button></div>` : ''}
       </div>
       ${contactLinks(m.whatsapp || m.user.whatsapp, m.user.email)}
+      ${open ? `<form class="reply-form" data-form="admin-reply" data-id="${m.id}">
+        <label class="field"><span>${esc(t('admin_reply'))}</span><textarea name="reply" rows="2" required minlength="2" maxlength="2000" placeholder="${esc(t('admin_reply_ph'))}"></textarea></label>
+        <div class="request-actions"><button class="btn btn-primary btn-sm" type="submit">${icon('arrowRight', 15)} ${esc(t('admin_reply_send'))}</button></div>
+      </form>` : ''}
     </article>`;
   }).join('');
 

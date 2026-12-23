@@ -128,6 +128,8 @@ function ensureColumn(table, column, definition) {
 }
 ensureColumn('users', 'whatsapp', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('support_messages', 'whatsapp', "TEXT NOT NULL DEFAULT ''");
+ensureColumn('support_messages', 'admin_reply', "TEXT NOT NULL DEFAULT ''");
+ensureColumn('support_messages', 'replied_at', 'TEXT');
 
 export function seedIfEmpty() {
   const count = db.prepare('SELECT COUNT(*) AS n FROM jobs').get().n;

@@ -919,6 +919,7 @@ function handleAdminMessages(auth) {
     messages: rows.map((m) => ({
       id: m.id,
       body: m.body,
+      adminReply: m.admin_reply || '',
       whatsapp: m.whatsapp || m.user_whatsapp || '',
       status: m.status,
       createdAt: m.created_at,
@@ -928,17 +929,38 @@ function handleAdminMessages(auth) {
   };
 }
 
-async function handleAdminResolveMessage(req, res, auth, messageId) {
+async function handleAdminMessage(req, res, auth, messageId) {
   const user = requireAuth(auth);
   if (!isOwner(user)) throw new HttpError(403, 'forbidden', 'Admin access only.');
   const body = await readJson(req);
-  if (body.action !== 'resolve') throw new HttpError(400, 'invalid_action', 'Action must be resolve.');
+  if (!['resolve', 'reply'].includes(body.action)) throw new HttpError(400, 'invalid_action', 'Action must be resolve or reply.');
   const row = db.prepare('SELECT * FROM support_messages WHERE id = ?').get(messageId);
   if (!row) throw new HttpError(404, 'message_not_found', 'Message not found.');
   if (row.status !== 'open') throw new HttpError(409, 'already_resolved', 'This message is already resolved.');
   const now = nowIso();
+  if (body.action === 'reply') {
+    const reply = text(body.reply, { min: 2, max: 2000, code: 'invalid_reply' });
+    db.prepare('UPDATE support_messages SET admin_reply = ?, replied_at = ? WHERE id = ?').run(reply, now, messageId);
+    return { message: { id: messageId, status: row.status, adminReply: reply, repliedAt: now } };
+  }
   db.prepare("UPDATE support_messages SET status = 'resolved', resolved_at = ? WHERE id = ?").run(now, messageId);
   return { message: { id: messageId, status: 'resolved', resolvedAt: now } };
+}
+
+function handleMyMessages(auth) {
+  const user = requireAuth(auth);
+  const rows = db.prepare('SELECT * FROM support_messages WHERE user_id = ? ORDER BY created_at DESC, id DESC').all(user.id);
+  return {
+    messages: rows.map((m) => ({
+      id: m.id,
+      body: m.body,
+      status: m.status,
+      adminReply: m.admin_reply || '',
+      createdAt: m.created_at,
+      repliedAt: m.replied_at,
+      resolvedAt: m.resolved_at,
+    })),
+  };
 }
 
 async function handleChat(req, res, auth) {
@@ -1027,6 +1049,7 @@ async function handleApi(req, res, url, pathname, auth) {
   if (pathname === '/api/me/saved' && method === 'GET') return sendJson(res, 200, handleSavedJobs(auth));
   if (pathname === '/api/me/applications' && method === 'GET') return sendJson(res, 200, handleMyApplications(auth));
   if (pathname === '/api/me/jobs' && method === 'GET') return sendJson(res, 200, handleMyJobs(auth));
+  if (pathname === '/api/me/messages' && method === 'GET') return sendJson(res, 200, handleMyMessages(auth));
   if (pathname === '/api/jobs' && method === 'GET') return sendJson(res, 200, handleListJobs(url, auth));
   if (pathname === '/api/jobs' && method === 'POST') return handleCreateJob(req, res, auth);
   if (pathname === '/api/talent' && method === 'GET') return sendJson(res, 200, handleTalent(url, auth));
@@ -1051,7 +1074,7 @@ async function handleApi(req, res, url, pathname, auth) {
   if ((m = pathname.match(/^\/api\/jobs\/(\d+)\/applicants$/)) && method === 'GET') return sendJson(res, 200, handleJobApplicants(auth, Number(m[1])));
   if ((m = pathname.match(/^\/api\/applications\/(\d+)$/)) && method === 'PATCH') return sendJson(res, 200, await handleUpdateApplication(req, res, auth, Number(m[1])));
   if ((m = pathname.match(/^\/api\/admin\/upgrade-requests\/(\d+)$/)) && method === 'POST') return sendJson(res, 200, await handleOwnerReview(req, res, auth, Number(m[1])));
-  if ((m = pathname.match(/^\/api\/admin\/messages\/(\d+)$/)) && method === 'POST') return sendJson(res, 200, await handleAdminResolveMessage(req, res, auth, Number(m[1])));
+  if ((m = pathname.match(/^\/api\/admin\/messages\/(\d+)$/)) && method === 'POST') return sendJson(res, 200, await handleAdminMessage(req, res, auth, Number(m[1])));
 
   throw new HttpError(404, 'not_found', 'API route not found.');
 }

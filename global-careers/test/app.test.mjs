@@ -348,11 +348,31 @@ test('employer and recruiter flow, talent privacy, trial limits and owner-approv
   assert.equal(openMsg.whatsapp, '+919880012345');
   const notAdminResolve = await api(`/api/admin/messages/${openMsg.id}`, { method: 'POST', token: employer, body: { action: 'resolve' } });
   assert.equal(notAdminResolve.status, 403);
+  // Admin reply: stored on the ticket and shown to its owner only.
+  const notAdminReply = await api(`/api/admin/messages/${openMsg.id}`, { method: 'POST', token: employer, body: { action: 'reply', reply: 'We are checking this.' } });
+  assert.equal(notAdminReply.status, 403);
+  const emptyReply = await api(`/api/admin/messages/${openMsg.id}`, { method: 'POST', token: accounts.owner.token, body: { action: 'reply', reply: '' } });
+  assert.equal(emptyReply.status, 400);
+  const replied = await api(`/api/admin/messages/${openMsg.id}`, { method: 'POST', token: accounts.owner.token, body: { action: 'reply', reply: 'Please try again now.' } });
+  assert.equal(replied.status, 200);
+  assert.equal(replied.data.message.adminReply, 'Please try again now.');
+  assert.equal(replied.data.message.status, 'open');
+  const adminMsgsAfterReply = await api('/api/admin/messages', { token: accounts.owner.token });
+  assert.equal(adminMsgsAfterReply.data.messages.find((m) => m.id === openMsg.id).adminReply, 'Please try again now.');
+  const myMsgs = await api('/api/me/messages', { token: sk });
+  assert.equal(myMsgs.status, 200);
+  assert.equal(myMsgs.data.messages.find((m) => m.id === openMsg.id).adminReply, 'Please try again now.');
+  const otherMsgs = await api('/api/me/messages', { token: employer });
+  assert.ok(!otherMsgs.data.messages.some((m) => m.id === openMsg.id));
+  const anonMsgs = await api('/api/me/messages');
+  assert.equal(anonMsgs.status, 401);
   const resolved = await api(`/api/admin/messages/${openMsg.id}`, { method: 'POST', token: accounts.owner.token, body: { action: 'resolve' } });
   assert.equal(resolved.status, 200);
   assert.equal(resolved.data.message.status, 'resolved');
   const resolvedAgain = await api(`/api/admin/messages/${openMsg.id}`, { method: 'POST', token: accounts.owner.token, body: { action: 'resolve' } });
   assert.equal(resolvedAgain.status, 409);
+  const replyAfterResolve = await api(`/api/admin/messages/${openMsg.id}`, { method: 'POST', token: accounts.owner.token, body: { action: 'reply', reply: 'Late reply.' } });
+  assert.equal(replyAfterResolve.status, 409);
 
   // Admin users list: only the admin sees all users with counts.
   const notAdminUsers = await api('/api/admin/users', { token: sk });
