@@ -476,7 +476,9 @@ export function buildPlatformOutreach(input: PlatformOutreachInput): PlatformOut
     `The first demo is free, no obligation. — ASLAM Software Studio`;
   const channel =
     `Reply on ${label} from your free account (do not buy bids, credits or connectors). ` +
-    `Send the message below to the project chat/bid box, then wait for the client to fill the checklist.`;
+    (input.platform === "FREELANCER"
+      ? "On Freelancer the studio bot sends the bid and this message by itself; nothing to copy by hand."
+      : "The studio bot prepares the message below for the project chat.");
   const planText = [
     "--- ONLINE PROJECT — CHECKLIST FIRST (demo NOT built yet) ---",
     `Project: ${shortTitle} (${label}) | Budget: ${input.budget || "not listed"}`,

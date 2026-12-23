@@ -3,7 +3,7 @@
 // Every sync: fetch active projects, keep ones matching studio keywords,
 // create a customer enquiry per new project (source "FREELANCER:<projectId>"),
 // and automatically generate a demo for each new enquiry.
-// Does not place bids and does not spend any Freelancer credits.
+// Bids are placed only by the auto-bid section below, with the free bid credits.
 
 import type { DatabaseClient } from "@aslam-studio/database";
 import { runAutoDemo, type DemoEnquiry } from "./demo.js";
@@ -250,6 +250,8 @@ export interface FreelancerMessageResult {
 // Places a low bid on a fresh, low-competition Freelancer project with the short
 // message (checklist link + demo sample) so the client sees our offer before
 // other freelancers. One bid per lead. Daily cap protects the free bid credits.
+// When the free bid limit is over, auto-bid pauses by itself until the next
+// month reset and the owner gets one short note (no repeated alerts).
 
 export function freelancerAutoBidEnabled(): boolean {
   const raw = (process.env.FREELANCER_AUTO_BID ?? "on").trim().toLowerCase();
@@ -338,6 +340,54 @@ function needsVerifiedForBid(currency: string | null, budgetMin: number | null, 
   return budgetMin >= 50;
 }
 
+// Freelancer answers HTTP 400 with error_code BID_LIMIT_EXCEEDED ("You have
+// used all of your bids.") when the free bid credits are over.
+export function isFreelancerBidLimitError(status: number, body: string): boolean {
+  return (
+    status === 402 ||
+    /BID_LIMIT_EXCEEDED|used all of your bids|not enough bids|bid limit|no bids (left|remaining)/i.test(body)
+  );
+}
+
+// Free bids reset at the start of the next month (UTC).
+export function bidLimitResetAt(now: Date): Date {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+}
+
+interface AutoBidPause {
+  until: Date | null;
+}
+
+async function latestAutoBidPause(database: DatabaseClient): Promise<AutoBidPause | null> {
+  try {
+    const latest = await database.auditEvent.findFirst({
+      where: { action: "freelancer_auto_bid.paused" },
+      orderBy: { createdAt: "desc" },
+      select: { metadata: true }
+    });
+    if (!latest) return null;
+    const meta = (latest.metadata ?? null) as { until?: unknown } | null;
+    const untilRaw = typeof meta?.until === "string" ? Date.parse(meta.until) : NaN;
+    return { until: Number.isFinite(untilRaw) ? new Date(untilRaw) : null };
+  } catch {
+    return null;
+  }
+}
+
+async function hadRecentAutoBidFailure(database: DatabaseClient, now: Date): Promise<boolean> {
+  try {
+    const latest = await database.auditEvent.findFirst({
+      where: { action: "freelancer_auto_bid.failed" },
+      orderBy: { createdAt: "desc" },
+      select: { createdAt: true }
+    });
+    if (!latest) return false;
+    return now.getTime() - new Date(latest.createdAt).getTime() < 24 * 60 * 60 * 1000;
+  } catch {
+    return false;
+  }
+}
+
 export interface FreelancerAutoBidResult {
   status: "placed" | "skipped" | "failed" | "not_configured" | "disabled";
   bidId?: number;
@@ -362,6 +412,12 @@ export async function placeFreelancerAutoBid(
       select: { id: true }
     });
     if (already) return { status: "skipped", detail: "already_bid" };
+
+    // Free bids are over: stay quiet and skip bids until the reset date.
+    const pause = await latestAutoBidPause(database);
+    if (pause?.until && pause.until.getTime() > Date.now()) {
+      return { status: "skipped", detail: "bid_limit_paused" };
+    }
 
     // Daily cap: keep some free bid credits for the owner.
     const limit = freelancerAutoBidDailyLimit();
@@ -404,6 +460,7 @@ export async function placeFreelancerAutoBid(
     if (!res.ok) {
       const detail = `HTTP ${res.status}: ${body.slice(0, 200)}`;
       console.error(`[freelancer] auto-bid failed for project ${input.projectId}: ${detail}`);
+      const now = new Date();
       await database.auditEvent.create({
         data: {
           actorType: "SYSTEM",
@@ -413,16 +470,45 @@ export async function placeFreelancerAutoBid(
           metadata: { enquiryId: input.enquiryId, projectId: input.projectId, amount, currency, detail } as never
         }
       }).catch(() => undefined);
-      await sendOwnerAlert(
-        `Auto-bid nahi laga: ${title}`,
-        [
-          `Freelancer par auto-bid fail hua (${detail}).`,
-          "Ho sakta hai free bid credits khatam hon. Bid message admin panel se copy kar ke manually laga do.",
-          input.checklistUrl ? `Checklist: ${input.checklistUrl}` : "",
-          "",
-          input.message
-        ].filter(Boolean).join("\n")
-      );
+
+      if (isFreelancerBidLimitError(res.status, body)) {
+        // Free bid limit is over: pause auto-bid until reset. One short note the
+        // first time only; after that the bot stays quiet and keeps saving leads.
+        const resetAt = bidLimitResetAt(now);
+        const until = pause?.until && pause.until.getTime() > resetAt.getTime() ? pause.until : resetAt;
+        await database.auditEvent.create({
+          data: {
+            actorType: "SYSTEM",
+            action: "freelancer_auto_bid.paused",
+            entityType: "customer_enquiry",
+            entityId: input.enquiryId,
+            metadata: { reason: "bid_limit", until: until.toISOString(), projectId: input.projectId } as never
+          }
+        }).catch(() => undefined);
+        console.log(`[freelancer] bid limit over: auto-bid paused until ${until.toISOString()}`);
+        if (!pause) {
+          await sendOwnerAlert(
+            "Freelancer bid limit khatam — auto-bid pause",
+            [
+              "Freelancer ka free bid limit is mahine khatam ho gaya. Bot ne auto-bid pause kar diya hai.",
+              "Leads admin panel me save hote rahenge. Kuch manually karne ki zarurat nahi.",
+              `Reset ke baad (${until.toISOString().slice(0, 10)}) bot khud phir bid karega.`
+            ].join("\n")
+          );
+        }
+        return { status: "failed", detail };
+      }
+
+      // Other failures: at most one note per day, and no to-do list for the owner.
+      if (!(await hadRecentAutoBidFailure(database, now))) {
+        await sendOwnerAlert(
+          `Auto-bid nahi laga (lead save hai): ${title}`,
+          [
+            `Freelancer par auto-bid nahi laga (${detail}).`,
+            "Lead admin panel me save hai. Bot agle lead par khud try karega."
+          ].join("\n")
+        );
+      }
       return { status: "failed", detail };
     }
     let bidId: number | undefined;

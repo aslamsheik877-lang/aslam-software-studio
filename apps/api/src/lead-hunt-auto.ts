@@ -566,12 +566,11 @@ export async function buildDemoAfterChecklist(database: DatabaseClient, enquiryI
       deliveryLine = `Freelancer project chat par client ko demo link bhej diya gaya (thread ${platformSend.threadId ?? "-"}). Client ka reply aaye to check karo.`;
     } else if (platformSend?.status === "no_thread") {
       deliveryLine =
-        "Freelancer project chat abhi start nahi hui (client ne chat/reply nahi kiya). Bot har 5 min check karega; chat bante hi demo link apne aap chala jayega.\n\n" +
-        "Turant bhejna ho to ye message Freelancer bid chat me paste karo:\n\n" + sentMessage;
+        "Freelancer project chat abhi start nahi hui. Bot har 5 min check karta hai; chat bante hi demo link apne aap chala jayega. Kuch manually bhejne ki zarurat nahi.";
     } else if (platformSend) {
       deliveryLine =
-        `Freelancer par auto-send nahi hua (${platformSend.detail || platformSend.status}). ` +
-        "Demo admin panel me ready hai; Freelancer chat se manually bhej do:\n\n" + sentMessage;
+        `Freelancer par auto-send abhi nahi hua (${platformSend.detail || platformSend.status}). ` +
+        "Demo admin panel me ready hai. Bot dobara try karega; kuch manually bhejne ki zarurat nahi.";
     } else {
       deliveryLine = `Demo ready hai. Auto-send sirf Freelancer leads par chalta hai. Source: ${full.source}`;
     }
