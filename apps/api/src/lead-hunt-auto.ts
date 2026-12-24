@@ -20,7 +20,7 @@ import { countLeadsToday, leadDailyLimit } from "./ai-budget.js";
 import { ensureChecklistLink, isChecklistStillWaiting, saveChecklistOutreachPlan, demoImagesFromChecklist } from "./client-checklist.js";
 import { runAutoDemo, type DemoEnquiry } from "./demo.js";
 import { buildFreelancerDemoMessage, sendFreelancerProjectMessage } from "./freelancer.js";
-import { sendOwnerAlert } from "./notifications.js";
+import { sendDemoReadyNotification, sendOwnerAlert } from "./notifications.js";
 import { collectDemoImages, type DemoImage } from "./demo-images.js";
 import { huntLocalBusinesses, MAP_CATEGORIES } from "./maps-hunt.js";
 import { huntPlatformLeads, platformHuntEnabled, PLATFORM_SOURCE_PREFIX } from "./platform-hunt.js";
@@ -546,6 +546,61 @@ export async function buildDemoAfterChecklist(database: DatabaseClient, enquiryI
         };
       }
     }
+    // Other leads (Maps / local business): send the demo to the client by email
+    // and WhatsApp as soon as the checklist is filled. No owner click needed.
+    let autoSend:
+      | { channels: { email: boolean; whatsapp: boolean }; email: string; whatsapp: string; detail?: string }
+      | null = null;
+    if (!platformSend && !full.source.startsWith(freelancerPrefix)) {
+      try {
+        const sent = await sendDemoReadyNotification(
+          {
+            enquiry: {
+              name: full.name,
+              companyName: full.companyName,
+              contactEmail: full.contactEmail,
+              contactPhone: full.contactPhone,
+              projectType: full.projectType
+            },
+            demoName: label,
+            previewUrl: demo.previewUrl
+          },
+          { email: true, whatsapp: true }
+        );
+        const channels = { email: sent.email.status === "sent", whatsapp: sent.whatsapp.status === "sent" };
+        autoSend = {
+          channels,
+          email: sent.email.status,
+          whatsapp: sent.whatsapp.status,
+          ...(sent.email.detail || sent.whatsapp.detail
+            ? { detail: [sent.email.detail, sent.whatsapp.detail].filter(Boolean).join("; ") }
+            : {})
+        };
+        if (channels.email || channels.whatsapp) {
+          await database.auditEvent.create({
+            data: {
+              actorType: "SYSTEM",
+              action: "demo_workspace.sent_to_customer",
+              entityType: "customer_enquiry",
+              entityId: enquiryId,
+              metadata: {
+                enquiryId,
+                channels,
+                auto: true,
+                result: { email: sent.email.status, whatsapp: sent.whatsapp.status }
+              } as never
+            }
+          });
+        }
+      } catch (error) {
+        autoSend = {
+          channels: { email: false, whatsapp: false },
+          email: "failed",
+          whatsapp: "failed",
+          detail: error instanceof Error ? error.message : "send error"
+        };
+      }
+    }
     await database.auditEvent.create({
       data: {
         actorType: "SYSTEM",
@@ -557,7 +612,8 @@ export async function buildDemoAfterChecklist(database: DatabaseClient, enquiryI
           previewUrl: demo.previewUrl,
           customerPhotos: uploadImages.length,
           totalImages: images.length,
-          ...(platformSend ? { platformSend } : {})
+          ...(platformSend ? { platformSend } : {}),
+          ...(autoSend ? { autoSend } : {})
         }
       }
     });
@@ -571,12 +627,23 @@ export async function buildDemoAfterChecklist(database: DatabaseClient, enquiryI
       deliveryLine =
         `Freelancer par auto-send abhi nahi hua (${platformSend.detail || platformSend.status}). ` +
         "Demo admin panel me ready hai. Bot dobara try karega; kuch manually bhejne ki zarurat nahi.";
+    } else if (autoSend && (autoSend.channels.email || autoSend.channels.whatsapp)) {
+      deliveryLine =
+        `Demo client ko apne aap bhej diya gaya (email: ${autoSend.email}, WhatsApp: ${autoSend.whatsapp}). ` +
+        "Kuch karne ki zarurat nahi.";
+    } else if (autoSend) {
+      deliveryLine =
+        `Demo ready hai. Auto-send try hua par nahi gaya (email: ${autoSend.email}, WhatsApp: ${autoSend.whatsapp}).` +
+        (autoSend.detail ? ` Wajah: ${autoSend.detail}` : "");
     } else {
-      deliveryLine = `Demo ready hai. Auto-send sirf Freelancer leads par chalta hai. Source: ${full.source}`;
+      deliveryLine = `Demo ready hai. Source: ${full.source}`;
     }
+    const anyAutoSend = Boolean(
+      platformSend?.status === "sent" || autoSend?.channels.email || autoSend?.channels.whatsapp
+    );
     await sendOwnerAlert(
-      platformSend?.status === "sent"
-        ? `Demo ready + Freelancer par bhej diya: ${label}`
+      anyAutoSend
+        ? `Demo ready + client ko bhej diya: ${label}`
         : `Demo ready (checklist se): ${label}`,
       [
         `Client ne checklist bhar diya tha. Demo ban gaya hai: ${demo.previewUrl}`,

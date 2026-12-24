@@ -9,6 +9,107 @@ function normalizePhone(value: string | null | undefined): string | null {
   return digits.length >= 7 ? digits : null;
 }
 
+export interface EmailSendResult {
+  status: "sent" | "failed" | "not_configured";
+  detail?: string;
+  provider?: "mailjet" | "resend";
+}
+
+const DEFAULT_MAILJET_FROM = "aslamsheik877@gmail.com";
+
+async function sendViaMailjet(to: string, subject: string, text: string): Promise<EmailSendResult> {
+  const apiKey = process.env.MAILJET_API_KEY?.trim();
+  const secretKey = process.env.MAILJET_SECRET_KEY?.trim();
+  const fromEmail = (process.env.MAILJET_FROM || DEFAULT_MAILJET_FROM).trim();
+  if (!apiKey || !secretKey) {
+    return { status: "not_configured", detail: "MAILJET_API_KEY/MAILJET_SECRET_KEY missing" };
+  }
+  try {
+    const res = await fetch("https://api.mailjet.com/v3.1/send", {
+      method: "POST",
+      headers: {
+        authorization: `Basic ${Buffer.from(`${apiKey}:${secretKey}`).toString("base64")}`,
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({
+        Messages: [
+          {
+            From: { Email: fromEmail, Name: "ASLAM Software Studio" },
+            To: [{ Email: to }],
+            Subject: subject,
+            TextPart: text
+          }
+        ]
+      })
+    });
+    const bodyText = await res.text().catch(() => "");
+    if (!res.ok) {
+      return { status: "failed", detail: `Mailjet ${res.status}: ${bodyText.slice(0, 200)}`, provider: "mailjet" };
+    }
+    // Mailjet can return HTTP 200 with a per-message error status.
+    let msgStatus = "";
+    let msgErrors = "";
+    try {
+      const parsed = JSON.parse(bodyText) as { Messages?: Array<{ Status?: string; Errors?: unknown }> };
+      const msg = parsed.Messages?.[0];
+      msgStatus = msg?.Status || "";
+      if (msg?.Errors) msgErrors = JSON.stringify(msg.Errors).slice(0, 200);
+    } catch {
+      // ignore non-JSON response body
+    }
+    if (msgStatus && msgStatus !== "success") {
+      return { status: "failed", detail: `Mailjet: ${msgStatus} ${msgErrors}`.trim(), provider: "mailjet" };
+    }
+    return { status: "sent", detail: to, provider: "mailjet" };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "network error";
+    return { status: "failed", detail: message, provider: "mailjet" };
+  }
+}
+
+async function sendViaResend(to: string, subject: string, text: string): Promise<EmailSendResult> {
+  const resendKey = process.env.RESEND_API_KEY?.trim();
+  const fromEmail = (process.env.EMAIL_FROM || process.env.RESEND_FROM || "").trim();
+  if (!resendKey) return { status: "not_configured", detail: "RESEND_API_KEY missing" };
+  if (!fromEmail) return { status: "not_configured", detail: "EMAIL_FROM missing" };
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { authorization: `Bearer ${resendKey}`, "content-type": "application/json" },
+      body: JSON.stringify({ from: fromEmail, to: [to], subject, text })
+    });
+    const body = await res.text().catch(() => "");
+    if (!res.ok) {
+      return { status: "failed", detail: `Resend ${res.status}: ${body.slice(0, 200)}`, provider: "resend" };
+    }
+    return { status: "sent", detail: to, provider: "resend" };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "network error";
+    return { status: "failed", detail: message, provider: "resend" };
+  }
+}
+
+// Tries Mailjet first (its sender is verified, so it can reach any customer),
+// then falls back to Resend. Never throws.
+export async function sendEmail(to: string, subject: string, text: string): Promise<EmailSendResult> {
+  const attempts: Array<() => Promise<EmailSendResult>> = [];
+  if (process.env.MAILJET_API_KEY?.trim() && process.env.MAILJET_SECRET_KEY?.trim()) {
+    attempts.push(() => sendViaMailjet(to, subject, text));
+  }
+  if (process.env.RESEND_API_KEY?.trim()) {
+    attempts.push(() => sendViaResend(to, subject, text));
+  }
+  if (attempts.length === 0) {
+    return { status: "not_configured", detail: "MAILJET_API_KEY/MAILJET_SECRET_KEY or RESEND_API_KEY missing" };
+  }
+  let last: EmailSendResult = { status: "not_configured" };
+  for (const attempt of attempts) {
+    last = await attempt();
+    if (last.status === "sent") return last;
+  }
+  return last;
+}
+
 export interface QuotationSentContext {
   quotation: {
     id: string;
@@ -34,11 +135,9 @@ export async function sendQuotationSentNotification(ctx: QuotationSentContext): 
 
   const tasks: Promise<void>[] = [];
 
-  // --- Email via Resend ---
-  const resendKey = process.env.RESEND_API_KEY?.trim();
-  const fromEmail = (process.env.EMAIL_FROM || process.env.RESEND_FROM || "").trim();
+  // --- Email via Mailjet, then Resend as fallback ---
   const toEmail = enquiry.contactEmail?.trim();
-  if (resendKey && fromEmail && toEmail) {
+  if (toEmail) {
     const subject = `Quotation: ${quotation.title}`;
     const text =
       `Hi ${enquiry.name},\n\n` +
@@ -50,29 +149,14 @@ export async function sendQuotationSentNotification(ctx: QuotationSentContext): 
       `Best regards,\nASLAM Software Studio`;
     tasks.push(
       (async () => {
-        try {
-          const res = await fetch("https://api.resend.com/emails", {
-            method: "POST",
-            headers: {
-              authorization: `Bearer ${resendKey}`,
-              "content-type": "application/json"
-            },
-            body: JSON.stringify({ from: fromEmail, to: [toEmail], subject, text })
-          });
-          if (!res.ok) {
-            const body = await res.text().catch(() => "");
-            console.error(`[notify] resend failed ${res.status}: ${body.slice(0, 300)}`);
-          } else {
-            console.log(`[notify] quotation ${quotation.id} email sent to ${toEmail}`);
-          }
-        } catch (error) {
-          console.error("[notify] resend error:", error instanceof Error ? error.message : error);
+        const res = await sendEmail(toEmail, subject, text);
+        if (res.status === "sent") {
+          console.log(`[notify] quotation ${quotation.id} email sent to ${toEmail} via ${res.provider}`);
+        } else {
+          console.error(`[notify] quotation email ${res.status}: ${res.detail || ""}`);
         }
       })()
     );
-  } else if (!resendKey || !fromEmail) {
-    // only log once-ish; keep quiet in tests
-    if (toEmail) console.log("[notify] email skipped: RESEND_API_KEY/EMAIL_FROM not set");
   }
 
   // --- WhatsApp via Meta Cloud API ---
@@ -137,7 +221,7 @@ export interface NotifyChannels {
 
 export interface ChannelResult {
   status: "sent" | "failed" | "skipped" | "not_configured";
-  detail?: string;
+  detail?: string | undefined;
 }
 
 export interface DemoSendResult {
@@ -169,7 +253,7 @@ export function friendlySendError(channel: "email" | "whatsapp", detail: string 
     return "Email test mode me hai. Resend me domain verify karo aur EMAIL_FROM apne domain ka email set karo.";
   }
   if (/not_configured|not configured|missing/i.test(d)) {
-    return "Email setting missing hai (RESEND_API_KEY / EMAIL_FROM).";
+    return "Email setting missing hai (MAILJET_API_KEY / MAILJET_SECRET_KEY / RESEND_API_KEY).";
   }
   if (/No customer email/i.test(d)) return "Customer ka email nahi hai.";
   return `Email nahi gaya: ${d}`;
@@ -190,15 +274,9 @@ export async function sendDemoReadyNotification(
   };
   const tasks: Promise<void>[] = [];
 
-  // --- Email via Resend ---
-  const resendKey = process.env.RESEND_API_KEY?.trim();
-  const fromEmail = (process.env.EMAIL_FROM || process.env.RESEND_FROM || "").trim();
+  // --- Email via Mailjet, then Resend as fallback ---
   const toEmail = enquiry.contactEmail?.trim();
-  if (wantEmail && !resendKey) {
-    result.email = { status: "not_configured", detail: "RESEND_API_KEY missing" };
-  } else if (wantEmail && !fromEmail) {
-    result.email = { status: "not_configured", detail: "EMAIL_FROM missing" };
-  } else if (wantEmail && !toEmail) {
+  if (wantEmail && !toEmail) {
     result.email = { status: "skipped", detail: "No customer email" };
   } else if (wantEmail && toEmail) {
     const subject = isFollowUp
@@ -217,24 +295,15 @@ export async function sendDemoReadyNotification(
         `Best regards,\nASLAM Software Studio`;
     tasks.push(
       (async () => {
-        try {
-          const res = await fetch("https://api.resend.com/emails", {
-            method: "POST",
-            headers: { authorization: `Bearer ${resendKey}`, "content-type": "application/json" },
-            body: JSON.stringify({ from: fromEmail, to: [toEmail], subject, text })
-          });
-          if (!res.ok) {
-            const body = await res.text().catch(() => "");
-            console.error(`[notify] demo resend failed ${res.status}: ${body.slice(0, 300)}`);
-            result.email = { status: "failed", detail: `Resend ${res.status}: ${body.slice(0, 120)}` };
-          } else {
-            result.email = { status: "sent", detail: toEmail };
-            console.log(`[notify] demo email sent to ${toEmail}`);
-          }
-        } catch (error) {
-          const message = error instanceof Error ? error.message : "network error";
-          console.error("[notify] demo resend error:", message);
-          result.email = { status: "failed", detail: message };
+        const res = await sendEmail(toEmail, subject, text);
+        if (res.status === "sent") {
+          result.email = { status: "sent", detail: toEmail };
+          console.log(`[notify] demo email sent to ${toEmail} via ${res.provider}`);
+        } else if (res.status === "not_configured") {
+          result.email = { status: "not_configured", detail: res.detail };
+        } else {
+          result.email = { status: "failed", detail: res.detail };
+          console.error(`[notify] demo email failed: ${res.detail || ""}`);
         }
       })()
     );
@@ -290,42 +359,29 @@ export async function sendDemoReadyNotification(
 
 export interface OwnerAlertResult {
   status: "sent" | "failed" | "not_configured";
-  detail?: string;
+  detail?: string | undefined;
 }
 
 // Sends an email alert to the studio owner (checklist received, demo ready, etc.).
 // Never throws; returns the status so callers can log it.
 export async function sendOwnerAlert(subject: string, text: string): Promise<OwnerAlertResult> {
-  const resendKey = process.env.RESEND_API_KEY?.trim();
-  const fromEmail = (process.env.EMAIL_FROM || process.env.RESEND_FROM || "").trim();
   const toEmail = (
     process.env.OWNER_ALERT_EMAIL ||
     process.env.TOKEN_ALERT_EMAIL ||
     process.env.BOOTSTRAP_ADMIN_EMAIL ||
     "aslamsheik877@gmail.com"
   ).trim();
-  if (!resendKey || !fromEmail) {
-    console.log("[notify] owner alert skipped: RESEND_API_KEY/EMAIL_FROM not set");
-    return { status: "not_configured", detail: "RESEND_API_KEY/EMAIL_FROM missing" };
-  }
-  try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { authorization: `Bearer ${resendKey}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: fromEmail, to: [toEmail], subject, text })
-    });
-    if (!res.ok) {
-      const body = await res.text().catch(() => "");
-      console.error(`[notify] owner alert failed ${res.status}: ${body.slice(0, 300)}`);
-      return { status: "failed", detail: `Resend ${res.status}: ${body.slice(0, 120)}` };
+  const res = await sendEmail(toEmail, subject, text);
+  if (res.status !== "sent") {
+    if (res.status === "not_configured") {
+      console.log("[notify] owner alert skipped: email provider not set");
+      return { status: "not_configured", detail: res.detail };
     }
-    console.log(`[notify] owner alert sent to ${toEmail}: ${subject}`);
-    return { status: "sent", detail: toEmail };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "network error";
-    console.error("[notify] owner alert error:", message);
-    return { status: "failed", detail: message };
+    console.error(`[notify] owner alert failed: ${res.detail || ""}`);
+    return { status: "failed", detail: res.detail };
   }
+  console.log(`[notify] owner alert sent to ${toEmail} via ${res.provider}: ${subject}`);
+  return { status: "sent", detail: toEmail };
 }
 
 export interface ProductDeliveredContext {
@@ -346,11 +402,9 @@ export async function sendProductDeliveredNotification(ctx: ProductDeliveredCont
   const zipUrl = ctx.zipUrl || `${productUrl}/download`;
   const tasks: Promise<void>[] = [];
 
-  // --- Email via Resend ---
-  const resendKey = process.env.RESEND_API_KEY?.trim();
-  const fromEmail = (process.env.EMAIL_FROM || process.env.RESEND_FROM || "").trim();
+  // --- Email via Mailjet, then Resend as fallback ---
   const toEmail = enquiry.contactEmail?.trim();
-  if (resendKey && fromEmail && toEmail) {
+  if (toEmail) {
     const subject = `Your product is ready — ${enquiry.projectType}`;
     const text =
       `Hi ${enquiry.name},\n\n` +
@@ -361,20 +415,11 @@ export async function sendProductDeliveredNotification(ctx: ProductDeliveredCont
       `Best regards,\nASLAM Software Studio`;
     tasks.push(
       (async () => {
-        try {
-          const res = await fetch("https://api.resend.com/emails", {
-            method: "POST",
-            headers: { authorization: `Bearer ${resendKey}`, "content-type": "application/json" },
-            body: JSON.stringify({ from: fromEmail, to: [toEmail], subject, text })
-          });
-          if (!res.ok) {
-            const body = await res.text().catch(() => "");
-            console.error(`[notify] product resend failed ${res.status}: ${body.slice(0, 300)}`);
-          } else {
-            console.log(`[notify] product email sent to ${toEmail}`);
-          }
-        } catch (error) {
-          console.error("[notify] product resend error:", error instanceof Error ? error.message : error);
+        const res = await sendEmail(toEmail, subject, text);
+        if (res.status === "sent") {
+          console.log(`[notify] product email sent to ${toEmail} via ${res.provider}`);
+        } else {
+          console.error(`[notify] product email ${res.status}: ${res.detail || ""}`);
         }
       })()
     );
