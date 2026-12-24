@@ -226,6 +226,13 @@ export const MORE = {
   st_approved: ["Approved", "تمت الموافقة", "मंज़ूर", "منظور", "Aprobada", "Approuvée", "已批准", "承認済み"],
   st_declined: ["Declined", "مرفوض", "अस्वीकृत", "مسترد", "Rechazada", "Refusée", "已拒绝", "却下済み"],
 
+  // Imported job source (Jobicy)
+  via_source: ["via {source}", "عبر {source}", "{source} से", "{source} سے", "vía {source}", "via {source}", "来自 {source}", "{source}経由"],
+  source_title: ["Real listing from {source}", "إعلان حقيقي من {source}", "{source} से असली नौकरी", "{source} سے اصل نوکری", "Oferta real de {source}", "Offre réelle de {source}", "来自 {source} 的真实职位", "{source}の実際の求人"],
+  source_desc: ["This job is published on {source}. The Apply button opens the original listing, where you apply directly.", "نُشرت هذه الوظيفة على {source}. زر التقديم يفتح الإعلان الأصلي لتقدّم مباشرة.", "यह नौकरी {source} पर पोस्ट हुई है। Apply बटन असली पोस्ट खोलता है, जहाँ आप सीधे आवेदन करते हैं।", "یہ نوکری {source} پر پوسٹ ہوئی ہے۔ Apply بٹن اصل اشتہار کھولتا ہے، جہاں آپ براہِ راست درخواست دیتے ہیں۔", "Este empleo está publicado en {source}. El botón Aplicar abre la oferta original, donde te postulas directamente.", "Cette offre est publiée sur {source}. Le bouton Postuler ouvre l'offre d'origine, où vous postulez directement.", "该职位发布在 {source} 上。点击申请按钮会打开原始职位页面，你在那里直接申请。", "この求人は{source}に掲載されています。応募ボタンを押すと元の求人ページが開き、そこから直接応募できます。"],
+  apply_external: ["Apply on {source}", "قدّم على {source}", "{source} पर आवेदन करें", "{source} پر درخواست دیں", "Postular en {source}", "Postuler sur {source}", "在 {source} 申请", "{source}で応募"],
+  source_apply_note: ["Opens the original listing in a new tab.", "يفتح الإعلان الأصلي في تبويب جديد.", "असली पोस्ट नए टैब में खुलती है।", "اصل اشتہار نئے ٹیب میں کھلتا ہے۔", "Abre la oferta original en una pestaña nueva.", "Ouvre l'offre d'origine dans un nouvel onglet.", "在新标签页中打开原始职位。", "元の求人ページを新しいタブで開きます。"],
+
   // Errors
   err_generic: ["Something went wrong. Please try again.", "حدث خطأ ما. حاول مرة أخرى.", "कुछ गड़बड़ हो गई। फिर कोशिश करें।", "کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔", "Algo salió mal. Inténtalo de nuevo.", "Une erreur est survenue. Réessayez.", "出了点问题，请重试。", "問題が発生しました。もう一度お試しください。"],
   err_network: ["Check your connection and try again.", "تحقق من اتصالك وحاول مرة أخرى.", "कनेक्शन जाँचें और फिर कोशिश करें।", "کنکشن چیک کریں اور دوبارہ کوشش کریں۔", "Revisa tu conexión e inténtalo de nuevo.", "Vérifiez votre connexion et réessayez.", "请检查网络连接后重试。", "接続を確認して、もう一度お試しください。"],

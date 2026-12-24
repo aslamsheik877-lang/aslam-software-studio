@@ -307,7 +307,7 @@ html[dir="rtl"] .cat-arrow { transform: scaleX(-1); }
 .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 999px; background: #f3f0e9; color: #4b5365; font-size: 0.72rem; font-weight: 500; white-space: nowrap; }
 .chip-cat { background: var(--tone-soft); color: var(--tone-ink); }
-.chip-sample { background: #fff1c9; color: #7c5200; }
+.chip-source { background: #e6f0ff; color: #1d4ed8; }
 .chip-skill { background: #e9edff; color: #2a42b6; font-weight: 600; }
 .job-card-foot { margin-top: auto; padding-top: 13px; border-top: 1px dashed var(--line); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .salary { font-weight: 700; font-size: 0.84rem; }
@@ -410,10 +410,10 @@ html[dir="rtl"] .toggle-row input:checked + .toggle-ui::after { transform: trans
 .detail-wrap { max-width: 1160px; }
 .back-link { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.86rem; font-weight: 600; margin-bottom: 16px; }
 .back-link:hover { color: var(--ink); }
-.sample-note { display: flex; align-items: flex-start; gap: 11px; background: #fff3d6; border: 1px solid #ffe0a3; border-radius: 18px; padding: 13px 16px; margin-bottom: 18px; }
-.sample-icon { color: #a86700; flex-shrink: 0; margin-top: 1px; }
-.sample-note strong { display: block; font-size: 0.88rem; margin-bottom: 2px; color: #5d430d; }
-.sample-note p { font-size: 0.83rem; color: #6b572d; margin: 0; line-height: 1.5; }
+.source-note { display: flex; align-items: flex-start; gap: 11px; background: #eaf1ff; border: 1px solid #c9dbff; border-radius: 18px; padding: 13px 16px; margin-bottom: 18px; }
+.source-icon { color: #1d4ed8; flex-shrink: 0; margin-top: 1px; }
+.source-note strong { display: block; font-size: 0.88rem; margin-bottom: 2px; color: #1e3a8a; }
+.source-note p { font-size: 0.83rem; color: #3b4f7a; margin: 0; line-height: 1.5; }
 .detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 26px; align-items: start; }
 .detail-main { background: var(--surface); border: 1px solid var(--line); border-radius: 28px; padding: 32px; min-width: 0; }
 .detail-hero { padding-bottom: 24px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }

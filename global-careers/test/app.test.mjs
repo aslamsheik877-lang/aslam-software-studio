@@ -13,7 +13,9 @@ process.env.OPENAI_API_KEY = '';
 process.env.ANTHROPIC_API_KEY = '';
 
 const { createApp } = await import('../server.mjs');
-const { db } = await import('../src/db.mjs');
+const { db, seedIfEmpty } = await import('../src/db.mjs');
+// Tests keep the in-memory sample seed for flow checks; production removes samples.
+seedIfEmpty();
 
 const server = createApp();
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));

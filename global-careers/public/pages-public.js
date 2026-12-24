@@ -311,7 +311,10 @@ export async function jobPage() {
   const loginHref = `#/login?next=${encodeURIComponent(`#/job/${job.id}`)}`;
 
   let applyArea;
-  if (!state.me) {
+  if (job.source && job.sourceUrl) {
+    applyArea = `<a class="btn btn-primary btn-block btn-lg" href="${esc(job.sourceUrl)}" target="_blank" rel="nofollow noopener">${esc(t('apply_external', { source: job.source }))} ${icon('arrowUpRight', 17)}</a>
+      <p class="apply-note">${icon('info', 15)} ${esc(t('source_apply_note'))}</p>`;
+  } else if (!state.me) {
     applyArea = `<a class="btn btn-primary btn-block btn-lg" href="${loginHref}">${esc(t('signin_apply'))} ${icon('arrowRight', 17)}</a>
       <p class="apply-note">${icon('zap', 15)} ${esc(t('trust'))}</p>`;
   } else if (state.me.role === 'seeker') {
@@ -334,7 +337,7 @@ export async function jobPage() {
   return {
     html: `<div class="container page-wrap detail-wrap">
       <a class="back-link" href="${backHref}">${icon('arrowRight', 16, 'back-icon')} ${esc(t('back_jobs'))}</a>
-      ${job.isSample ? `<div class="sample-note"><span class="sample-icon">${icon('info', 19)}</span><div><strong>${esc(t('sample_title'))}</strong><p>${esc(t('sample_desc'))}</p></div></div>` : ''}
+      ${job.source ? `<div class="source-note"><span class="source-icon">${icon('info', 19)}</span><div><strong>${esc(t('source_title', { source: job.source }))}</strong><p>${esc(t('source_desc', { source: job.source }))}</p></div></div>` : ''}
       <div class="detail-grid">
         <div class="detail-main">
           <section class="detail-hero">
@@ -348,7 +351,7 @@ export async function jobPage() {
               <span class="chip chip-cat tone-${cat.tone}">${icon(cat.icon, 14)} ${esc(job.category)}</span>
               <span class="chip">${esc(modeLabel(job.workMode))}</span>
               <span class="chip">${esc(typeLabel(job.jobType))}</span>
-              ${job.isSample ? `<span class="chip chip-sample">${esc(t('sample'))}</span>` : ''}
+              ${job.source ? `<span class="chip chip-source">${esc(t('via_source', { source: job.source }))}</span>` : ''}
             </div>
             ${job.matchScore != null ? `<div class="detail-match">${icon('sparkles', 16)} ${esc(t('match', { n: job.matchScore }))}</div>` : ''}
           </section>

@@ -206,7 +206,7 @@ export function jobCard(job) {
       <span class="chip chip-cat tone-${cat.tone}">${icon(cat.icon, 13)} ${esc(job.category)}</span>
       <span class="chip">${esc(modeLabel(job.workMode))}</span>
       <span class="chip">${esc(typeLabel(job.jobType))}</span>
-      ${job.isSample ? `<span class="chip chip-sample">${esc(t('sample'))}</span>` : ''}
+      ${job.source ? `<span class="chip chip-source">${esc(t('via_source', { source: job.source }))}</span>` : ''}
     </div>
     <div class="job-card-foot">
       <span class="salary">${esc(formatSalary(job))}</span>

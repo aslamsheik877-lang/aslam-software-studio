@@ -3,7 +3,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, resolve, sep, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
-import { db, seedIfEmpty, trialEndIso, addMonthsIso } from './src/db.mjs';
+import { db, trialEndIso, addMonthsIso } from './src/db.mjs';
 import { hashPassword, verifyPassword, newSessionToken, hashToken } from './src/auth.mjs';
 import {
   LANGUAGES, CATEGORIES, CATEGORY_NAMES, REGIONS, COUNTRY_REGIONS, COUNTRIES, CURRENCIES,
@@ -11,6 +11,7 @@ import {
 } from './src/catalog.mjs';
 import { companyTone } from './src/seed-data.mjs';
 import { answerChat, normalizeWhatsApp, ownerWhatsApp } from './src/chat.mjs';
+import { startJobImport } from './src/job-import.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = resolve(HERE, 'public');
@@ -22,8 +23,6 @@ const SESSION_DAYS = 30;
 const MAX_BODY = 64 * 1024;
 const LANGUAGE_CODES = LANGUAGES.map((l) => l.code);
 const DUMMY_HASH = hashPassword(randomBytes(16).toString('hex'));
-
-seedIfEmpty();
 
 class HttpError extends Error {
   constructor(status, code, message = code) {
@@ -221,6 +220,8 @@ function rowToJob(row, { matchScore = null, applied = false, saved = false, appl
     benefits: parseArr(row.benefits),
     featured: Boolean(row.featured),
     isSample: Boolean(row.is_demo),
+    source: row.source_name || null,
+    sourceUrl: row.source_url || null,
     status: row.status,
     createdAt: row.created_at,
     employerId: row.employer_id ?? null,
@@ -654,6 +655,7 @@ async function handleApply(req, res, auth, jobId) {
   if (user.role !== 'seeker') throw new HttpError(403, 'seeker_only', 'Only job seeker accounts can apply.');
   const job = db.prepare("SELECT * FROM jobs WHERE id = ? AND status = 'active'").get(jobId);
   if (!job) throw new HttpError(404, 'job_not_found', 'This role is not available.');
+  if (job.source_name) throw new HttpError(400, 'external_job', `This job is listed on ${job.source_name}. Apply on the original listing.`);
   if (db.prepare('SELECT id FROM applications WHERE job_id = ? AND user_id = ?').get(jobId, user.id)) {
     throw new HttpError(409, 'already_applied', 'You already applied to this role.');
   }
@@ -1152,6 +1154,7 @@ export function createApp() {
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
+  startJobImport();
   const server = createApp();
   server.listen(PORT, HOST, () => {
     console.log(`AtlasHire is running on http://${HOST}:${PORT}`);

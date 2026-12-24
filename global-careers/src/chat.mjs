@@ -71,14 +71,14 @@ const INTENTS = [
       '安全', '隐私', 'プライバシー', 'آمن', 'خصوصية', 'بيانات',
     ],
     reply: [
-      'Your data is safe. We never ask for iqama, passport, IBAN or salary documents. Sample listings are marked "Sample". Only employers you apply to see your email.',
-      'بياناتك آمنة. لا نطلب أبداً الإقامة أو الجواز أو الآيبان أو مستندات الراتب. الوظائف التجريبية معلّمة "Sample". أصحاب العمل الذين تتقدم إليهم فقط يرون بريدك.',
-      'आपका डेटा सुरक्षित है। हम इकामा, पासपोर्ट, IBAN या सैलरी डॉक्युमेंट नहीं माँगते। सैंपल नौकरियाँ "Sample" लिखी होती हैं। आपका ईमेल सिर्फ़ वही एम्प्लॉयर देखता है जिसको आप आवेदन देते हैं।',
-      'آپ کا ڈیٹا محفوظ ہے۔ ہم اقاقہ، پاسپورٹ، IBAN یا تنخواہ کے کاغذات نہیں مانگتے۔ نمونہ نوکریاں "Sample" لکھی ہوتی ہیں۔ آپ کی ای میل صرف وہی آجر دیکھتا ہے جسے آپ درخواست دیتے ہیں۔',
-      'Tus datos están seguros. Nunca pedimos iqama, pasaporte, IBAN ni documentos de salario. Las ofertas de ejemplo dicen "Sample". Solo la empresa a la que postulas ve tu correo.',
-      'Vos données sont protégées. Nous ne demandons jamais l\'iqama, le passeport, l\'IBAN ni des justificatifs de salaire. Les offres d\'exemple sont marquées « Sample ». Seule l\'entreprise à laquelle vous postulez voit votre e-mail.',
-      '你的数据是安全的。我们从不索取居留证、护照、IBAN 或工资单。示例职位标有 "Sample"。只有你申请的雇主能看到你的邮箱。',
-      'あなたのデータは安全です。イカマ、パスポート、IBAN、給与明細は求めません。サンプル求人には「Sample」と表示されます。メールが見えるのは応募先の企業だけです。',
+      'Your data is safe. We never ask for iqama, passport, IBAN or salary documents. Jobs added from Jobicy show Jobicy as the source. Only employers you apply to see your email.',
+      'بياناتك آمنة. لا نطلب أبداً الإقامة أو الجواز أو الآيبان أو مستندات الراتب. الوظائف المضافة من Jobicy تذكر Jobicy كمصدر. أصحاب العمل الذين تتقدم إليهم فقط يرون بريدك.',
+      'आपका डेटा सुरक्षित है। हम इकामा, पासपोर्ट, IBAN या सैलरी डॉक्युमेंट नहीं माँगते। Jobicy से जुड़ी नौकरियों पर Jobicy स्रोत लिखा होता है। आपका ईमेल सिर्फ़ वही एम्प्लॉयर देखता है जिसको आप आवेदन देते हैं।',
+      'آپ کا ڈیٹا محفوظ ہے۔ ہم اقاقہ، پاسپورٹ، IBAN یا تنخواہ کے کاغذات نہیں مانگتے۔ Jobicy سے شامل نوکریوں پر Jobicy بطور ماخذ لکھا ہوتا ہے۔ آپ کی ای میل صرف وہی آجر دیکھتا ہے جسے آپ درخواست دیتے ہیں۔',
+      'Tus datos están seguros. Nunca pedimos iqama, pasaporte, IBAN ni documentos de salario. Los empleos añadidos desde Jobicy indican Jobicy como fuente. Solo la empresa a la que postulas ve tu correo.',
+      'Vos données sont protégées. Nous ne demandons jamais l\'iqama, le passeport, l\'IBAN ni des justificatifs de salaire. Les offres ajoutées depuis Jobicy indiquent Jobicy comme source. Seule l\'entreprise à laquelle vous postulez voit votre e-mail.',
+      '你的数据是安全的。我们从不索取居留证、护照、IBAN 或工资单。从 Jobicy 添加的职位会标注来源为 Jobicy。只有你申请的雇主能看到你的邮箱。',
+      'あなたのデータは安全です。イカマ、パスポート、IBAN、給与明細は求めません。Jobicyから追加した求人にはJobicyが情報源として表示されます。メールが見えるのは応募先の企業だけです。',
     ],
   },
   {
@@ -242,14 +242,14 @@ function handoffResult(lang, summary, source) {
 
 const FACTS = [
   'AtlasHire (tagline "Work without borders") is a global hiring web app for job seekers, employers and recruiters.',
-  'It has 8 languages, 36 job categories and 26 countries plus "Global" regions. The 72 starting jobs are sample listings and are marked "Sample".',
+  'It has 8 languages, 36 job categories and 26 countries plus "Global" regions. Jobs come from employers and recruiters who post on AtlasHire, plus real remote jobs added daily from Jobicy (source credited, Apply opens the original Jobicy listing).',
   'Every new account gets the 30-day Launch Pass free: unlimited job results, applications, active jobs and talent profiles. No card and no auto-charge.',
   'After the Launch Pass the free Explorer plan gives 8 job results, 5 applications per 30 days, 1 active job and 3 talent profiles. Visitors see 6 jobs.',
   'Premium plans: Seeker $9/month or $79/year; Hiring Pro $39/month or $299/year.',
   'There is no online payment gateway yet. A signed-in user sends an "Upgrade request" from the Plans page. The admin checks it and approves or declines it, then contacts the user on WhatsApp/email.',
   'Support: signed-in users can send a support message from "Need help?" on the Profile page or footer. The admin reads it in the Admin panel and replies on WhatsApp.',
   'Safety: never ask for iqama, passport, IBAN, bank details or salary documents. The talent list hides emails; employers see an applicant email only after that person applies.',
-  'We never promise a job or income. Sample listings are examples, not real vacancies.',
+  'We never promise a job or income. Check the original listing before you apply. Never pay anyone to get a job.',
 ].join('\n');
 
 const SYSTEM_PROMPT = `You are the AtlasHire in-app helper. Reply to the user's question using ONLY these facts:

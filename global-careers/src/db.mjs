@@ -67,6 +67,9 @@ db.exec(`
     benefits TEXT NOT NULL DEFAULT '[]',
     featured INTEGER NOT NULL DEFAULT 0,
     is_demo INTEGER NOT NULL DEFAULT 0,
+    source_name TEXT NOT NULL DEFAULT '',
+    source_id TEXT NOT NULL DEFAULT '',
+    source_url TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'active',
     created_at TEXT NOT NULL
   );
@@ -130,6 +133,18 @@ ensureColumn('users', 'whatsapp', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('support_messages', 'whatsapp', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('support_messages', 'admin_reply', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('support_messages', 'replied_at', 'TEXT');
+// Imported real jobs (source) carry their original listing id and URL.
+ensureColumn('jobs', 'source_name', "TEXT NOT NULL DEFAULT ''");
+ensureColumn('jobs', 'source_id', "TEXT NOT NULL DEFAULT ''");
+ensureColumn('jobs', 'source_url', "TEXT NOT NULL DEFAULT ''");
+db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_jobs_source ON jobs(source_name, source_id) WHERE source_name <> ''");
+
+// The early preview shipped fictional sample jobs. Remove them from real databases;
+// tests keep their in-memory sample seed for flow checks.
+export function removeSampleJobs() {
+  return db.prepare('DELETE FROM jobs WHERE is_demo = 1').run().changes;
+}
+if (process.env.NODE_ENV !== 'test') removeSampleJobs();
 
 export function seedIfEmpty() {
   const count = db.prepare('SELECT COUNT(*) AS n FROM jobs').get().n;
