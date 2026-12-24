@@ -3,6 +3,7 @@ import {
   lockBanner, emptyState, selected, checked, companyLogo, saveButton, renderDescription,
 } from './core.js';
 import { icon, logoMark } from './icons.js';
+import { dailyTip } from './tips.js';
 
 function optionList(values, current, allLabel, labelFn = (v) => v) {
   const first = allLabel != null ? `<option value="">${esc(allLabel)}</option>` : '';
@@ -112,6 +113,17 @@ export async function homePage() {
     <div class="stat"><strong>${meta.stats.languages}</strong><span>${esc(t('stat_languages'))}</span></div>
   </div></section>`;
 
+  const tip = dailyTip(state.lang);
+  const daily = `<div class="container daily-tip-wrap">
+    <aside class="daily-tip">
+      <span class="daily-tip-icon">${icon('sparkles', 22)}</span>
+      <div class="daily-tip-body">
+        <p class="eyebrow">${esc(tip.label)} · ${esc(tip.dateLabel)}</p>
+        <p class="daily-tip-text">${esc(tip.text)}</p>
+      </div>
+    </aside>
+  </div>`;
+
   const roles = `<section class="section roles-section" id="employers">
     <div class="container">
       <div class="section-head">
@@ -192,7 +204,7 @@ export async function homePage() {
     </div>
   </div></section>`;
 
-  return { html: hero + marquee + stats + roles + categories + jobSection + how + cta };
+  return { html: hero + marquee + stats + daily + roles + categories + jobSection + how + cta };
 }
 
 function filterSelect(name, label, values, current, allLabel, labelFn) {

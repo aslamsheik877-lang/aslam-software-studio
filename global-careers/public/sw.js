@@ -1,8 +1,8 @@
 // AtlasHire service worker: network-first for fresh pages, cache fallback when offline.
-const CACHE = 'atlashire-v4';
+const CACHE = 'atlashire-v5';
 const ASSETS = [
   '/', '/index.html', '/styles.css', '/styles-app.css', '/app.js', '/core.js', '/icons.js',
-  '/i18n.js', '/i18n-core.js', '/i18n-more.js', '/pages-public.js', '/pages-app.js', '/chat.js',
+  '/i18n.js', '/i18n-core.js', '/i18n-more.js', '/tips.js', '/pages-public.js', '/pages-app.js', '/chat.js',
   '/manifest.webmanifest', '/favicon.svg', '/fonts/bricolage-grotesque.woff2', '/fonts/inter.woff2',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png',
 ];
