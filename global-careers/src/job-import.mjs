@@ -1,17 +1,17 @@
 // Daily real-job importer.
-// Source: Jobicy public Jobs API (https://jobicy.com/api/jobs).
-// Jobicy allows job boards to display its listings when Jobicy is credited as
-// the source and every Apply button opens the original Jobicy job page.
-// The importer adds up to 5 new remote jobs per UTC day and removes old ones.
+// Sources: Jobicy, Himalayas, Remote OK and Remotive public job APIs. Each board
+// allows job boards to show its listings when the board is credited as the
+// source and every Apply button opens the original listing on that board.
+// The importer adds up to 5 new remote jobs per UTC day (spread across the
+// sources) and removes old ones.
 
 import { db } from './db.mjs';
 import { CATEGORY_NAMES, COUNTRIES, CURRENCIES, JOB_TYPES } from './catalog.mjs';
 import { companyTone } from './seed-data.mjs';
 
-export const IMPORT_SOURCE = 'Jobicy';
 export const DAILY_IMPORT_LIMIT = 5;
-const API_URL = 'https://jobicy.com/api/jobs?count=20';
 const KEEP_DAYS = 21;
+const USER_AGENT = 'AtlasHire/1.0 (job board; source credited to the original board)';
 
 const GEO_ALIASES = {
   usa: 'United States',
@@ -117,29 +117,38 @@ function cleanLine(value, max) {
   return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 }
 
+function matchCountry(text) {
+  const lower = text.trim().toLowerCase().replace(/\s+only$/i, '');
+  if (!lower || GLOBAL_GEOS.has(lower)) return null;
+  return COUNTRY_BY_LOWER.get(lower) || GEO_ALIASES[lower] || COUNTRIES.find((c) => lower.includes(c.toLowerCase())) || null;
+}
+
 function pickGeo(rawGeo) {
-  const raw = cleanLine(rawGeo, 60);
-  const lower = raw.toLowerCase();
-  if (!raw || GLOBAL_GEOS.has(lower)) return { country: 'Global', city: 'Remote' };
-  const direct = COUNTRY_BY_LOWER.get(lower) || GEO_ALIASES[lower] || COUNTRIES.find((c) => lower.includes(c.toLowerCase()));
-  if (direct) return { country: direct, city: 'Remote' };
+  const raw = cleanLine(rawGeo, 120);
+  if (!raw) return { country: 'Global', city: 'Remote' };
+  for (const part of raw.split(/[;,|/]/)) {
+    const country = matchCountry(part);
+    if (country) return { country, city: 'Remote' };
+  }
   return { country: 'Global', city: 'Remote' };
 }
 
-function pickJobType(raw) {
-  const values = [
-    ...(Array.isArray(raw.jobTypeSlugs) ? raw.jobTypeSlugs : []),
-    ...(Array.isArray(raw.jobType) ? raw.jobType : [raw.jobType]),
-  ].map((v) => String(v || '').trim().toLowerCase().replace(/\s+/g, '-'));
-  for (const value of values) {
-    if (TYPE_MAP[value] && JOB_TYPES.includes(TYPE_MAP[value])) return TYPE_MAP[value];
+function normalizeType(value) {
+  const v = String(value || '').trim().toLowerCase().replace(/[\s_]+/g, '-');
+  return TYPE_MAP[v] && JOB_TYPES.includes(TYPE_MAP[v]) ? TYPE_MAP[v] : null;
+}
+
+function pickJobType(values) {
+  for (const value of values || []) {
+    const type = normalizeType(value);
+    if (type) return type;
   }
   return 'full-time';
 }
 
-function pickCategory(raw, description) {
-  const title = String(raw.jobTitle || '').toLowerCase();
-  const industry = (Array.isArray(raw.jobIndustry) ? raw.jobIndustry.join(' ') : String(raw.jobIndustry || '')).toLowerCase();
+function pickCategory(titleRaw, industryRaw, description) {
+  const title = String(titleRaw || '').toLowerCase();
+  const industry = String(industryRaw || '').toLowerCase();
   const body = description.slice(0, 700).toLowerCase();
   let best = null;
   let bestScore = 0;
@@ -174,30 +183,21 @@ function pickSalary(raw) {
   if (!CURRENCIES.includes(currency)) return null;
   const periodRaw = String(raw.salaryPeriod || '').toLowerCase();
   let salaryPeriod = null;
-  if (periodRaw.includes('year')) salaryPeriod = 'year';
+  if (periodRaw.includes('year') || periodRaw.includes('annual')) salaryPeriod = 'year';
   else if (periodRaw.includes('month')) salaryPeriod = 'month';
   if (!salaryPeriod) return null;
   return { min: Math.round(min), max: Math.round(max), currency, salaryPeriod };
 }
 
-// Convert one Jobicy job into a row object for our jobs table. Returns null when unusable.
-export function mapJobicyJob(raw) {
-  if (!raw || typeof raw !== 'object') return null;
-  const title = cleanLine(raw.jobTitle, 100);
-  const company = cleanLine(raw.companyName, 80);
-  const sourceUrl = String(raw.url || '').trim();
-  const sourceId = cleanLine(raw.id ?? raw.jobSlug, 80);
-  if (title.length < 3 || company.length < 2 || !sourceId) return null;
-  if (!/^https:\/\/(www\.)?jobicy\.com\/jobs\//i.test(sourceUrl)) return null;
-
-  let description = htmlToText(raw.jobDescription);
-  if (description.length < 40) description = htmlToText(raw.jobExcerpt);
-  if (description.length < 40) description = `${title} at ${company}. Remote role listed on Jobicy.`;
+// Shared row builder used by every source mapper.
+function buildJob({ title, company, sourceName, sourceId, sourceUrl, sourceDomain, descriptionHtml, excerptHtml, fallbackText, geoText, typeValues, industry, salary, extraText = '' }) {
+  let description = htmlToText(descriptionHtml);
+  if (description.length < 40) description = htmlToText(excerptHtml);
+  if (description.length < 40) description = fallbackText;
   description = description.slice(0, 3400).trim();
-  description += '\n\nSource: Jobicy (jobicy.com). Apply on the original listing.';
+  description += `\n\nSource: ${sourceName} (${sourceDomain}). Apply on the original listing.`;
 
-  const geo = pickGeo(raw.jobGeo);
-  const salary = pickSalary(raw);
+  const geo = pickGeo(geoText);
   return {
     title,
     company,
@@ -206,44 +206,171 @@ export function mapJobicyJob(raw) {
     city: geo.city,
     region: 'Remote',
     workMode: 'remote',
-    jobType: pickJobType(raw),
-    category: pickCategory(raw, description),
+    jobType: pickJobType(typeValues),
+    category: pickCategory(title, industry, description),
     salaryMin: salary?.min ?? null,
     salaryMax: salary?.max ?? null,
     currency: salary?.currency ?? 'USD',
     salaryPeriod: salary?.salaryPeriod ?? 'year',
     description,
-    skills: pickSkills(`${title} ${description}`),
+    skills: pickSkills(`${title} ${description} ${extraText}`),
     benefits: [],
-    sourceName: IMPORT_SOURCE,
+    sourceName,
     sourceId,
     sourceUrl,
   };
 }
 
-async function fetchJobicy(fetchImpl) {
-  const res = await fetchImpl(API_URL, {
-    headers: { Accept: 'application/json', 'User-Agent': 'AtlasHire/1.0 (job source: Jobicy)' },
+// Convert one Jobicy job into a row object for our jobs table. Returns null when unusable.
+export function mapJobicyJob(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const sourceUrl = String(raw.url || '').trim();
+  if (!/^https:\/\/(www\.)?jobicy\.com\/jobs\//i.test(sourceUrl)) return null;
+  const title = cleanLine(raw.jobTitle, 100);
+  const company = cleanLine(raw.companyName, 80);
+  const sourceId = cleanLine(raw.id ?? raw.jobSlug, 80);
+  if (title.length < 3 || company.length < 2 || !sourceId) return null;
+  return buildJob({
+    title, company, sourceName: 'Jobicy', sourceId, sourceUrl, sourceDomain: 'jobicy.com',
+    descriptionHtml: raw.jobDescription, excerptHtml: raw.jobExcerpt,
+    fallbackText: `${title} at ${company}. Remote role listed on Jobicy.`,
+    geoText: raw.jobGeo,
+    typeValues: [
+      ...(Array.isArray(raw.jobTypeSlugs) ? raw.jobTypeSlugs : []),
+      ...(Array.isArray(raw.jobType) ? raw.jobType : [raw.jobType]),
+    ],
+    industry: Array.isArray(raw.jobIndustry) ? raw.jobIndustry.join(' ') : raw.jobIndustry,
+    salary: pickSalary(raw),
+  });
+}
+
+// Himalayas: Apply button must use applicationLink unchanged, with visible credit.
+export function mapHimalayasJob(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const sourceUrl = String(raw.applicationLink || '').trim();
+  if (!/^https:\/\/(www\.)?himalayas\.app\//i.test(sourceUrl)) return null;
+  const title = cleanLine(raw.title, 100);
+  const company = cleanLine(raw.companyName, 80);
+  const sourceId = cleanLine(raw.guid || sourceUrl, 160);
+  if (title.length < 3 || company.length < 2 || !sourceId) return null;
+  const locations = Array.isArray(raw.locationRestrictions) ? raw.locationRestrictions : [];
+  return buildJob({
+    title, company, sourceName: 'Himalayas', sourceId, sourceUrl, sourceDomain: 'himalayas.app',
+    descriptionHtml: raw.description, excerptHtml: raw.excerpt,
+    fallbackText: `${title} at ${company}. Remote role listed on Himalayas.`,
+    geoText: locations.join(', '),
+    typeValues: [raw.employmentType],
+    industry: [...(Array.isArray(raw.categories) ? raw.categories : []), ...(Array.isArray(raw.parentCategories) ? raw.parentCategories : [])].join(' '),
+    salary: pickSalary({ salaryMin: raw.minSalary, salaryMax: raw.maxSalary, salaryCurrency: raw.currency, salaryPeriod: raw.salaryPeriod }),
+  });
+}
+
+// Remote OK: credit "Remote OK" and link back to the original job page.
+export function mapRemoteOkJob(raw) {
+  if (!raw || typeof raw !== 'object' || raw.legal || raw.last_updated) return null;
+  const sourceUrl = String(raw.url || raw.apply_url || '').trim();
+  if (!/^https:\/\/(www\.)?remoteok\.com\//i.test(sourceUrl)) return null;
+  const title = cleanLine(raw.position, 100);
+  const company = cleanLine(raw.company, 80);
+  const sourceId = cleanLine(raw.id ?? raw.slug, 80);
+  if (title.length < 3 || company.length < 2 || !sourceId) return null;
+  const tags = Array.isArray(raw.tags) ? raw.tags.join(' ') : '';
+  return buildJob({
+    title, company, sourceName: 'Remote OK', sourceId, sourceUrl, sourceDomain: 'remoteok.com',
+    descriptionHtml: raw.description,
+    fallbackText: `${title} at ${company}. Remote role listed on Remote OK.`,
+    geoText: raw.location,
+    typeValues: [],
+    industry: tags,
+    salary: pickSalary({ salaryMin: raw.salary_min, salaryMax: raw.salary_max, salaryCurrency: 'USD', salaryPeriod: 'yearly' }),
+    extraText: tags,
+  });
+}
+
+// Remotive: link back to the Remotive job URL and credit Remotive. Salary is free text, so it is skipped.
+export function mapRemotiveJob(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const sourceUrl = String(raw.url || '').trim();
+  if (!/^https:\/\/(www\.)?remotive\.com\/remote-jobs\//i.test(sourceUrl)) return null;
+  const title = cleanLine(raw.title, 100);
+  const company = cleanLine(raw.company_name, 80);
+  const sourceId = cleanLine(raw.id, 80);
+  if (title.length < 3 || company.length < 2 || !sourceId) return null;
+  const tags = Array.isArray(raw.tags) ? raw.tags.join(' ') : '';
+  return buildJob({
+    title, company, sourceName: 'Remotive', sourceId, sourceUrl, sourceDomain: 'remotive.com',
+    descriptionHtml: raw.description,
+    fallbackText: `${title} at ${company}. Remote role listed on Remotive.`,
+    geoText: raw.candidate_required_location,
+    typeValues: [raw.job_type],
+    industry: `${raw.category || ''} ${tags}`,
+    salary: null,
+    extraText: tags,
+  });
+}
+
+async function fetchJson(fetchImpl, url, label) {
+  const res = await fetchImpl(url, {
+    headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
     signal: AbortSignal.timeout(20_000),
   });
-  if (!res.ok) throw new Error(`Jobicy API returned ${res.status}`);
-  const data = await res.json();
+  if (!res.ok) throw new Error(`${label} API returned ${res.status}`);
+  return res.json();
+}
+
+async function fetchJobicy(fetchImpl) {
+  const data = await fetchJson(fetchImpl, 'https://jobicy.com/api/jobs?count=20', 'Jobicy');
   if (!data || !Array.isArray(data.jobs)) throw new Error('Jobicy API response has no jobs list');
   return data.jobs;
 }
 
-// Adds up to `limit` new Jobicy jobs for the current UTC day.
-export async function importDailyJobs({ now = new Date(), fetchImpl = fetch, limit = DAILY_IMPORT_LIMIT } = {}) {
+async function fetchHimalayas(fetchImpl) {
+  const data = await fetchJson(fetchImpl, 'https://himalayas.app/jobs/api', 'Himalayas');
+  if (!data || !Array.isArray(data.jobs)) throw new Error('Himalayas API response has no jobs list');
+  return data.jobs;
+}
+
+async function fetchRemoteOk(fetchImpl) {
+  const data = await fetchJson(fetchImpl, 'https://remoteok.com/api', 'Remote OK');
+  if (!Array.isArray(data)) throw new Error('Remote OK API response is not a list');
+  // The first item is a legal notice, not a job.
+  return data.filter((item) => item && typeof item === 'object' && !item.legal && !item.last_updated);
+}
+
+async function fetchRemotive(fetchImpl) {
+  const data = await fetchJson(fetchImpl, 'https://remotive.com/api/remote-jobs?limit=50', 'Remotive');
+  if (!data || !Array.isArray(data.jobs)) throw new Error('Remotive API response has no jobs list');
+  return data.jobs;
+}
+
+export const JOB_SOURCES = [
+  { name: 'Jobicy', fetch: fetchJobicy, map: mapJobicyJob },
+  { name: 'Himalayas', fetch: fetchHimalayas, map: mapHimalayasJob },
+  { name: 'Remote OK', fetch: fetchRemoteOk, map: mapRemoteOkJob },
+  { name: 'Remotive', fetch: fetchRemotive, map: mapRemotiveJob },
+];
+
+// Fetched feeds are reused for the rest of the UTC day, so each board is called once a day at most.
+const feedCache = new Map();
+
+// Adds up to `limit` new jobs for the current UTC day, spread across the sources.
+// The source order rotates each day, so every board gets a turn at the extra slot.
+export async function importDailyJobs({ now = new Date(), fetchImpl = fetch, limit = DAILY_IMPORT_LIMIT, sources = JOB_SOURCES } = {}) {
   if (process.env.JOBS_IMPORT_DISABLED === '1') return { imported: 0, skipped: 'disabled', today: 0 };
   const today = now.toISOString().slice(0, 10);
-  const dayCount = () => db.prepare('SELECT COUNT(*) AS n FROM jobs WHERE source_name = ? AND substr(created_at, 1, 10) = ?').get(IMPORT_SOURCE, today).n;
+  const dayCount = () => db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE source_name <> '' AND substr(created_at, 1, 10) = ?").get(today).n;
 
   const before = dayCount();
-  const need = limit - before;
+  let need = limit - before;
   if (need <= 0) return { imported: 0, today: before };
 
-  const rawJobs = await fetchJobicy(fetchImpl);
-  const exists = db.prepare('SELECT 1 AS x FROM jobs WHERE source_name = ? AND (source_id = ? OR source_url = ?)');
+  for (const key of feedCache.keys()) if (!key.endsWith(`:${today}`)) feedCache.delete(key);
+
+  const dayNumber = Math.floor(Date.parse(`${today}T00:00:00Z`) / 86_400_000);
+  const ordered = sources.map((_, i) => sources[(i + dayNumber) % sources.length]);
+
+  const existsSource = db.prepare('SELECT 1 AS x FROM jobs WHERE source_name = ? AND (source_id = ? OR source_url = ?)');
+  const existsRole = db.prepare("SELECT 1 AS x FROM jobs WHERE lower(title) = ? AND lower(company_name) = ? AND status = 'active'");
   const insert = db.prepare(`
     INSERT INTO jobs (
       employer_id, title, company_name, company_tone, country, city, region, work_mode, job_type, category,
@@ -254,24 +381,44 @@ export async function importDailyJobs({ now = new Date(), fetchImpl = fetch, lim
 
   let imported = 0;
   const createdAt = now.toISOString();
-  db.exec('BEGIN');
-  try {
-    for (const raw of rawJobs) {
-      if (imported >= need) break;
-      const job = mapJobicyJob(raw);
-      if (!job) continue;
-      if (exists.get(IMPORT_SOURCE, job.sourceId, job.sourceUrl)) continue;
-      insert.run(
-        job.title, job.company, job.companyTone, job.country, job.city, job.region, job.workMode, job.jobType,
-        job.category, job.salaryMin, job.salaryMax, job.currency, job.salaryPeriod, job.description,
-        JSON.stringify(job.skills), JSON.stringify(job.benefits), createdAt, job.sourceName, job.sourceId, job.sourceUrl,
-      );
-      imported += 1;
+  for (let i = 0; i < ordered.length && need > 0; i += 1) {
+    const source = ordered[i];
+    const share = Math.ceil(need / (ordered.length - i));
+    let rawJobs;
+    try {
+      rawJobs = feedCache.get(`${source.name}:${today}`);
+      if (!rawJobs) {
+        rawJobs = await source.fetch(fetchImpl);
+        feedCache.set(`${source.name}:${today}`, rawJobs);
+      }
+    } catch (error) {
+      console.error(`[job-import] ${source.name} fetch failed:`, error?.message || error);
+      continue;
     }
-    db.exec('COMMIT');
-  } catch (error) {
-    db.exec('ROLLBACK');
-    throw error;
+
+    let addedForSource = 0;
+    db.exec('BEGIN');
+    try {
+      for (const raw of rawJobs) {
+        if (addedForSource >= share || need <= 0) break;
+        const job = source.map(raw);
+        if (!job) continue;
+        if (existsSource.get(job.sourceName, job.sourceId, job.sourceUrl)) continue;
+        if (existsRole.get(job.title.toLowerCase(), job.company.toLowerCase())) continue;
+        insert.run(
+          job.title, job.company, job.companyTone, job.country, job.city, job.region, job.workMode, job.jobType,
+          job.category, job.salaryMin, job.salaryMax, job.currency, job.salaryPeriod, job.description,
+          JSON.stringify(job.skills), JSON.stringify(job.benefits), createdAt, job.sourceName, job.sourceId, job.sourceUrl,
+        );
+        addedForSource += 1;
+        imported += 1;
+        need -= 1;
+      }
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
   }
 
   // Old imported jobs are dropped after the retention window. Employer posts are never touched.
@@ -286,7 +433,7 @@ export function startJobImport() {
   const run = async () => {
     try {
       const result = await importDailyJobs();
-      if (result.imported > 0) console.log(`[job-import] added ${result.imported} Jobicy jobs (${result.today} today)`);
+      if (result.imported > 0) console.log(`[job-import] added ${result.imported} jobs (${result.today} today)`);
     } catch (error) {
       console.error('[job-import] failed:', error?.message || error);
     }

@@ -312,7 +312,9 @@ export async function jobPage() {
 
   let applyArea;
   if (job.source && job.sourceUrl) {
-    applyArea = `<a class="btn btn-primary btn-block btn-lg" href="${esc(job.sourceUrl)}" target="_blank" rel="nofollow noopener">${esc(t('apply_external', { source: job.source }))} ${icon('arrowUpRight', 17)}</a>
+    // Remote OK asks for a followed link back to the original job page.
+    const rel = job.source === 'Remote OK' ? 'noopener' : 'nofollow noopener';
+    applyArea = `<a class="btn btn-primary btn-block btn-lg" href="${esc(job.sourceUrl)}" target="_blank" rel="${rel}">${esc(t('apply_external', { source: job.source }))} ${icon('arrowUpRight', 17)}</a>
       <p class="apply-note">${icon('info', 15)} ${esc(t('source_apply_note'))}</p>`;
   } else if (!state.me) {
     applyArea = `<a class="btn btn-primary btn-block btn-lg" href="${loginHref}">${esc(t('signin_apply'))} ${icon('arrowRight', 17)}</a>

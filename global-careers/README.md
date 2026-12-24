@@ -4,7 +4,7 @@ AtlasHire is a standalone global hiring web app for job seekers, employers and r
 
 - Zero dependencies: Node 24 built-in `http`, `node:sqlite` and a vanilla ES-module single-page app.
 - 8 languages (English, Arabic, Hindi, Urdu, Spanish, French, Chinese, Japanese) with RTL for Arabic and Urdu.
-- Real listings: 5 real remote jobs are imported automatically each day from the free Jobicy Jobs API (Jobicy is shown as the source and the Apply button opens the original Jobicy listing). Employers and recruiters can also post jobs in the app. Sample listings are no longer used in production.
+- Real listings: 5 real remote jobs are imported automatically each day from the free public job feeds of Jobicy, Himalayas, Remote OK and Remotive (the source board is shown and the Apply button opens the original listing on that board). Employers and recruiters can also post jobs in the app. Sample listings are no longer used in production.
 - 36 categories and 26 countries plus "Global" regions. Job descriptions stay in English when the UI language changes.
 - Installable PWA with offline shell cache.
 
@@ -56,5 +56,5 @@ Copy `.env.example` to `.env` if you want to change defaults. `npm start` loads 
 
 - `Dockerfile` runs the app on port 3000. Mount a persistent volume at `/app/data` so the SQLite database survives restarts.
 - Set `OWNER_EMAIL` and, behind HTTPS, `COOKIE_SECURE=1`.
-- Jobs come from two places: employer posts and Jobicy imports (`source_name`, `source_id`, `source_url`). The importer runs inside the server every 3 hours, adds at most 5 jobs per UTC day (deduplicated), and removes imported jobs older than 21 days. Users cannot apply in-app to imported jobs; the app blocks that and opens the original Jobicy listing instead. Set `JOBS_IMPORT_DISABLED=1` to turn the importer off.
+- Jobs come from two places: employer posts and imports from Jobicy, Himalayas, Remote OK and Remotive (`source_name`, `source_id`, `source_url`). The importer runs inside the server every 3 hours, adds at most 5 jobs per UTC day (spread across the four boards, deduplicated), and removes imported jobs older than 21 days. Each feed is fetched at most once per UTC day. Users cannot apply in-app to imported jobs; the app blocks that and opens the original listing on the source board instead. Set `JOBS_IMPORT_DISABLED=1` to turn the importer off.
 - Old sample jobs (`is_demo = 1`) are deleted on startup in production. Tests seed samples into an in-memory database only.
