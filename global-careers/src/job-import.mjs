@@ -1,9 +1,10 @@
 // Daily real-job importer.
-// Sources: Jobicy, Himalayas, Remote OK and Remotive public job APIs. Each board
+// Sources: Jobicy, Himalayas, Remote OK and Remotive public job APIs, plus Jooble
+// when JOOBLE_API_KEY is set (Jooble covers Saudi / Gulf local jobs). Each board
 // allows job boards to show its listings when the board is credited as the
 // source and every Apply button opens the original listing on that board.
-// The importer adds up to 5 new remote jobs per UTC day (spread across the
-// sources) and removes old ones.
+// The importer adds up to 5 new jobs per UTC day (spread across the sources)
+// and removes old ones.
 
 import { db } from './db.mjs';
 import { CATEGORY_NAMES, COUNTRIES, CURRENCIES, JOB_TYPES } from './catalog.mjs';
@@ -190,7 +191,7 @@ function pickSalary(raw) {
 }
 
 // Shared row builder used by every source mapper.
-function buildJob({ title, company, sourceName, sourceId, sourceUrl, sourceDomain, descriptionHtml, excerptHtml, fallbackText, geoText, typeValues, industry, salary, extraText = '' }) {
+function buildJob({ title, company, sourceName, sourceId, sourceUrl, sourceDomain, descriptionHtml, excerptHtml, fallbackText, geoText, typeValues, industry, salary, extraText = '', city, workMode = 'remote' }) {
   let description = htmlToText(descriptionHtml);
   if (description.length < 40) description = htmlToText(excerptHtml);
   if (description.length < 40) description = fallbackText;
@@ -203,9 +204,9 @@ function buildJob({ title, company, sourceName, sourceId, sourceUrl, sourceDomai
     company,
     companyTone: companyTone(company),
     country: geo.country,
-    city: geo.city,
-    region: 'Remote',
-    workMode: 'remote',
+    city: city || geo.city,
+    region: workMode === 'remote' ? 'Remote' : geo.country,
+    workMode,
     jobType: pickJobType(typeValues),
     category: pickCategory(title, industry, description),
     salaryMin: salary?.min ?? null,
@@ -309,6 +310,33 @@ export function mapRemotiveJob(raw) {
   });
 }
 
+// Jooble (Saudi Arabia feed): local jobs. Apply link must open the Jooble job page.
+export function mapJoobleJob(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const sourceUrl = String(raw.link || raw.url || '').trim();
+  if (!/^https:\/\/([a-z]{2}\.|www\.)?jooble\.org\//i.test(sourceUrl)) return null;
+  const title = cleanLine(raw.title, 100);
+  const company = cleanLine(raw.company || 'Employer on Jooble', 80);
+  const sourceId = cleanLine(sourceUrl, 200);
+  if (title.length < 3 || !sourceId) return null;
+  const geoText = cleanLine(raw.location, 120);
+  const geo = pickGeo(geoText);
+  const firstPart = geoText.split(',')[0].trim();
+  const city = firstPart && firstPart.toLowerCase() !== geo.country.toLowerCase() && !/^(remote|anywhere)$/i.test(firstPart) ? firstPart : undefined;
+  const snippet = cleanLine(raw.snippet, 600);
+  return buildJob({
+    title, company, sourceName: 'Jooble', sourceId, sourceUrl, sourceDomain: 'jooble.org',
+    descriptionHtml: '', fallbackText: snippet.length >= 40 ? snippet : `${title} at ${company}. Job listed on Jooble (${geoText || 'Saudi Arabia'}).`,
+    geoText,
+    typeValues: [raw.type],
+    industry: `${raw.source || ''} ${raw.type || ''}`,
+    salary: null,
+    extraText: raw.source || '',
+    city,
+    workMode: geoText ? 'onsite' : 'remote',
+  });
+}
+
 async function fetchJson(fetchImpl, url, label) {
   const res = await fetchImpl(url, {
     headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
@@ -350,13 +378,59 @@ export const JOB_SOURCES = [
   { name: 'Remotive', fetch: fetchRemotive, map: mapRemotiveJob },
 ];
 
+const JOOBLE_DEFAULT_KEYWORDS = 'engineer,developer,accountant,sales,designer,teacher,nurse,driver,technician,manager';
+
+async function fetchJooble(fetchImpl, key, location, keywords) {
+  const all = [];
+  const seen = new Set();
+  let lastError = null;
+  for (const keyword of keywords) {
+    try {
+      const res = await fetchImpl(`https://sa.jooble.org/api/${encodeURIComponent(key)}`, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'User-Agent': USER_AGENT },
+        body: JSON.stringify({ keywords: keyword, location }),
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (!res.ok) throw new Error(`Jooble API returned ${res.status}`);
+      const data = await res.json();
+      for (const job of (data && Array.isArray(data.jobs) ? data.jobs : [])) {
+        const link = String(job?.link || job?.url || '');
+        if (!link || seen.has(link)) continue;
+        seen.add(link);
+        all.push(job);
+      }
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  if (!all.length && lastError) throw lastError;
+  return all;
+}
+
+// Jooble is on only when its API key is set. It adds Saudi / Gulf local jobs.
+export function joobleSource(env = process.env) {
+  const key = String(env.JOOBLE_API_KEY || '').trim();
+  if (!key) return null;
+  const location = String(env.JOOBLE_LOCATION || 'Saudi Arabia').trim() || 'Saudi Arabia';
+  const keywords = String(env.JOOBLE_KEYWORDS || JOOBLE_DEFAULT_KEYWORDS)
+    .split(',').map((k) => k.trim()).filter(Boolean);
+  return {
+    name: 'Jooble',
+    fetch: (fetchImpl) => fetchJooble(fetchImpl, key, location, keywords.length ? keywords : JOOBLE_DEFAULT_KEYWORDS.split(',')),
+    map: mapJoobleJob,
+  };
+}
+
 // Fetched feeds are reused for the rest of the UTC day, so each board is called once a day at most.
 const feedCache = new Map();
 
 // Adds up to `limit` new jobs for the current UTC day, spread across the sources.
 // The source order rotates each day, so every board gets a turn at the extra slot.
-export async function importDailyJobs({ now = new Date(), fetchImpl = fetch, limit = DAILY_IMPORT_LIMIT, sources = JOB_SOURCES } = {}) {
+export async function importDailyJobs({ now = new Date(), fetchImpl = fetch, limit = DAILY_IMPORT_LIMIT, sources } = {}) {
   if (process.env.JOBS_IMPORT_DISABLED === '1') return { imported: 0, skipped: 'disabled', today: 0 };
+  const jooble = sources ? null : joobleSource();
+  const activeSources = sources || (jooble ? [...JOB_SOURCES, jooble] : JOB_SOURCES);
   const today = now.toISOString().slice(0, 10);
   const dayCount = () => db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE source_name <> '' AND substr(created_at, 1, 10) = ?").get(today).n;
 
@@ -367,7 +441,7 @@ export async function importDailyJobs({ now = new Date(), fetchImpl = fetch, lim
   for (const key of feedCache.keys()) if (!key.endsWith(`:${today}`)) feedCache.delete(key);
 
   const dayNumber = Math.floor(Date.parse(`${today}T00:00:00Z`) / 86_400_000);
-  const ordered = sources.map((_, i) => sources[(i + dayNumber) % sources.length]);
+  const ordered = activeSources.map((_, i) => activeSources[(i + dayNumber) % activeSources.length]);
 
   const existsSource = db.prepare('SELECT 1 AS x FROM jobs WHERE source_name = ? AND (source_id = ? OR source_url = ?)');
   const existsRole = db.prepare("SELECT 1 AS x FROM jobs WHERE lower(title) = ? AND lower(company_name) = ? AND status = 'active'");

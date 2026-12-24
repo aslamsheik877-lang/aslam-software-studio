@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 
 process.env.DATABASE_PATH = ':memory:';
 process.env.NODE_ENV = 'test';
+delete process.env.JOOBLE_API_KEY;
 
 const { db } = await import('../src/db.mjs');
 const {
-  importDailyJobs, mapJobicyJob, mapHimalayasJob, mapRemoteOkJob, mapRemotiveJob,
+  importDailyJobs, mapJobicyJob, mapHimalayasJob, mapRemoteOkJob, mapRemotiveJob, mapJoobleJob, joobleSource,
   htmlToText, DAILY_IMPORT_LIMIT,
 } = await import('../src/job-import.mjs');
 
@@ -179,6 +180,56 @@ test('mapHimalayasJob, mapRemoteOkJob and mapRemotiveJob map their own feeds', (
   assert.ok(rem.description.includes('Source: Remotive'));
   assert.equal(mapRemotiveJob(rawRemotive(2, { candidate_required_location: 'Worldwide' })).country, 'Global');
   assert.equal(mapRemotiveJob(rawRemotive(3, { url: 'https://evil.example/job' })), null);
+});
+
+test('mapJoobleJob maps a local Jooble job and joobleSource turns on only with a key', async () => {
+  const job = mapJoobleJob({
+    title: 'Civil Engineer',
+    location: 'Riyadh, Saudi Arabia',
+    snippet: 'Manage site works for a contracting company in Riyadh.',
+    salary: '8,000 - 12,000 SAR',
+    source: 'Bayt',
+    type: 'Full-time',
+    link: 'https://sa.jooble.org/desc/123456?ckey=abc',
+    company: 'Riyadh Contracting Co',
+    updated: '2026-12-24T08:00:00Z',
+  });
+  assert.ok(job);
+  assert.equal(job.sourceName, 'Jooble');
+  assert.equal(job.sourceId, 'https://sa.jooble.org/desc/123456?ckey=abc');
+  assert.equal(job.sourceUrl, 'https://sa.jooble.org/desc/123456?ckey=abc');
+  assert.equal(job.country, 'Saudi Arabia');
+  assert.equal(job.city, 'Riyadh');
+  assert.equal(job.workMode, 'onsite');
+  assert.equal(job.jobType, 'full-time');
+  assert.equal(job.salaryMin, null);
+  assert.ok(job.description.includes('Source: Jooble'));
+  assert.equal(mapJoobleJob({ title: 'Bad link job', company: 'X', link: 'https://evil.example/job' }), null);
+  assert.equal(mapJoobleJob({ title: '', company: 'X', link: 'https://sa.jooble.org/desc/1' }), null);
+
+  // No key, no Jooble source.
+  assert.equal(joobleSource({}), null);
+  assert.equal(joobleSource({ JOOBLE_API_KEY: '  ' }), null);
+
+  const calls = [];
+  const source = joobleSource({ JOOBLE_API_KEY: 'test-key', JOOBLE_LOCATION: 'Riyadh', JOOBLE_KEYWORDS: 'engineer, accountant' });
+  assert.equal(source.name, 'Jooble');
+  const jobs = await source.fetch(async (url, init) => {
+    calls.push({ url, init });
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        totalCount: 1,
+        jobs: [{ title: 'Site Engineer', company: 'ACME', location: 'Riyadh', snippet: 'Site work in Riyadh city.', link: 'https://sa.jooble.org/desc/9' }],
+      }),
+    };
+  });
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].url, 'https://sa.jooble.org/api/test-key');
+  assert.equal(calls[0].init.method, 'POST');
+  assert.deepEqual(JSON.parse(calls[0].init.body), { keywords: 'engineer', location: 'Riyadh' });
+  assert.equal(jobs.length, 1);
 });
 
 test('importDailyJobs adds 5 jobs a day from all four boards, skips duplicates and prunes old imports', async () => {
