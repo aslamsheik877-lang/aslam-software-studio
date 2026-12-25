@@ -12,6 +12,7 @@ import {
 import { companyTone } from './src/seed-data.mjs';
 import { answerChat, normalizeWhatsApp, ownerWhatsApp } from './src/chat.mjs';
 import { startJobImport } from './src/job-import.mjs';
+import { startJobAlerts, verifyUnsubscribeToken } from './src/job-alerts.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = resolve(HERE, 'public');
@@ -145,6 +146,7 @@ function userPublic(user, { includeEmail = false } = {}) {
     workPref: user.work_pref,
     companyName: user.company_name,
     openToWork: Boolean(user.open_to_work),
+    jobAlerts: Boolean(user.job_alerts),
     createdAt: user.created_at,
     plan,
     isOwner: isOwner(user),
@@ -254,6 +256,14 @@ function sendJson(res, status, data, extraHeaders = {}) {
     ...extraHeaders,
   });
   res.end(body);
+}
+
+function sendHtml(res, status, html) {
+  res.writeHead(status, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store',
+  });
+  res.end(html);
 }
 
 function fail(res, status, code, message = code) {
@@ -425,9 +435,9 @@ async function handleRegister(req, res) {
   let userId;
   try {
     const result = db.prepare(`
-      INSERT INTO users (name, email, password_hash, role, country, whatsapp, language, headline, company_name, trial_ends_at, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(name, email, hashPassword(password), role, country, whatsapp, language, headline, companyName, trialEndIso(), now);
+      INSERT INTO users (name, email, password_hash, role, country, whatsapp, language, headline, company_name, job_alerts, trial_ends_at, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(name, email, hashPassword(password), role, country, whatsapp, language, headline, companyName, role === 'seeker' ? 1 : 0, trialEndIso(), now);
     userId = Number(result.lastInsertRowid);
   } catch (error) {
     if (String(error?.message || '').includes('UNIQUE')) throw new HttpError(409, 'email_taken', 'This email is already registered. Try signing in.');
@@ -499,6 +509,10 @@ async function handleUpdateMe(req, res, auth) {
   if ('openToWork' in body) {
     if (typeof body.openToWork !== 'boolean') throw new HttpError(400, 'invalid_input');
     set('open_to_work', body.openToWork ? 1 : 0);
+  }
+  if ('jobAlerts' in body) {
+    if (typeof body.jobAlerts !== 'boolean') throw new HttpError(400, 'invalid_input');
+    set('job_alerts', body.jobAlerts ? 1 : 0);
   }
   if (!fields.length) throw new HttpError(400, 'invalid_input', 'No profile fields to update.');
   values.push(user.id);
@@ -1001,6 +1015,19 @@ async function handleChat(req, res, auth) {
   });
 }
 
+// One-click unsubscribe link from the daily job alert email. No login needed;
+// the link carries a signed token for that user.
+function handleJobAlertUnsubscribe(res, url) {
+  const userId = Number(url.searchParams.get('u'));
+  const token = url.searchParams.get('t') || '';
+  const ok = Number.isInteger(userId) && userId > 0 && verifyUnsubscribeToken(userId, token);
+  if (!ok) {
+    return sendHtml(res, 400, '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AtlasHire</title></head><body style="font-family:Arial,sans-serif;max-width:520px;margin:40px auto;padding:0 16px;color:#111827"><h1 style="font-size:20px">Link is not valid</h1><p>This unsubscribe link is not correct or has expired.</p><p><a href="/#/profile">Open your AtlasHire profile</a></p></body></html>');
+  }
+  db.prepare('UPDATE users SET job_alerts = 0 WHERE id = ?').run(userId);
+  return sendHtml(res, 200, '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AtlasHire</title></head><body style="font-family:Arial,sans-serif;max-width:520px;margin:40px auto;padding:0 16px;color:#111827"><h1 style="font-size:20px">Job alerts are off</h1><p>You will not get the daily job email any more. You can turn it back on anytime in your profile.</p><p><a href="/#/profile">Open your AtlasHire profile</a></p></body></html>');
+}
+
 function handleAdminUsers(auth) {
   const user = requireAuth(auth);
   if (!isOwner(user)) throw new HttpError(403, 'forbidden', 'Admin access only.');
@@ -1042,6 +1069,7 @@ async function handleApi(req, res, url, pathname, auth) {
   let m;
 
   if (pathname === '/api/health' && method === 'GET') return sendJson(res, 200, { ok: true, app: 'AtlasHire', time: nowIso() });
+  if (pathname === '/api/job-alerts/unsubscribe' && method === 'GET') return handleJobAlertUnsubscribe(res, url);
   if (pathname === '/api/meta' && method === 'GET') return sendJson(res, 200, handleMeta());
   if (pathname === '/api/auth/register' && method === 'POST') return handleRegister(req, res);
   if (pathname === '/api/auth/login' && method === 'POST') return handleLogin(req, res);
@@ -1155,6 +1183,7 @@ export function createApp() {
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   startJobImport();
+  startJobAlerts();
   const server = createApp();
   server.listen(PORT, HOST, () => {
     console.log(`AtlasHire is running on http://${HOST}:${PORT}`);

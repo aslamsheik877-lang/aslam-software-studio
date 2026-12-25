@@ -11,6 +11,6 @@
     "start": "node --env-file-if-exists=.env server.mjs",
     "dev": "node --env-file-if-exists=.env --watch server.mjs",
     "test": "node --test test/*.test.mjs",
-    "check": "node --check server.mjs && node --check src/db.mjs && node --check src/auth.mjs && node --check src/catalog.mjs && node --check src/seed-data.mjs && node --check src/chat.mjs && node --check src/job-import.mjs && node --check public/app.js && node --check public/chat.js && node --check public/core.js && node --check public/icons.js && node --check public/i18n.js && node --check public/i18n-core.js && node --check public/i18n-more.js && node --check public/tips.js && node --check public/pages-public.js && node --check public/pages-app.js && node --check public/sw.js"
+    "check": "node --check server.mjs && node --check src/db.mjs && node --check src/auth.mjs && node --check src/catalog.mjs && node --check src/seed-data.mjs && node --check src/chat.mjs && node --check src/job-import.mjs && node --check src/mailer.mjs && node --check src/job-alerts.mjs && node --check public/app.js && node --check public/chat.js && node --check public/core.js && node --check public/icons.js && node --check public/i18n.js && node --check public/i18n-core.js && node --check public/i18n-more.js && node --check public/tips.js && node --check public/pages-public.js && node --check public/pages-app.js && node --check public/sw.js"
   }
 }

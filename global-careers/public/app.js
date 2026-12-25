@@ -582,6 +582,7 @@ async function onSubmit(e) {
         body.currency = val('currency');
         body.workPref = val('workPref');
         body.openToWork = fd.get('openToWork') === 'on';
+        body.jobAlerts = fd.get('jobAlerts') === 'on';
       } else {
         body.companyName = val('companyName');
       }

@@ -127,9 +127,15 @@ function ensureColumn(table, column, definition) {
   const columns = db.prepare(`PRAGMA table_info(${table})`).all();
   if (!columns.some((c) => c.name === column)) {
     db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+    return true;
   }
+  return false;
 }
 ensureColumn('users', 'whatsapp', "TEXT NOT NULL DEFAULT ''");
+// Daily job alert email: on for job seekers, off for employers and recruiters.
+const addedJobAlerts = ensureColumn('users', 'job_alerts', 'INTEGER NOT NULL DEFAULT 1');
+if (addedJobAlerts) db.exec("UPDATE users SET job_alerts = 0 WHERE role <> 'seeker'");
+ensureColumn('users', 'job_alerts_sent_on', 'TEXT');
 ensureColumn('support_messages', 'whatsapp', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('support_messages', 'admin_reply', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('support_messages', 'replied_at', 'TEXT');

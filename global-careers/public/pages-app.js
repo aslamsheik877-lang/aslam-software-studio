@@ -322,7 +322,8 @@ export async function profilePage() {
             <label class="field"><span>${esc(t('form_currency'))}</span><select name="currency">${currencyOptions}</select></label>
             <label class="field"><span>${esc(t('profile_work'))}</span><select name="workPref">${workOptions(me.workPref || 'any')}</select></label>
           </div>
-          <label class="toggle-row"><input type="checkbox" name="openToWork"${checked(me.openToWork)}><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-copy"><strong>${esc(t('profile_open'))}</strong><small>${esc(t('profile_open_desc'))}</small></span></label>` : ''}
+          <label class="toggle-row"><input type="checkbox" name="openToWork"${checked(me.openToWork)}><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-copy"><strong>${esc(t('profile_open'))}</strong><small>${esc(t('profile_open_desc'))}</small></span></label>
+          <label class="toggle-row"><input type="checkbox" name="jobAlerts"${checked(me.jobAlerts)}><span class="toggle-ui" aria-hidden="true"></span><span class="toggle-copy"><strong>${esc(t('profile_alerts'))}</strong><small>${esc(t('profile_alerts_desc'))}</small></span></label>` : ''}
           <div class="form-actions"><button class="btn btn-primary btn-lg" type="submit">${icon('check', 17)} ${esc(t('save'))}</button></div>
         </form>
         <aside class="profile-aside">
