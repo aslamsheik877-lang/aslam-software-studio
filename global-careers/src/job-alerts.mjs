@@ -6,7 +6,7 @@ import { db } from './db.mjs';
 import { mailerConfigured, sendMail } from './mailer.mjs';
 
 const FALLBACK_SECRET = 'atlashire-job-alerts-dev';
-const DEFAULT_HOUR_UTC = 6; // 11:00 PKT / 09:00 Saudi time
+const DEFAULT_HOUR_UTC = 6; // 09:00 Saudi time / 11:30 IST
 const STOP_WORDS = new Set(['and', 'the', 'for', 'with', 'jobs', 'job', 'work', 'any', 'all', 'from', 'how', 'etc', 'our', 'you', 'your']);
 
 function alertSecret(env = process.env) {
